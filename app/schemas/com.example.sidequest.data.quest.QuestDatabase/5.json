@@ -1,0 +1,302 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 5,
+    "identityHash": "51e9485a31411bfd7ef40c4a57dea4fe",
+    "entities": [
+      {
+        "tableName": "quests",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `introduction` TEXT NOT NULL, `estimatedDurationMinutes` INTEGER NOT NULL, `estimatedCostPln` INTEGER NOT NULL, `completedChapters` INTEGER NOT NULL, `cityName` TEXT, `startedAtEpochMillis` INTEGER, `completedAtEpochMillis` INTEGER, `abandonedAtEpochMillis` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "introduction",
+            "columnName": "introduction",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estimatedDurationMinutes",
+            "columnName": "estimatedDurationMinutes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estimatedCostPln",
+            "columnName": "estimatedCostPln",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completedChapters",
+            "columnName": "completedChapters",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cityName",
+            "columnName": "cityName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "startedAtEpochMillis",
+            "columnName": "startedAtEpochMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "completedAtEpochMillis",
+            "columnName": "completedAtEpochMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "abandonedAtEpochMillis",
+            "columnName": "abandonedAtEpochMillis",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "quest_chapters",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`questId` TEXT NOT NULL, `position` INTEGER NOT NULL, `title` TEXT NOT NULL, `mission` TEXT NOT NULL, `completionCriteria` TEXT NOT NULL, `storyContext` TEXT, `place_id` TEXT, `place_name` TEXT, `place_category` TEXT, `place_latitude` REAL, `place_longitude` REAL, `place_sourceUrl` TEXT, PRIMARY KEY(`questId`, `position`), FOREIGN KEY(`questId`) REFERENCES `quests`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "questId",
+            "columnName": "questId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mission",
+            "columnName": "mission",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "completionCriteria",
+            "columnName": "completionCriteria",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "storyContext",
+            "columnName": "storyContext",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "place.id",
+            "columnName": "place_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "place.name",
+            "columnName": "place_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "place.category",
+            "columnName": "place_category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "place.latitude",
+            "columnName": "place_latitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "place.longitude",
+            "columnName": "place_longitude",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "place.sourceUrl",
+            "columnName": "place_sourceUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "questId",
+            "position"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "quests",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "questId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "quest_discoveries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`questId` TEXT NOT NULL, `chapterIndex` INTEGER NOT NULL, `text` TEXT NOT NULL, `choice` TEXT, `adaptationState` TEXT NOT NULL, PRIMARY KEY(`questId`, `chapterIndex`), FOREIGN KEY(`questId`, `chapterIndex`) REFERENCES `quest_chapters`(`questId`, `position`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "questId",
+            "columnName": "questId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterIndex",
+            "columnName": "chapterIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "choice",
+            "columnName": "choice",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "adaptationState",
+            "columnName": "adaptationState",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "questId",
+            "chapterIndex"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "quest_chapters",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "questId",
+              "chapterIndex"
+            ],
+            "referencedColumns": [
+              "questId",
+              "position"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "quest_artifacts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`questId` TEXT NOT NULL, `chapterIndex` INTEGER NOT NULL, `id` TEXT NOT NULL, `relativePath` TEXT NOT NULL, `analysis` TEXT, `inferenceSource` TEXT, `createdAtEpochMillis` INTEGER NOT NULL, `modelVersion` TEXT, PRIMARY KEY(`questId`, `chapterIndex`), FOREIGN KEY(`questId`, `chapterIndex`) REFERENCES `quest_chapters`(`questId`, `position`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "questId",
+            "columnName": "questId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterIndex",
+            "columnName": "chapterIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relativePath",
+            "columnName": "relativePath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analysis",
+            "columnName": "analysis",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inferenceSource",
+            "columnName": "inferenceSource",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAtEpochMillis",
+            "columnName": "createdAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelVersion",
+            "columnName": "modelVersion",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "questId",
+            "chapterIndex"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "quest_chapters",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "questId",
+              "chapterIndex"
+            ],
+            "referencedColumns": [
+              "questId",
+              "position"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '51e9485a31411bfd7ef40c4a57dea4fe')"
+    ]
+  }
+}

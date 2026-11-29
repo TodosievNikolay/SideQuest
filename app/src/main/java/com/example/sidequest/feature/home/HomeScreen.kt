@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,11 +43,13 @@ fun HomeScreen(
     onStartAdventure: () -> Unit,
     onContinueAdventure: () -> Unit,
     questState: QuestLoadState,
+    onOpenJournal: () -> Unit,
+    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val readyState = questState as? QuestLoadState.Ready
     val savedQuest = readyState?.quest
-    val activeQuest = savedQuest?.takeUnless { it.isComplete }
+    val activeQuest = savedQuest?.takeIf { it.isActive }
 
     Column(
         modifier = modifier
@@ -70,9 +73,17 @@ fun HomeScreen(
         if (readyState != null) {
             ExplorerProgress(readyState.player)
             if (activeQuest == null) {
-                QuestSummary(savedQuest)
+                QuestSummary(savedQuest, onContinueAdventure)
             }
         }
+        OutlinedButton(
+            onClick = onOpenJournal,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.adventure_journal)) }
+        OutlinedButton(
+            onClick = onOpenProfile,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.explorer_profile)) }
     }
 }
 
@@ -167,7 +178,7 @@ private fun QuestStatus(
 }
 
 @Composable
-private fun QuestSummary(completedQuest: QuestProgress?) {
+private fun QuestSummary(completedQuest: QuestProgress?, onViewAdventure: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(
@@ -187,6 +198,14 @@ private fun QuestSummary(completedQuest: QuestProgress?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+        if (completedQuest != null) {
+            OutlinedButton(
+                onClick = onViewAdventure,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.view_last_adventure))
+            }
         }
     }
 }

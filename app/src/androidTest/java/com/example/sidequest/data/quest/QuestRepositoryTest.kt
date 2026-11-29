@@ -5,6 +5,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
+import com.example.sidequest.domain.adventure.AdventureResponseParser
+import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
+import com.example.sidequest.domain.adventure.DiscoveryChoice
+import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import java.util.UUID
 import kotlinx.coroutines.async
@@ -58,9 +62,17 @@ class QuestRepositoryTest {
                 val repository = QuestRepository(initialDatabase)
                 assertTrue(repository.start(quest))
 
-                val firstCompletion = async { repository.completeChapter(quest.id, 0) }
-                val duplicateCompletion = async { repository.completeChapter(quest.id, 0) }
-                assertTrue(firstCompletion.await() xor duplicateCompletion.await())
+                val firstCompletion = async {
+                    repository.completeChapter(quest.id, 0, "  A blue spiral on a public sign.  ", DiscoveryChoice.EXAMINE)
+                }
+                val duplicateCompletion = async {
+                    repository.completeChapter(quest.id, 0, "A different observation.", DiscoveryChoice.CONNECT)
+                }
+                val firstWon = firstCompletion.await()
+                assertTrue(firstWon xor duplicateCompletion.await())
+                val saved = requireNotNull(repository.latestQuest.first())
+                assertEquals(1, saved.discoveries.size)
+                assertEquals(if (firstWon) "A blue spiral on a public sign." else "A different observation.", saved.discoveries.single().text)
             } finally {
                 initialDatabase.close()
             }
@@ -72,27 +84,39 @@ class QuestRepositoryTest {
                 assertEquals(quest, resumed.adventure)
                 assertEquals(1, resumed.completedChapters)
                 assertEquals(quest.chapters[1], resumed.currentChapter)
+                assertEquals(1, resumed.discoveries.size)
+                assertEquals(DiscoveryAdaptationState.PENDING, resumed.pendingDiscovery?.adaptationState)
+                assertEquals(0, resumed.pendingDiscovery?.chapterIndex)
                 assertPlayerProgress(repository, xp = 50, level = 1, xpToNextLevel = 50)
 
-                assertFalse(repository.completeChapter(quest.id, 2))
+                assertFalse(repository.completeChapter(quest.id, 2, "Final result.", null))
+                assertFalse(repository.completeChapter(quest.id, 1, "A related pattern.", DiscoveryChoice.CONNECT))
                 assertPlayerProgress(repository, xp = 50, level = 1, xpToNextLevel = 50)
-                assertTrue(repository.completeChapter(quest.id, 1))
+                assertTrue(repository.keepOriginalChapter(quest.id, 1))
+                assertFalse(repository.keepOriginalChapter(quest.id, 1))
+                assertFalse(repository.applyAdaptation(quest.id, 1, adaptedChapter(quest.chapters[1], 1)))
+                assertEquals(quest.chapters[1], repository.latestQuest.first()?.currentChapter)
+                assertTrue(repository.completeChapter(quest.id, 1, "A related pattern.", DiscoveryChoice.CONNECT))
                 assertPlayerProgress(repository, xp = 100, level = 2, xpToNextLevel = 100)
-                assertTrue(repository.completeChapter(quest.id, 2))
-                assertFalse(repository.completeChapter(quest.id, 2))
-                assertFalse(repository.completeChapter(quest.id, 3))
+                assertTrue(repository.keepOriginalChapter(quest.id, 2))
+                assertTrue(repository.completeChapter(quest.id, 2, "The spiral and pattern form my symbol.", null))
+                assertFalse(repository.completeChapter(quest.id, 2, "Duplicate final result.", null))
+                assertFalse(repository.completeChapter(quest.id, 3, "Unexpected chapter.", null))
                 assertPlayerProgress(repository, xp = 150, level = 2, xpToNextLevel = 50)
 
                 val completed = requireNotNull(repository.latestQuest.first())
                 assertTrue(completed.isComplete)
                 assertNull(completed.currentChapter)
+                assertNull(completed.pendingDiscovery)
+                assertEquals(3, completed.discoveries.size)
+                assertNull(completed.discoveries.last().choice)
                 assertFalse(repository.start(quest))
 
                 val nextQuest = adventure("second")
                 assertTrue(repository.start(nextQuest))
                 assertEquals(nextQuest, repository.latestQuest.first()?.adventure)
                 assertPlayerProgress(repository, xp = 150, level = 2, xpToNextLevel = 50)
-                assertTrue(repository.completeChapter(nextQuest.id, 0))
+                assertTrue(repository.completeChapter(nextQuest.id, 0, "Another public detail.", DiscoveryChoice.EXAMINE))
                 assertPlayerProgress(repository, xp = 200, level = 3, xpToNextLevel = 100)
             } finally {
                 reopenedDatabase.close()
@@ -101,6 +125,96 @@ class QuestRepositoryTest {
             context.deleteDatabase(databaseName)
         }
     }
+
+    @Test
+    fun validatesDiscoveryBeforeChangingProgress() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, QuestDatabase::class.java).build()
+        try {
+            val repository = QuestRepository(database)
+            val quest = adventure("validated")
+            assertTrue(repository.start(quest))
+
+            assertFalse(repository.completeChapter(quest.id, 0, "   ", DiscoveryChoice.EXAMINE))
+            assertFalse(repository.completeChapter(quest.id, 0, "a".repeat(QuestDiscovery.MAX_TEXT_LENGTH + 1), DiscoveryChoice.EXAMINE))
+            assertFalse(repository.completeChapter(quest.id, 0, "A valid detail.", null))
+            assertFalse(repository.completeChapter(quest.id, -1, "A valid detail.", DiscoveryChoice.EXAMINE))
+            assertFalse(repository.completeChapter(quest.id, 3, "A valid detail.", null))
+            assertFalse(repository.completeChapter("missing", 0, "A valid detail.", DiscoveryChoice.EXAMINE))
+            assertFalse(repository.applyAdaptation(quest.id, 1, adaptedChapter(quest.chapters[1], 1)))
+            assertFalse(repository.keepOriginalChapter(quest.id, 1))
+
+            val saved = requireNotNull(repository.latestQuest.first())
+            assertEquals(0, saved.completedChapters)
+            assertTrue(saved.discoveries.isEmpty())
+            assertEquals(0L, repository.playerProgress.first().totalXp)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun appliesOnlyNextChapterTextAndResolvesAdaptationExactlyOnce() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, QuestDatabase::class.java).build()
+        try {
+            val repository = QuestRepository(database)
+            val quest = adventure("adapted")
+            assertTrue(repository.start(quest))
+            assertTrue(repository.completeChapter(quest.id, 0, "A blue spiral on a public sign.", DiscoveryChoice.EXAMINE))
+
+            val replacement = adaptedChapter(quest.chapters[1], 1).copy(place = quest.chapters[0].place)
+            assertFalse(repository.applyAdaptation(quest.id, 0, replacement))
+            assertFalse(repository.applyAdaptation(quest.id, 2, replacement))
+            assertFalse(repository.applyAdaptation(quest.id, 1, replacement.copy(title = quest.chapters[0].title)))
+            assertFalse(repository.applyAdaptation(quest.id, 1, replacement.copy(mission = quest.chapters[2].mission)))
+            assertFalse(repository.applyAdaptation(quest.id, 1, replacement.copy(storyContext = " ")))
+            assertFalse(repository.applyAdaptation(quest.id, 1, replacement.copy(mission = "a".repeat(AdventureResponseParser.MAX_MISSION_LENGTH + 1))))
+            assertEquals(DiscoveryAdaptationState.PENDING, repository.latestQuest.first()?.pendingDiscovery?.adaptationState)
+
+            assertTrue(repository.applyAdaptation(quest.id, 1, replacement))
+            assertFalse(repository.applyAdaptation(quest.id, 1, replacement))
+            assertFalse(repository.keepOriginalChapter(quest.id, 1))
+            val adapted = requireNotNull(repository.latestQuest.first())
+            assertNull(adapted.pendingDiscovery)
+            assertEquals(DiscoveryAdaptationState.APPLIED, adapted.discoveries.single().adaptationState)
+            assertEquals(quest.chapters[0], adapted.adventure.chapters[0])
+            assertEquals(quest.chapters[2], adapted.adventure.chapters[2])
+            assertEquals(replacement.copy(place = quest.chapters[1].place), adapted.currentChapter)
+            assertEquals(quest.chapters.map { it.place }, adapted.adventure.chapters.map { it.place })
+            assertEquals(quest.copy(chapters = adapted.adventure.chapters), adapted.adventure)
+            assertEquals(50L, repository.playerProgress.first().totalXp)
+
+            assertTrue(repository.completeChapter(quest.id, 1, "The blue spiral matches a railing curve.", DiscoveryChoice.CONNECT))
+            assertFalse(repository.applyAdaptation(quest.id, 1, replacement.copy(title = "Late response")))
+            val finalReplacement = adaptedChapter(quest.chapters[2], 2)
+            val apply = async { repository.applyAdaptation(quest.id, 2, finalReplacement) }
+            val keep = async { repository.keepOriginalChapter(quest.id, 2) }
+            val applied = apply.await()
+            assertTrue(applied xor keep.await())
+
+            val resolved = requireNotNull(repository.latestQuest.first())
+            assertNull(resolved.pendingDiscovery)
+            assertEquals(
+                if (applied) DiscoveryAdaptationState.APPLIED else DiscoveryAdaptationState.KEPT_ORIGINAL,
+                resolved.discoveries.last().adaptationState,
+            )
+            assertEquals(if (applied) finalReplacement else quest.chapters[2], resolved.currentChapter)
+            assertFalse(repository.applyAdaptation(quest.id, 2, finalReplacement.copy(title = "Late final response")))
+            assertFalse(repository.keepOriginalChapter(quest.id, 2))
+            assertEquals(100L, repository.playerProgress.first().totalXp)
+            assertFalse(repository.completeChapter(quest.id, 2, "The final symbol is complete.", DiscoveryChoice.CONNECT))
+            assertTrue(repository.completeChapter(quest.id, 2, "The final symbol is complete.", null))
+            assertEquals(150L, repository.playerProgress.first().totalXp)
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun adaptedChapter(original: AdventureChapter, index: Int) = original.copy(
+        title = "Spiral clue $index",
+        mission = "Compare your recorded blue spiral with another visible curve $index.",
+        completionCriteria = "Record one comparison.",
+        storyContext = "Your blue spiral connects the next clue $index.",
+    )
 
     private suspend fun assertPlayerProgress(
         repository: QuestRepository,

@@ -1,0 +1,171 @@
+# SideQuest — testing and inference verification
+
+Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
+
+## Candidate verification record
+
+Debug, instrumentation, signed-release update installation, and the documented saved-adventure UI checks have completed with the results below. Physical Nano 4 execution remains unverified. Update this record only from actual check output.
+
+| Check | Current candidate status |
+| --- | --- |
+| Debug compilation, JVM tests, and lint | Passed; **44 JVM tests**, zero failures/errors; debug lint completed successfully |
+| Room migrations, artifact persistence, progression, and abandonment | Passed; 4 quest-repository tests, 4 migration tests covering versions 1/2/3/4→5, and 4 artifact-repository tests |
+| Photo import, image bounds/orientation, metadata removal, and owned-file checks | Passed; 3 photo-store instrumentation tests |
+| Initial cloud adventure generation | Earlier development checks exist; no new final-candidate pass is claimed in this record |
+| Cloud chapter adaptation | Passed; 1 actual Firebase adaptation check |
+| Hybrid photo analysis and emulator availability | Passed; 2 checks, including real `CLOUD` photo interpretation using reported model `gemini-3.5-flash-lite` |
+| Emulator local-model availability | Actual reported status: `UNAVAILABLE`; no local execution claim |
+| Physical-device `ONLY_ON_DEVICE` execution with Nano 4 model metadata | **Not verified**; strict local request failed with `FirebaseAIOnDeviceNotAvailableException` on the remote phone described below |
+| Signed release build, signature, and packaging | Passed for `0.4.0-rc1` / version code 4; release lint has 0 errors, 14 warnings, 1 hint; same signing certificate as the previous shared APK; ARM64 included; checked DEX files contain no debug provider or UI fixture |
+| Signed release installation and update over the prior test version | Passed: replacement installation from signed version 3 (`0.3.0-test`) to version 4, unchanged original install time, successful cold launch, existing level/XP retained, new journal/profile controls visible. Tested on an isolated emulator; no physical release attestation success is claimed. |
+| Saved-adventure UI path and offline restart | Passed: system photo picker → real cloud interpretation → explicitly copied/editable note → adapted chapter; photo, note, actual source/model, and chapter survive an offline process restart; journal/history, photo achievement, confirmed early ending, retained XP, and new-quest setup checked |
+
+The successful instrumentation run contains **18 tests**: 4 quest-repository, 4 migration, 4 artifact-repository, 3 photo-store, 2 photo/availability, and 1 actual adaptation check. The separate failed physical-device local-only check is not included in that success count.
+
+The UI check replayed a visibly labelled, previously generated development adventure to isolate the new flow from a Photon DNS failure on the emulator. Its gallery image was an owned synthetic blue-circle/yellow-stripes fixture; the cloud interpretation and subsequent chapter adaptation were genuine requests. This does not establish a fresh end-to-end map lookup/generation pass. QA captures contain test data and must be labelled accordingly.
+
+Signed APK SHA-256: `2e1ec6354e7fc703d5aefd1034766e0df5e11308b8862385ff197b2f499d7144`.
+
+### Remote physical-device finding
+
+The tested remote phone reports model **SM-S938U1**, Android **15**, and AICore version **`0.stub.618919160`**. Probes for both `STABLE` and `PREVIEW_FAST` reported `UNAVAILABLE`. The strict `ONLY_ON_DEVICE` request failed with `FirebaseAIOnDeviceNotAvailableException`; it did not establish a Nano 4 run and must not be counted as cloud fallback success.
+
+Google Play sign-in/update and AICore provisioning remain pending manual steps on that remote phone. After completing any permitted setup, refresh model availability and rerun the strict check. Until it returns genuine `ON_DEVICE` output with an identifying model version, Nano 4 execution remains unverified.
+
+For a successful physical-device record, retain the device model/OS, APK revision and hash, test result, actual `ON_DEVICE` source, and the reported model identifier. Unknown model metadata does not prove Nano 4.
+
+## Local build checks
+
+Run from the repository folder in PowerShell with Android Studio's JDK installed.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:lintDebug --console=plain
+```
+
+Room schemas are exported under `app/schemas/`. When a new schema is generated for the first time, rebuild `:app:assembleDebugAndroidTest` so the test APK includes the latest schema assets. Do not change schema identity hashes manually.
+
+## Install without losing the registered debug token
+
+Complete the Firebase and debug App Check setup in the [README](../README.md). Select the intended device serial from `adb devices`.
+
+```powershell
+$sideQuestAdb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
+$sideQuestSerial = 'emulator-5554'
+& $sideQuestAdb devices
+& $sideQuestAdb -s $sideQuestSerial install -r app/build/outputs/apk/debug/app-debug.apk
+& $sideQuestAdb -s $sideQuestSerial install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+& $sideQuestAdb -s $sideQuestSerial shell am start -W -n com.example.sidequest/.MainActivity
+```
+
+Use replacement installation and the ADB runner. Do not clear app data, uninstall the development app, or wipe the emulator merely to rerun tests: that can remove its registered per-install debug token and saved adventures. Keep all debug tokens private.
+
+## Database and private-image instrumentation
+
+The data-package tests exercise isolated test databases and owned image fixtures rather than requiring a network model response.
+
+```powershell
+& $sideQuestAdb -s $sideQuestSerial shell am instrument -w `
+  -e package com.example.sidequest.data `
+  com.example.sidequest.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Read the runner output. An ADB process exit code by itself does not establish that JUnit passed; check for failures, errors, and skipped tests. Photo-store fixtures must clean up only their own files and MediaStore entries.
+
+## Opt-in service checks
+
+Network and local-model checks require explicit runner arguments. They may consume the project's existing service quota. Run only the needed check and avoid repeated bulk lookups against the public Photon service.
+
+| Test class | Enable argument | Purpose |
+| --- | --- | --- |
+| `FirebaseCloudSmokeTest` | `firebaseSmokeTest=true` | Real cloud adventure response, chapter count, time, and cost |
+| `FirebaseCityGenerationTest` | `citySmokeTest=true` | Warsaw quest with mapped parks/squares |
+| `FirebaseCityGenerationTest` | `settlementSmokeTest=true` | Real settlement-area fallback and generation |
+| `FirebaseCityGenerationTest` | `cityLookupSmokeTest=true` | City, town, village, and one-character lookup coverage |
+| `FirebaseChapterAdaptationTest` | `adaptationSmokeTest=true` | Actual saved observation carried into a real adapted chapter |
+| `FirebaseArtifactAnalysisTest` | `photoSmokeTest=true` | Real interpretation of an explicitly generated test bitmap |
+| `FirebaseArtifactAnalysisTest` | `onDeviceAvailabilityTest=true` | Emulator must not pretend that Nano is available |
+
+### Cloud chapter adaptation
+
+```powershell
+& $sideQuestAdb -s $sideQuestSerial shell am instrument -w `
+  -e class com.example.sidequest.FirebaseChapterAdaptationTest `
+  -e adaptationSmokeTest true `
+  com.example.sidequest.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+This test uses a saved-quest fixture to isolate adaptation from the map provider. The fixture is test input; the adapted text must come from the actual Firebase request.
+
+### Cloud fallback for photo interpretation on emulator
+
+```powershell
+& $sideQuestAdb -s $sideQuestSerial shell am instrument -w `
+  -e class com.example.sidequest.FirebaseArtifactAnalysisTest `
+  -e photoSmokeTest true `
+  -e expectedInferenceSource CLOUD `
+  -e onDeviceAvailabilityTest true `
+  com.example.sidequest.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+The test bitmap is deliberately generated by the test. The interpretation is a real provider response. The check requires the SDK's actual `CLOUD` source; the availability assertion is specific to emulators and skips on physical phones.
+
+### Physical or remote phone: genuine local Nano 4 check
+
+Use a supported physical phone with the requested preview model available. The application configures `PREVIEW_FAST`; the profile checks that configured category rather than the SDK's generic default category. Follow current [Firebase configuration guidance](https://firebase.google.com/docs/ai-logic/hybrid/android/configuration-options) and [AICore preview instructions](https://developers.google.com/ml-kit/genai/aicore-dev-preview) when preparing the device.
+
+Open **Explorer profile**, tap **Refresh AI status**, and use **Download local model** only if the device reports that it is downloadable. A model may require preview enrollment, a compatible OS/RAM configuration, storage, and download access. Availability alone is not proof of inference.
+
+Install both debug APKs on the physical-device serial and register that installation's private debug App Check token if cloud testing is also needed. Then run:
+
+```powershell
+& $sideQuestAdb -s $sideQuestSerial shell am instrument -w `
+  -e class 'com.example.sidequest.FirebaseArtifactAnalysisTest#interpretsAnActualBitmapAndReportsTheInferenceSource' `
+  -e photoSmokeTest true `
+  -e expectedInferenceSource ON_DEVICE `
+  com.example.sidequest.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+This invokes `analyzeOnDevice`, configured with `ONLY_ON_DEVICE`. It must reject a cloud result and require model metadata identifying Nano 4. Retain the exact reported identifier and compare it with current official model/device documentation. A missing, ambiguous, or different model identifier must remain unverified.
+
+Keep the test app in the foreground while local inference runs. The instrumentation check must launch and hold a resumed app activity; starting an activity before a runner that restarts the target process is insufficient. ML Kit blocks background GenAI use, so a background-use failure does not establish that the model is unsupported. [ML Kit foreground requirement](https://developers.google.com/ml-kit/genai#background_usage)
+
+The app's normal **Analyze photo** action uses `PREFER_ON_DEVICE` and can legitimately fall back to cloud AI. Its badge and saved metadata show the actual source. A successful normal cloud fallback is not a successful local Nano 4 check.
+
+## Android Device Streaming
+
+Google's service connects Android Studio to remote physical phones. A phone being present in the catalog does not establish that the required AICore model is available. Follow the [official Device Streaming guide](https://developer.android.com/studio/run/android-device-streaming) and the [current supported-model list](https://developers.google.com/ml-kit/genai).
+
+1. Open **View > Tool Windows > Device Manager** in Android Studio and select the Firebase device-streaming button.
+2. Sign in manually if needed and select the existing Firebase project. Inspect the displayed quota and [current streaming quota/pricing](https://firebase.google.com/docs/test-lab/usage-quotas-pricing#android-device-streaming-quotas) before reserving a device. The documented Spark allowance is 30 minutes per project per month; check the actual remaining quota rather than assuming a fresh allowance. No billing change is required by this testing procedure.
+3. Use **+ > Select Remote Devices** to inspect the actual catalog. Select a device supported by the requested Nano 4 category if one is available. Partner labs may require separate project access.
+4. Check AICore/model availability on that phone. Preview enrollment or model downloads may be restricted by the lab; record the limitation instead of claiming a run.
+5. Use the remote ADB serial for the same explicit `ON_DEVICE` test above. Save the result and actual model metadata before the session ends.
+6. Return the device through **Return and Erase Device** when finished. Sessions consume device minutes, and remote devices are wiped after return; keep verification evidence locally and exclude credentials from it.
+
+Never assume that a remote Pixel 9, a Pixel-named emulator, or an available model status proves Nano 4. Use actual SDK source and model output metadata.
+
+## Manual app checks
+
+| Scenario | Expected result |
+| --- | --- |
+| New quest | Correct country/region, exactly three chapters, authoritative mapped locations, bounded duration/cost |
+| Text discovery | Nonblank note and an explicit direction for chapters 1/2; saved before adaptation |
+| Photo selection | System picker, bounded local preview, no automatic analysis request |
+| Photo analysis and correction | Explicit request, actual source/model badge, **Use description**, editable reviewed note |
+| Completed mission | One progress increment and 50 XP even after repeated taps |
+| Story failure/offline | Discovery retained; retry or continue original chapter |
+| Restart | Active chapter, notes, photos, and pending update remain available |
+| End adventure | Confirmation, retained earned XP and journal records, new quest allowed |
+| Journal and profile | All saved adventures can reopen; deterministic counts and achievements match completed records |
+| Release update | Same signing key, data preserved over the previous signed test build |
+
+On an emulator, temporarily disabling connectivity can test saved-play behavior; restore its previous network state afterward. Do not disable networking on a remote session as a substitute for the explicit local-only inference test.
+
+## Development UI fixture
+
+`QuestDiscoveryUiFixtureTest` runs only with `discoveryUiFixture=true`. It replays the latest completed development adventure as a visibly labelled QA quest and refuses to overwrite an active quest. Use it only when intentionally preparing development UI checks. It is not a real newly generated adventure, does not belong in a production demo without disclosure, and is excluded from the release APK.
+
+## Release verification
+
+Build with private signing environment variables as documented in the README. Verify the final APK with `apksigner verify --verbose --print-certs`, confirm its package/version and ABI support, and install it as an update on a suitable test device. Check that the release uses Play Integrity and contains neither the debug provider nor development fixture classes. Keep the signed artifact's SHA-256 and source revision with the final testing record.

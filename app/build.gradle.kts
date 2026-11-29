@@ -29,8 +29,8 @@ android {
         applicationId = "com.example.sidequest"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0-test"
+        versionCode = 4
+        versionName = "0.4.0-rc1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -85,6 +85,7 @@ dependencies {
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.ai)
+    implementation(libs.firebase.ai.ondevice)
     debugImplementation(libs.firebase.appcheck.debug)
     releaseImplementation(libs.firebase.appcheck.playintegrity)
 

@@ -1,17 +1,25 @@
 package com.example.sidequest.feature.quest
 
 import android.content.ActivityNotFoundException
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,7 +27,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -31,8 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
 import com.example.sidequest.domain.adventure.AdventureChapter
+import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
+import com.example.sidequest.domain.adventure.DiscoveryChoice
 import com.example.sidequest.domain.adventure.isSettlementArea
 import com.example.sidequest.domain.adventure.PlayerProgress
+import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestProgress
 
 @Composable
@@ -40,23 +53,32 @@ fun QuestScreen(
     questState: QuestLoadState,
     saving: Boolean,
     saveFailed: Boolean,
-    onCompleteMission: (String, Int) -> Unit,
+    adaptationState: QuestAdaptationState,
+    photoState: PhotoUiState,
+    onCompleteMission: (String, Int, String, DiscoveryChoice?) -> Unit,
+    onAdaptStory: (String, Int) -> Unit,
+    onKeepOriginalChapter: (String, Int) -> Unit,
+    onPhotoSelected: (String, Int, Uri) -> Unit,
+    onAnalyzePhoto: (String, Int, String) -> Unit,
+    onRemovePhoto: (String, Int, String) -> Unit,
+    onAbandonQuest: (String, Int) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val quest = (questState as? QuestLoadState.Ready)?.quest
-    key(quest?.adventure?.id, quest?.completedChapters) {
+    val pendingDiscovery = quest?.pendingDiscovery
+    key(quest?.adventure?.id, quest?.completedChapters, pendingDiscovery != null, quest?.isAbandoned) {
         Column(
             modifier = modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            if (quest?.isComplete == true) {
+            if (quest != null && !quest.isActive) {
                 CompletedQuest(quest = quest, onBack = onBack)
             } else {
                 TextButton(onClick = onBack, enabled = !saving) {
-                    Text(stringResource(R.string.back_to_home))
+                    Text(stringResource(R.string.back))
                 }
                 val chapter = quest?.currentChapter
                 when {
@@ -64,13 +86,29 @@ fun QuestScreen(
                     questState == QuestLoadState.Failed -> QuestStatus(R.string.quest_load_error, error = true)
                     quest == null -> QuestStatus(R.string.no_active_quest)
                     chapter == null -> QuestStatus(R.string.quest_load_error, error = true)
+                    pendingDiscovery != null -> PendingDiscovery(
+                        quest = quest,
+                        discovery = pendingDiscovery,
+                        saving = saving,
+                        saveFailed = saveFailed,
+                        adaptationState = adaptationState,
+                        onAdaptStory = onAdaptStory,
+                        onKeepOriginalChapter = onKeepOriginalChapter,
+                    )
                     else -> CurrentMission(
                         quest = quest,
                         chapter = chapter,
-                        saving = saving,
+                        saving = saving || adaptationState == QuestAdaptationState.UPDATING,
                         saveFailed = saveFailed,
                         onCompleteMission = onCompleteMission,
+                        photoState = photoState,
+                        onPhotoSelected = onPhotoSelected,
+                        onAnalyzePhoto = onAnalyzePhoto,
+                        onRemovePhoto = onRemovePhoto,
                     )
+                }
+                if (quest?.isActive == true) {
+                    EndAdventureControl(quest, saving, onAbandonQuest)
                 }
             }
         }
@@ -83,8 +121,113 @@ private fun CurrentMission(
     chapter: AdventureChapter,
     saving: Boolean,
     saveFailed: Boolean,
-    onCompleteMission: (String, Int) -> Unit,
+    onCompleteMission: (String, Int, String, DiscoveryChoice?) -> Unit,
+    photoState: PhotoUiState,
+    onPhotoSelected: (String, Int, Uri) -> Unit,
+    onAnalyzePhoto: (String, Int, String) -> Unit,
+    onRemovePhoto: (String, Int, String) -> Unit,
 ) {
+    var discoveryText by rememberSaveable(quest.adventure.id, quest.completedChapters) { mutableStateOf("") }
+    var choice by rememberSaveable(quest.adventure.id, quest.completedChapters) {
+        mutableStateOf<DiscoveryChoice?>(null)
+    }
+    val hasNextChapter = quest.completedChapters + 1 < quest.adventure.chapters.size
+    val validDiscovery = discoveryText.isNotBlank() && (!hasNextChapter || choice != null)
+
+    QuestIntroduction(quest)
+    quest.discoveries.lastOrNull { it.chapterIndex == quest.completedChapters - 1 }?.let { discovery ->
+        DiscoveryCard(
+            label = stringResource(R.string.previous_discovery),
+            discovery = discovery,
+            showAdaptationOutcome = true,
+        )
+        quest.artifacts.firstOrNull { it.chapterIndex == discovery.chapterIndex }?.let { SavedArtifactPhoto(it) }
+    }
+    QuestChapterCard(
+        label = stringResource(
+            R.string.quest_chapter_progress,
+            quest.completedChapters + 1,
+            quest.adventure.chapters.size,
+        ),
+        chapter = chapter,
+    )
+    if (chapter.place != null) {
+        MappedPlacesNotice()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ArtifactPhotoPanel(
+            questId = quest.adventure.id,
+            chapterIndex = quest.completedChapters,
+            artifact = quest.artifacts.firstOrNull { it.chapterIndex == quest.completedChapters },
+            photoState = photoState,
+            saving = saving,
+            onPhotoSelected = onPhotoSelected,
+            onAnalyzePhoto = onAnalyzePhoto,
+            onRemovePhoto = onRemovePhoto,
+            onUseDescription = { discoveryText = it.take(QuestDiscovery.MAX_TEXT_LENGTH) },
+        )
+        OutlinedTextField(
+            value = discoveryText,
+            onValueChange = { discoveryText = it.take(QuestDiscovery.MAX_TEXT_LENGTH) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.your_discovery)) },
+            supportingText = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(if (hasNextChapter) R.string.discovery_story_hint else R.string.discovery_final_hint))
+                    Text(stringResource(R.string.discovery_character_count, discoveryText.length, QuestDiscovery.MAX_TEXT_LENGTH))
+                }
+            },
+            enabled = !saving,
+            minLines = 3,
+            maxLines = 5,
+        )
+        if (hasNextChapter) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.discovery_choose_direction),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                DiscoveryChoice.entries.forEach { option ->
+                    FilterChip(
+                        selected = choice == option,
+                        onClick = { choice = option },
+                        label = { Text(stringResource(option.labelResource())) },
+                        enabled = !saving,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.mission_xp_reward, PlayerProgress.XP_PER_CHAPTER),
+            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Button(
+            onClick = {
+                onCompleteMission(
+                    quest.adventure.id,
+                    quest.completedChapters,
+                    discoveryText.trim(),
+                    if (hasNextChapter) choice else null,
+                )
+            },
+            enabled = !saving && photoState.operation == PhotoOperation.IDLE && validDiscovery,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Text(stringResource(if (saving) R.string.quest_saving_progress else R.string.complete_mission))
+        }
+        if (saveFailed) {
+            QuestStatus(R.string.quest_progress_error, error = true)
+        }
+    }
+}
+
+@Composable
+private fun QuestIntroduction(quest: QuestProgress) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = quest.adventure.title,
@@ -105,43 +248,121 @@ private fun CurrentMission(
             style = MaterialTheme.typography.bodyMedium,
         )
     }
-    QuestChapterCard(
-        label = stringResource(
-            R.string.quest_chapter_progress,
-            quest.completedChapters + 1,
-            quest.adventure.chapters.size,
-        ),
-        chapter = chapter,
+}
+
+@Composable
+private fun PendingDiscovery(
+    quest: QuestProgress,
+    discovery: QuestDiscovery,
+    saving: Boolean,
+    saveFailed: Boolean,
+    adaptationState: QuestAdaptationState,
+    onAdaptStory: (String, Int) -> Unit,
+    onKeepOriginalChapter: (String, Int) -> Unit,
+) {
+    val updating = adaptationState == QuestAdaptationState.UPDATING
+    QuestIntroduction(quest)
+    Text(
+        text = stringResource(R.string.quest_chapter_progress, quest.completedChapters + 1, quest.adventure.chapters.size),
+        color = MaterialTheme.colorScheme.secondary,
+        style = MaterialTheme.typography.labelLarge,
     )
-    if (chapter.place != null) {
-        MappedPlacesNotice()
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.mission_xp_reward, PlayerProgress.XP_PER_CHAPTER),
-            color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Button(
-            onClick = { onCompleteMission(quest.adventure.id, quest.completedChapters) },
-            enabled = !saving,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+    DiscoveryCard(label = stringResource(R.string.discovery_saved), discovery = discovery)
+    quest.artifacts.firstOrNull { it.chapterIndex == discovery.chapterIndex }?.let { SavedArtifactPhoto(it) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(if (saving) R.string.quest_saving_progress else R.string.complete_mission))
-        }
-        if (saveFailed) {
-            QuestStatus(R.string.quest_progress_error, error = true)
+            Text(
+                text = stringResource(R.string.adaptation_title),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            when (adaptationState) {
+                QuestAdaptationState.UPDATING -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    Text(
+                        text = stringResource(R.string.adaptation_updating),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                QuestAdaptationState.FAILED -> QuestStatus(R.string.adaptation_error, error = true)
+                QuestAdaptationState.IDLE -> QuestStatus(R.string.adaptation_ready)
+            }
+            Button(
+                onClick = { onAdaptStory(quest.adventure.id, quest.completedChapters) },
+                enabled = !saving && !updating,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(if (adaptationState == QuestAdaptationState.FAILED) R.string.adaptation_retry else R.string.adaptation_update))
+            }
+            OutlinedButton(
+                onClick = { onKeepOriginalChapter(quest.adventure.id, quest.completedChapters) },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.adaptation_keep_original))
+            }
+            if (saveFailed) {
+                QuestStatus(R.string.quest_progress_error, error = true)
+            }
         }
     }
 }
 
 @Composable
+private fun DiscoveryCard(label: String, discovery: QuestDiscovery, showAdaptationOutcome: Boolean = false) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(text = discovery.text, style = MaterialTheme.typography.bodyMedium)
+            discovery.choice?.let { choice ->
+                Text(
+                    text = stringResource(R.string.discovery_direction, stringResource(choice.labelResource())),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (showAdaptationOutcome) {
+                val outcome = when (discovery.adaptationState) {
+                    DiscoveryAdaptationState.APPLIED -> R.string.adaptation_applied
+                    DiscoveryAdaptationState.KEPT_ORIGINAL -> R.string.adaptation_original_kept
+                    DiscoveryAdaptationState.PENDING -> null
+                }
+                outcome?.let { QuestStatus(it) }
+            }
+        }
+    }
+}
+
+private fun DiscoveryChoice.labelResource(): Int = when (this) {
+    DiscoveryChoice.EXAMINE -> R.string.discovery_choice_examine
+    DiscoveryChoice.CONNECT -> R.string.discovery_choice_connect
+}
+
+@Composable
 private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
     Text(
-        text = stringResource(R.string.quest_completed),
+        text = stringResource(if (quest.isAbandoned) R.string.quest_ended else R.string.quest_completed),
         modifier = Modifier.semantics {
             heading()
             liveRegion = LiveRegionMode.Polite
@@ -172,7 +393,11 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
                 )
             }
             Text(
-                text = stringResource(R.string.quest_completed_chapters, quest.adventure.chapters.size),
+                text = if (quest.isAbandoned) {
+                    stringResource(R.string.journal_progress, quest.completedChapters, quest.adventure.chapters.size)
+                } else {
+                    stringResource(R.string.quest_completed_chapters, quest.adventure.chapters.size)
+                },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -186,13 +411,66 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
             )
         }
     }
+    if (quest.isAbandoned) {
+        Text(stringResource(R.string.quest_ended_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     Button(
         onClick = onBack,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
     ) {
-        Text(stringResource(R.string.back_to_home))
+        Text(stringResource(R.string.back))
+    }
+    if (quest.discoveries.isNotEmpty()) {
+        Text(
+            text = stringResource(R.string.quest_discoveries),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        quest.discoveries.sortedBy(QuestDiscovery::chapterIndex).forEach { discovery ->
+            DiscoveryCard(
+                label = stringResource(R.string.discovery_chapter, discovery.chapterIndex + 1),
+                discovery = discovery,
+            )
+            quest.artifacts.firstOrNull { it.chapterIndex == discovery.chapterIndex }?.let { SavedArtifactPhoto(it) }
+        }
+    }
+    quest.artifacts.filter { artifact -> quest.discoveries.none { it.chapterIndex == artifact.chapterIndex } }
+        .forEach { SavedArtifactPhoto(it) }
+}
+
+@Composable
+private fun EndAdventureControl(
+    quest: QuestProgress,
+    saving: Boolean,
+    onAbandonQuest: (String, Int) -> Unit,
+) {
+    var showConfirmation by rememberSaveable(quest.adventure.id) { mutableStateOf(false) }
+    TextButton(onClick = { showConfirmation = true }, enabled = !saving) {
+        Text(stringResource(R.string.end_adventure))
+    }
+    if (showConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showConfirmation = false },
+            title = { Text(stringResource(R.string.end_adventure_title)) },
+            text = { Text(stringResource(R.string.end_adventure_description)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmation = false
+                        onAbandonQuest(quest.adventure.id, quest.completedChapters)
+                    },
+                    enabled = !saving,
+                ) { Text(stringResource(R.string.end_adventure)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmation = false }) {
+                    Text(stringResource(R.string.keep_exploring))
+                }
+            },
+        )
     }
 }
 

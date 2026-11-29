@@ -1,21 +1,36 @@
 package com.example.sidequest.feature.quest
 
 import android.app.Application
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sidequest.data.ai.FirebaseChapterAdapter
+import com.example.sidequest.data.ai.FirebaseArtifactAnalyzer
+import com.example.sidequest.data.photo.ArtifactPhotoStore
 import com.example.sidequest.data.quest.QuestRepository
 import com.example.sidequest.domain.adventure.Adventure
+import com.example.sidequest.domain.adventure.AdventureResponseParser
+import com.example.sidequest.domain.adventure.DiscoveryChoice
+import com.example.sidequest.domain.adventure.ExplorerProfile
+import com.example.sidequest.domain.adventure.OnDeviceAvailability
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestProgress
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface QuestLoadState {
     data object Loading : QuestLoadState
@@ -25,8 +40,42 @@ sealed interface QuestLoadState {
 
 enum class QuestWriteState { IDLE, SAVING, STARTED, FAILED }
 
+enum class QuestAdaptationState { IDLE, UPDATING, FAILED }
+
+enum class PhotoOperation { IDLE, IMPORTING, ANALYZING }
+enum class PhotoError { IMPORT_FAILED, ANALYSIS_FAILED }
+
+data class PhotoUiState(
+    val operation: PhotoOperation = PhotoOperation.IDLE,
+    val error: PhotoError? = null,
+    val availability: OnDeviceAvailability = OnDeviceAvailability.UNKNOWN,
+    val modelDownloading: Boolean = false,
+    val modelDownloadFailed: Boolean = false,
+)
+
+sealed interface QuestJournalState {
+    data object Loading : QuestJournalState
+    data object Failed : QuestJournalState
+    data class Ready(val quests: List<QuestProgress>, val profile: ExplorerProfile) : QuestJournalState
+}
+
 class QuestProgressViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = QuestRepository(application)
+    private val chapterAdapter = FirebaseChapterAdapter()
+    private val photoStore = ArtifactPhotoStore(application)
+    private val artifactAnalyzer = FirebaseArtifactAnalyzer()
+    private var adaptationJob: Job? = null
+    private var photoJob: Job? = null
+    private var availabilityJob: Job? = null
+    private var modelDownloadJob: Job? = null
+
+    val journalState = repository.journal
+        .map<List<QuestProgress>, QuestJournalState> { QuestJournalState.Ready(it, ExplorerProfile.fromQuests(it)) }
+        .catch { error ->
+            Log.w("QuestJournal", "Could not load the journal (${error.javaClass.simpleName})")
+            emit(QuestJournalState.Failed)
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, QuestJournalState.Loading)
 
     val questState = repository.latestQuest
         .combine<QuestProgress?, PlayerProgress, QuestLoadState>(repository.playerProgress) { quest, player ->
@@ -41,18 +90,245 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private val mutableWriteState = MutableStateFlow(QuestWriteState.IDLE)
     val writeState = mutableWriteState.asStateFlow()
 
-    fun startQuest(adventure: Adventure) = write {
-        if (repository.start(adventure)) QuestWriteState.STARTED else QuestWriteState.FAILED
+    private val mutableAdaptationState = MutableStateFlow(QuestAdaptationState.IDLE)
+    val adaptationState = mutableAdaptationState.asStateFlow()
+
+    private val mutablePhotoState = MutableStateFlow(PhotoUiState())
+    val photoState = mutablePhotoState.asStateFlow()
+
+    init {
+        refreshAiStatus()
     }
 
-    fun completeChapter(questId: String, expectedCompletedChapters: Int) = write {
-        repository.completeChapter(questId, expectedCompletedChapters)
+    fun startQuest(adventure: Adventure) = write {
+        if (repository.start(adventure)) {
+            adaptationJob?.cancel()
+            cancelPhotoOperation()
+            mutableAdaptationState.value = QuestAdaptationState.IDLE
+            QuestWriteState.STARTED
+        } else {
+            QuestWriteState.FAILED
+        }
+    }
+
+    fun completeChapter(
+        questId: String,
+        expectedCompletedChapters: Int,
+        discovery: String,
+        choice: DiscoveryChoice?,
+    ) = write {
+        cancelPhotoOperation()
+        if (!repository.completeChapter(questId, expectedCompletedChapters, discovery, choice)) {
+            return@write QuestWriteState.FAILED
+        }
+        if (expectedCompletedChapters + 1 < AdventureResponseParser.CHAPTER_COUNT) {
+            launchAdaptation(questId, expectedCompletedChapters + 1)
+        }
         QuestWriteState.IDLE
+    }
+
+    fun adaptStory(questId: String, expectedCompletedChapters: Int) {
+        if (mutableWriteState.value == QuestWriteState.SAVING) return
+        mutableWriteState.value = QuestWriteState.IDLE
+        launchAdaptation(questId, expectedCompletedChapters)
+    }
+
+    fun keepOriginalChapter(questId: String, expectedCompletedChapters: Int) {
+        if (mutableWriteState.value == QuestWriteState.SAVING) return
+        adaptationJob?.cancel()
+        adaptationJob = null
+        mutableAdaptationState.value = QuestAdaptationState.IDLE
+        write {
+            val kept = repository.keepOriginalChapter(questId, expectedCompletedChapters)
+            val current = repository.latestQuest.first()
+            if (kept || !current.awaitingAdaptation(questId, expectedCompletedChapters)) {
+                QuestWriteState.IDLE
+            } else {
+                QuestWriteState.FAILED
+            }
+        }
     }
 
     fun clearWriteResult() {
         if (mutableWriteState.value != QuestWriteState.SAVING) {
             mutableWriteState.value = QuestWriteState.IDLE
+        }
+    }
+
+    fun selectPhoto(questId: String, chapterIndex: Int, uri: Uri) {
+        if (mutableWriteState.value == QuestWriteState.SAVING) return
+        val previousJob = photoJob
+        previousJob?.cancel()
+        mutablePhotoState.update { it.copy(operation = PhotoOperation.IMPORTING, error = null) }
+        photoJob = viewModelScope.launch {
+            previousJob?.join()
+            var preparedPath: String? = null
+            var attached = false
+            try {
+                val quest = repository.latestQuest.first()
+                if (!quest.acceptsPhoto(questId, chapterIndex)) {
+                    mutablePhotoState.update { it.copy(operation = PhotoOperation.IDLE) }
+                    return@launch
+                }
+                val previous = quest?.artifacts?.firstOrNull { it.chapterIndex == chapterIndex }
+                val prepared = photoStore.prepare(uri, chapterIndex)
+                preparedPath = prepared.relativePath
+                ensureActive()
+                withContext(NonCancellable) {
+                    attached = repository.attachArtifact(questId, chapterIndex, prepared)
+                    if (attached && previous != null) photoStore.delete(previous.relativePath)
+                }
+                ensureActive()
+                mutablePhotoState.update {
+                    it.copy(operation = PhotoOperation.IDLE, error = if (attached) null else PhotoError.IMPORT_FAILED)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                Log.w("QuestPhoto", "Could not import a photo (${error.javaClass.simpleName})")
+                mutablePhotoState.update { it.copy(operation = PhotoOperation.IDLE, error = PhotoError.IMPORT_FAILED) }
+            } finally {
+                if (!attached && preparedPath != null) {
+                    withContext(NonCancellable) { photoStore.delete(preparedPath) }
+                }
+            }
+        }
+    }
+
+    fun analyzePhoto(questId: String, chapterIndex: Int, artifactId: String) {
+        if (mutableWriteState.value == QuestWriteState.SAVING || photoJob?.isActive == true) return
+        mutablePhotoState.update { it.copy(operation = PhotoOperation.ANALYZING, error = null) }
+        photoJob = viewModelScope.launch {
+            try {
+                val quest = repository.latestQuest.first()
+                val artifact = quest?.artifacts?.firstOrNull { it.chapterIndex == chapterIndex && it.id == artifactId }
+                if (!quest.acceptsPhoto(questId, chapterIndex) || artifact == null) {
+                    mutablePhotoState.update { it.copy(operation = PhotoOperation.IDLE) }
+                    return@launch
+                }
+                val bitmap = checkNotNull(photoStore.loadBitmap(artifact.relativePath)) { "The saved photo is missing." }
+                val interpretation = try {
+                    artifactAnalyzer.analyze(bitmap)
+                } finally {
+                    bitmap.recycle()
+                }
+                ensureActive()
+                val saved = repository.recordArtifactAnalysis(
+                    questId, chapterIndex, artifactId, interpretation.description,
+                    interpretation.inferenceSource, interpretation.modelVersion,
+                )
+                ensureActive()
+                mutablePhotoState.update {
+                    it.copy(operation = PhotoOperation.IDLE, error = if (saved) null else PhotoError.ANALYSIS_FAILED)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                Log.w("QuestPhoto", "Could not analyze a photo (${error.javaClass.simpleName})")
+                mutablePhotoState.update { it.copy(operation = PhotoOperation.IDLE, error = PhotoError.ANALYSIS_FAILED) }
+            }
+        }
+    }
+
+    fun removePhoto(questId: String, chapterIndex: Int, artifactId: String) {
+        if (mutableWriteState.value == QuestWriteState.SAVING) return
+        val previousJob = photoJob
+        previousJob?.cancel()
+        mutablePhotoState.update { it.copy(operation = PhotoOperation.IMPORTING, error = null) }
+        photoJob = viewModelScope.launch {
+            previousJob?.join()
+            try {
+                val artifact = repository.latestQuest.first()?.artifacts?.firstOrNull { it.id == artifactId }
+                val removed = withContext(NonCancellable) {
+                    val removed = repository.removeArtifact(questId, chapterIndex, artifactId)
+                    if (removed && artifact != null) photoStore.delete(artifact.relativePath)
+                    removed
+                }
+                ensureActive()
+                mutablePhotoState.update {
+                    it.copy(operation = PhotoOperation.IDLE, error = if (removed) null else PhotoError.IMPORT_FAILED)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                mutablePhotoState.update { it.copy(operation = PhotoOperation.IDLE, error = PhotoError.IMPORT_FAILED) }
+            }
+        }
+    }
+
+    fun cancelPhotoOperation() {
+        photoJob?.cancel()
+        mutablePhotoState.update { it.copy(operation = PhotoOperation.IDLE, error = null) }
+    }
+
+    fun refreshAiStatus() {
+        if (availabilityJob?.isActive == true) return
+        availabilityJob = viewModelScope.launch {
+            val availability = artifactAnalyzer.availability()
+            mutablePhotoState.update { it.copy(availability = availability) }
+        }
+    }
+
+    fun downloadOnDeviceModel() {
+        if (modelDownloadJob?.isActive == true || photoState.value.availability != OnDeviceAvailability.DOWNLOADABLE) return
+        mutablePhotoState.update { it.copy(modelDownloading = true, modelDownloadFailed = false) }
+        modelDownloadJob = viewModelScope.launch {
+            try {
+                artifactAnalyzer.downloadModel()
+                mutablePhotoState.update { it.copy(modelDownloading = false) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w("OnDeviceModel", "Could not download a model (${error.javaClass.simpleName})")
+                mutablePhotoState.update { it.copy(modelDownloading = false, modelDownloadFailed = true) }
+            }
+            refreshAiStatus()
+        }
+    }
+
+    fun abandonQuest(questId: String, expectedCompletedChapters: Int) {
+        if (mutableWriteState.value == QuestWriteState.SAVING) return
+        adaptationJob?.cancel()
+        cancelPhotoOperation()
+        mutableAdaptationState.value = QuestAdaptationState.IDLE
+        write {
+            if (repository.abandonQuest(questId, expectedCompletedChapters)) QuestWriteState.IDLE else QuestWriteState.FAILED
+        }
+    }
+
+    private fun launchAdaptation(questId: String, expectedCompletedChapters: Int) {
+        if (adaptationJob?.isActive == true) return
+
+        mutableAdaptationState.value = QuestAdaptationState.UPDATING
+        adaptationJob = viewModelScope.launch {
+            try {
+                val quest = repository.latestQuest.first()
+                if (!quest.awaitingAdaptation(questId, expectedCompletedChapters)) {
+                    mutableAdaptationState.value = QuestAdaptationState.IDLE
+                    return@launch
+                }
+                val replacement = chapterAdapter.adapt(checkNotNull(quest))
+                ensureActive()
+                val applied = repository.applyAdaptation(questId, expectedCompletedChapters, replacement)
+                ensureActive()
+                val current = repository.latestQuest.first()
+                mutableAdaptationState.value = if (applied ||
+                    !current.awaitingAdaptation(questId, expectedCompletedChapters)
+                ) {
+                    QuestAdaptationState.IDLE
+                } else {
+                    QuestAdaptationState.FAILED
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                Log.w("QuestAdaptation", "Could not update the story (${error.javaClass.simpleName})")
+                mutableAdaptationState.value = QuestAdaptationState.FAILED
+            }
         }
     }
 
@@ -72,3 +348,9 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 }
+
+private fun QuestProgress?.awaitingAdaptation(questId: String, completedChapters: Int): Boolean =
+    this?.adventure?.id == questId && this.completedChapters == completedChapters && pendingDiscovery != null
+
+private fun QuestProgress?.acceptsPhoto(questId: String, chapterIndex: Int): Boolean =
+    this?.adventure?.id == questId && isActive && completedChapters == chapterIndex && pendingDiscovery == null

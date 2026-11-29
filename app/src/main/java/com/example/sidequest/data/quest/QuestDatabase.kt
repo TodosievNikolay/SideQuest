@@ -28,6 +28,9 @@ internal data class QuestEntity(
     val estimatedCostPln: Int,
     val completedChapters: Int = 0,
     val cityName: String? = null,
+    val startedAtEpochMillis: Long? = null,
+    val completedAtEpochMillis: Long? = null,
+    val abandonedAtEpochMillis: Long? = null,
 )
 
 @Entity(
@@ -53,10 +56,57 @@ internal data class QuestChapterEntity(
     val place: QuestPlace? = null,
 )
 
+@Entity(
+    tableName = "quest_discoveries",
+    primaryKeys = ["questId", "chapterIndex"],
+    foreignKeys = [
+        ForeignKey(
+            entity = QuestChapterEntity::class,
+            parentColumns = ["questId", "position"],
+            childColumns = ["questId", "chapterIndex"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+internal data class QuestDiscoveryEntity(
+    val questId: String,
+    val chapterIndex: Int,
+    val text: String,
+    val choice: String?,
+    val adaptationState: String,
+)
+
+@Entity(
+    tableName = "quest_artifacts",
+    primaryKeys = ["questId", "chapterIndex"],
+    foreignKeys = [
+        ForeignKey(
+            entity = QuestChapterEntity::class,
+            parentColumns = ["questId", "position"],
+            childColumns = ["questId", "chapterIndex"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+internal data class QuestArtifactEntity(
+    val questId: String,
+    val chapterIndex: Int,
+    val id: String,
+    val relativePath: String,
+    val analysis: String?,
+    val inferenceSource: String?,
+    val createdAtEpochMillis: Long,
+    val modelVersion: String?,
+)
+
 internal data class QuestWithChapters(
     @Embedded val quest: QuestEntity,
     @Relation(parentColumn = "id", entityColumn = "questId")
     val chapters: List<QuestChapterEntity>,
+    @Relation(parentColumn = "id", entityColumn = "questId")
+    val discoveries: List<QuestDiscoveryEntity>,
+    @Relation(parentColumn = "id", entityColumn = "questId")
+    val artifacts: List<QuestArtifactEntity>,
 )
 
 @Dao
@@ -64,6 +114,10 @@ internal abstract class QuestDao {
     @Transaction
     @Query("SELECT * FROM quests ORDER BY rowid DESC LIMIT 1")
     abstract fun observeLatestQuest(): Flow<QuestWithChapters?>
+
+    @Transaction
+    @Query("SELECT * FROM quests ORDER BY rowid DESC")
+    abstract fun observeJournal(): Flow<List<QuestWithChapters>>
 
     @Query("SELECT COALESCE(SUM(completedChapters), 0) FROM quests")
     abstract fun observeCompletedChapterCount(): Flow<Long>
@@ -80,7 +134,7 @@ internal abstract class QuestDao {
         return true
     }
 
-    @Query("SELECT EXISTS(SELECT 1 FROM quests WHERE completedChapters < :chapterCount)")
+    @Query("SELECT EXISTS(SELECT 1 FROM quests WHERE completedChapters < :chapterCount AND abandonedAtEpochMillis IS NULL)")
     protected abstract suspend fun hasActiveQuest(chapterCount: Int): Boolean
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -89,25 +143,211 @@ internal abstract class QuestDao {
     @Insert
     protected abstract suspend fun insertChapters(chapters: List<QuestChapterEntity>)
 
-    @Query(
-        """
-        UPDATE quests
-        SET completedChapters = completedChapters + 1
-        WHERE id = :questId
-          AND completedChapters = :expectedCompletedChapters
-          AND completedChapters < :chapterCount
-        """,
-    )
-    abstract suspend fun completeChapter(
+    @Transaction
+    open suspend fun completeChapter(
         questId: String,
         expectedCompletedChapters: Int,
         chapterCount: Int,
+        discovery: QuestDiscoveryEntity,
+    ): Boolean {
+        if (advanceChapter(questId, expectedCompletedChapters, chapterCount, System.currentTimeMillis()) != 1) return false
+        insertDiscovery(discovery)
+        return true
+    }
+
+    @Insert
+    protected abstract suspend fun insertDiscovery(discovery: QuestDiscoveryEntity)
+
+    @Query(
+        """
+        UPDATE quests
+        SET completedChapters = completedChapters + 1,
+            completedAtEpochMillis = CASE
+                WHEN completedChapters + 1 = :chapterCount THEN :completedAtEpochMillis
+                ELSE completedAtEpochMillis END
+        WHERE id = :questId
+          AND completedChapters = :expectedCompletedChapters
+          AND completedChapters < :chapterCount
+          AND abandonedAtEpochMillis IS NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM quest_discoveries
+              WHERE questId = :questId AND adaptationState = 'PENDING'
+          )
+        """,
+    )
+    protected abstract suspend fun advanceChapter(
+        questId: String,
+        expectedCompletedChapters: Int,
+        chapterCount: Int,
+        completedAtEpochMillis: Long,
     ): Int
+
+    @Transaction
+    open suspend fun applyAdaptation(
+        questId: String,
+        expectedCompletedChapters: Int,
+        title: String,
+        mission: String,
+        completionCriteria: String,
+        storyContext: String,
+    ): Boolean {
+        val quest = findQuest(questId) ?: return false
+        if (quest.completedChapters != expectedCompletedChapters || quest.abandonedAtEpochMillis != null) return false
+        val discovery = findDiscovery(questId, expectedCompletedChapters - 1) ?: return false
+        if (discovery.adaptationState != "PENDING") return false
+        val chapters = findChapters(questId)
+        if (chapters.none { it.position == expectedCompletedChapters }) return false
+        if (chapters.any {
+                it.position != expectedCompletedChapters &&
+                    (it.title.equals(title, ignoreCase = true) || it.mission.equals(mission, ignoreCase = true))
+            }
+        ) return false
+
+        check(updateChapterText(questId, expectedCompletedChapters, title, mission, completionCriteria, storyContext) == 1)
+        check(resolveDiscovery(questId, expectedCompletedChapters - 1, "APPLIED") == 1)
+        return true
+    }
+
+    @Query("SELECT * FROM quests WHERE id = :questId")
+    protected abstract suspend fun findQuest(questId: String): QuestEntity?
+
+    @Query("SELECT * FROM quest_chapters WHERE questId = :questId ORDER BY position")
+    protected abstract suspend fun findChapters(questId: String): List<QuestChapterEntity>
+
+    @Query("SELECT * FROM quest_discoveries WHERE questId = :questId AND chapterIndex = :chapterIndex")
+    protected abstract suspend fun findDiscovery(questId: String, chapterIndex: Int): QuestDiscoveryEntity?
+
+    @Query(
+        """
+        UPDATE quest_chapters
+        SET title = :title, mission = :mission, completionCriteria = :completionCriteria, storyContext = :storyContext
+        WHERE questId = :questId AND position = :chapterIndex
+        """,
+    )
+    protected abstract suspend fun updateChapterText(
+        questId: String,
+        chapterIndex: Int,
+        title: String,
+        mission: String,
+        completionCriteria: String,
+        storyContext: String,
+    ): Int
+
+    @Query(
+        """
+        UPDATE quest_discoveries SET adaptationState = :state
+        WHERE questId = :questId AND chapterIndex = :chapterIndex AND adaptationState = 'PENDING'
+        """,
+    )
+    protected abstract suspend fun resolveDiscovery(questId: String, chapterIndex: Int, state: String): Int
+
+    @Transaction
+    open suspend fun keepOriginalChapter(questId: String, expectedCompletedChapters: Int): Boolean {
+        val quest = findQuest(questId) ?: return false
+        if (quest.completedChapters != expectedCompletedChapters || quest.abandonedAtEpochMillis != null) return false
+        return resolveDiscovery(questId, expectedCompletedChapters - 1, "KEPT_ORIGINAL") == 1
+    }
+
+    @Transaction
+    open suspend fun attachArtifact(artifact: QuestArtifactEntity, chapterCount: Int): Boolean {
+        if (!isEditableChapter(artifact.questId, artifact.chapterIndex, chapterCount)) return false
+        if (artifactIdentityUsedElsewhere(artifact.questId, artifact.chapterIndex, artifact.id, artifact.relativePath)) return false
+        insertArtifact(artifact)
+        return true
+    }
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    protected abstract suspend fun insertArtifact(artifact: QuestArtifactEntity)
+
+    @Query(
+        """
+        SELECT EXISTS(SELECT 1 FROM quest_artifacts
+        WHERE (id = :id OR relativePath = :relativePath)
+          AND NOT (questId = :questId AND chapterIndex = :chapterIndex))
+        """,
+    )
+    protected abstract suspend fun artifactIdentityUsedElsewhere(
+        questId: String,
+        chapterIndex: Int,
+        id: String,
+        relativePath: String,
+    ): Boolean
+
+    @Transaction
+    open suspend fun removeArtifact(questId: String, chapterIndex: Int, artifactId: String, chapterCount: Int): Boolean {
+        if (!isEditableChapter(questId, chapterIndex, chapterCount)) return false
+        return deleteArtifact(questId, chapterIndex, artifactId) == 1
+    }
+
+    @Query("DELETE FROM quest_artifacts WHERE questId = :questId AND chapterIndex = :chapterIndex AND id = :artifactId")
+    protected abstract suspend fun deleteArtifact(questId: String, chapterIndex: Int, artifactId: String): Int
+
+    @Transaction
+    open suspend fun recordArtifactAnalysis(
+        questId: String,
+        chapterIndex: Int,
+        artifactId: String,
+        analysis: String,
+        source: String,
+        modelVersion: String?,
+        chapterCount: Int,
+    ): Boolean {
+        if (!isEditableChapter(questId, chapterIndex, chapterCount)) return false
+        return updateArtifactAnalysis(questId, chapterIndex, artifactId, analysis, source, modelVersion) == 1
+    }
+
+    @Query(
+        """
+        UPDATE quest_artifacts SET analysis = :analysis, inferenceSource = :source, modelVersion = :modelVersion
+        WHERE questId = :questId AND chapterIndex = :chapterIndex AND id = :artifactId
+        """,
+    )
+    protected abstract suspend fun updateArtifactAnalysis(
+        questId: String,
+        chapterIndex: Int,
+        artifactId: String,
+        analysis: String,
+        source: String,
+        modelVersion: String?,
+    ): Int
+
+    private suspend fun isEditableChapter(questId: String, chapterIndex: Int, chapterCount: Int): Boolean {
+        val quest = findQuest(questId) ?: return false
+        return quest.abandonedAtEpochMillis == null && quest.completedChapters == chapterIndex &&
+            chapterIndex in 0 until chapterCount && !hasPendingDiscovery(questId)
+    }
+
+    @Query("SELECT EXISTS(SELECT 1 FROM quest_discoveries WHERE questId = :questId AND adaptationState = 'PENDING')")
+    protected abstract suspend fun hasPendingDiscovery(questId: String): Boolean
+
+    @Transaction
+    open suspend fun abandonQuest(questId: String, completedChapters: Int, chapterCount: Int): Boolean {
+        if (markAbandoned(questId, completedChapters, chapterCount, System.currentTimeMillis()) != 1) return false
+        resolvePendingOnAbandon(questId)
+        return true
+    }
+
+    @Query(
+        """
+        UPDATE quests SET abandonedAtEpochMillis = :abandonedAt
+        WHERE id = :questId AND completedChapters = :completedChapters
+          AND completedChapters < :chapterCount AND abandonedAtEpochMillis IS NULL
+        """,
+    )
+    protected abstract suspend fun markAbandoned(
+        questId: String,
+        completedChapters: Int,
+        chapterCount: Int,
+        abandonedAt: Long,
+    ): Int
+
+    @Query("UPDATE quest_discoveries SET adaptationState = 'KEPT_ORIGINAL' WHERE questId = :questId AND adaptationState = 'PENDING'")
+    protected abstract suspend fun resolvePendingOnAbandon(questId: String): Int
 }
 
 @Database(
-    entities = [QuestEntity::class, QuestChapterEntity::class],
-    version = 3,
+    entities = [QuestEntity::class, QuestChapterEntity::class, QuestDiscoveryEntity::class, QuestArtifactEntity::class],
+    version = 5,
     exportSchema = true,
 )
 internal abstract class QuestDatabase : RoomDatabase() {
@@ -132,6 +372,50 @@ internal abstract class QuestDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS quest_discoveries (
+                        questId TEXT NOT NULL,
+                        chapterIndex INTEGER NOT NULL,
+                        text TEXT NOT NULL,
+                        choice TEXT,
+                        adaptationState TEXT NOT NULL,
+                        PRIMARY KEY(questId, chapterIndex),
+                        FOREIGN KEY(questId, chapterIndex) REFERENCES quest_chapters(questId, position)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE quests ADD COLUMN startedAtEpochMillis INTEGER")
+                db.execSQL("ALTER TABLE quests ADD COLUMN completedAtEpochMillis INTEGER")
+                db.execSQL("ALTER TABLE quests ADD COLUMN abandonedAtEpochMillis INTEGER")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS quest_artifacts (
+                        questId TEXT NOT NULL,
+                        chapterIndex INTEGER NOT NULL,
+                        id TEXT NOT NULL,
+                        relativePath TEXT NOT NULL,
+                        analysis TEXT,
+                        inferenceSource TEXT,
+                        createdAtEpochMillis INTEGER NOT NULL,
+                        modelVersion TEXT,
+                        PRIMARY KEY(questId, chapterIndex),
+                        FOREIGN KEY(questId, chapterIndex) REFERENCES quest_chapters(questId, position)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         @Volatile
         private var instance: QuestDatabase? = null
 
@@ -140,7 +424,7 @@ internal abstract class QuestDatabase : RoomDatabase() {
                 context.applicationContext,
                 QuestDatabase::class.java,
                 "sidequest.db",
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { instance = it }
         }
     }
 }

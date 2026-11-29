@@ -1,0 +1,175 @@
+package com.example.sidequest.feature.profile
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.sidequest.R
+import com.example.sidequest.domain.adventure.Achievement
+import com.example.sidequest.domain.adventure.ExplorerProfile
+import com.example.sidequest.domain.adventure.OnDeviceAvailability
+import com.example.sidequest.feature.quest.PhotoUiState
+import com.example.sidequest.feature.quest.QuestJournalState
+
+@Composable
+fun ProfileScreen(
+    journalState: QuestJournalState,
+    photoState: PhotoUiState,
+    onRefreshAiStatus: () -> Unit,
+    onDownloadModel: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.back_to_home)) }
+        Text(
+            text = stringResource(R.string.explorer_profile),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Black,
+        )
+        when (journalState) {
+            QuestJournalState.Loading -> Text(stringResource(R.string.journal_loading))
+            QuestJournalState.Failed -> Text(stringResource(R.string.journal_error), color = MaterialTheme.colorScheme.error)
+            is QuestJournalState.Ready -> {
+                ProfileStatistics(journalState.profile)
+                Text(
+                    text = stringResource(R.string.achievements),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Achievement.entries.forEach { achievement ->
+                    AchievementCard(achievement, achievement in journalState.profile.achievements)
+                }
+            }
+        }
+        OnDeviceModelCard(photoState, onRefreshAiStatus, onDownloadModel)
+    }
+}
+
+@Composable
+private fun ProfileStatistics(profile: ExplorerProfile) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ProfileStat(stringResource(R.string.player_level), profile.player.level.toString())
+            ProfileStat(stringResource(R.string.player_xp), profile.player.totalXp.toString())
+            ProfileStat(stringResource(R.string.profile_adventures), profile.totalAdventures.toString())
+            ProfileStat(stringResource(R.string.profile_completed_quests), profile.completedQuests.toString())
+            ProfileStat(stringResource(R.string.profile_completed_missions), profile.completedMissions.toString())
+            ProfileStat(stringResource(R.string.profile_discoveries), profile.discoveries.toString())
+            ProfileStat(stringResource(R.string.profile_photos), profile.artifacts.toString())
+        }
+    }
+}
+
+@Composable
+private fun ProfileStat(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun AchievementCard(achievement: Achievement, unlocked: Boolean) {
+    val title = when (achievement) {
+        Achievement.FIRST_QUEST -> R.string.achievement_first_quest
+        Achievement.THREE_QUESTS -> R.string.achievement_three_quests
+        Achievement.FIVE_DISCOVERIES -> R.string.achievement_five_discoveries
+        Achievement.FIRST_PHOTO -> R.string.achievement_first_photo
+    }
+    val description = when (achievement) {
+        Achievement.FIRST_QUEST -> R.string.achievement_first_quest_description
+        Achievement.THREE_QUESTS -> R.string.achievement_three_quests_description
+        Achievement.FIVE_DISCOVERIES -> R.string.achievement_five_discoveries_description
+        Achievement.FIRST_PHOTO -> R.string.achievement_first_photo_description
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(if (unlocked) R.string.achievement_unlocked else R.string.achievement_locked),
+                color = if (unlocked) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(description), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun OnDeviceModelCard(photoState: PhotoUiState, onRefresh: () -> Unit, onDownload: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.on_device_model_title), style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold)
+            Text(
+                text = stringResource(when (photoState.availability) {
+                    OnDeviceAvailability.AVAILABLE -> R.string.on_device_available
+                    OnDeviceAvailability.DOWNLOADABLE -> R.string.on_device_downloadable
+                    OnDeviceAvailability.DOWNLOADING -> R.string.on_device_downloading
+                    OnDeviceAvailability.UNAVAILABLE -> R.string.on_device_unavailable
+                    OnDeviceAvailability.UNKNOWN -> R.string.on_device_unknown
+                }),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(stringResource(R.string.on_device_source_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (photoState.modelDownloading) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.on_device_downloading), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (photoState.modelDownloadFailed) {
+                Text(stringResource(R.string.on_device_download_error), color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+            if (photoState.availability == OnDeviceAvailability.DOWNLOADABLE) {
+                Button(
+                    onClick = onDownload,
+                    enabled = !photoState.modelDownloading,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.download_on_device_model)) }
+            }
+            OutlinedButton(
+                onClick = onRefresh,
+                enabled = !photoState.modelDownloading,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.refresh_ai_status)) }
+        }
+    }
+}

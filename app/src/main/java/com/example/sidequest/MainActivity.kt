@@ -33,6 +33,9 @@ import com.example.sidequest.feature.generator.AdventureGenerationViewModel
 import com.example.sidequest.feature.generator.AdventurePreviewScreen
 import com.example.sidequest.feature.generator.AdventureSetupScreen
 import com.example.sidequest.feature.home.HomeScreen
+import com.example.sidequest.feature.journal.JournalScreen
+import com.example.sidequest.feature.profile.ProfileScreen
+import com.example.sidequest.feature.quest.QuestJournalState
 import com.example.sidequest.feature.quest.QuestLoadState
 import com.example.sidequest.feature.quest.QuestProgressViewModel
 import com.example.sidequest.feature.quest.QuestScreen
@@ -56,7 +59,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Destination { HOME, SETUP, QUEST }
+private enum class Destination { HOME, SETUP, QUEST, JOURNAL, PROFILE }
 
 @Composable
 private fun SideQuestApp(
@@ -64,20 +67,45 @@ private fun SideQuestApp(
     questViewModel: QuestProgressViewModel,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
+    var selectedQuestId by rememberSaveable { mutableStateOf<String?>(null) }
+    var questReturnsToJournal by rememberSaveable { mutableStateOf(false) }
     val saveableStateHolder = rememberSaveableStateHolder()
     val generationState by adventureViewModel.state.collectAsStateWithLifecycle()
     val citySearchState by adventureViewModel.citySearchState.collectAsStateWithLifecycle()
     val selectedCity by adventureViewModel.selectedCity.collectAsStateWithLifecycle()
     val questState by questViewModel.questState.collectAsStateWithLifecycle()
     val questWriteState by questViewModel.writeState.collectAsStateWithLifecycle()
+    val adaptationState by questViewModel.adaptationState.collectAsStateWithLifecycle()
+    val photoState by questViewModel.photoState.collectAsStateWithLifecycle()
+    val journalState by questViewModel.journalState.collectAsStateWithLifecycle()
     val preview = (generationState as? AdventureGenerationState.Ready)?.adventure
     val savedQuest = (questState as? QuestLoadState.Ready)?.quest
     val savingQuest = questWriteState == QuestWriteState.SAVING || questWriteState == QuestWriteState.STARTED
+    val displayedQuestState = if (selectedQuestId == null) questState else when (val journal = journalState) {
+        QuestJournalState.Loading -> QuestLoadState.Loading
+        QuestJournalState.Failed -> QuestLoadState.Failed
+        is QuestJournalState.Ready -> QuestLoadState.Ready(
+            journal.quests.firstOrNull { it.adventure.id == selectedQuestId }, journal.profile.player,
+        )
+    }
 
     val goHome = {
         questViewModel.clearWriteResult()
+        questViewModel.cancelPhotoOperation()
         adventureViewModel.reset()
+        selectedQuestId = null
+        questReturnsToJournal = false
         destination = Destination.HOME
+    }
+    val leaveQuest = {
+        if (questReturnsToJournal) {
+            questViewModel.clearWriteResult()
+            questViewModel.cancelPhotoOperation()
+            selectedQuestId = null
+            destination = Destination.JOURNAL
+        } else {
+            goHome()
+        }
     }
     val editAdventure = {
         questViewModel.clearWriteResult()
@@ -87,6 +115,8 @@ private fun SideQuestApp(
         if (!savingQuest) {
             if (destination == Destination.SETUP && preview != null) {
                 editAdventure()
+            } else if (destination == Destination.QUEST) {
+                leaveQuest()
             } else {
                 goHome()
             }
@@ -95,8 +125,10 @@ private fun SideQuestApp(
 
     LaunchedEffect(questWriteState, questState) {
         if (questWriteState == QuestWriteState.STARTED &&
-            (savedQuest?.isComplete == false || questState == QuestLoadState.Failed)
+            (savedQuest?.isActive == true || questState == QuestLoadState.Failed)
         ) {
+            selectedQuestId = null
+            questReturnsToJournal = false
             destination = Destination.QUEST
             adventureViewModel.reset()
             questViewModel.clearWriteResult()
@@ -112,16 +144,51 @@ private fun SideQuestApp(
             when {
                 destination == Destination.HOME -> HomeScreen(
                     onStartAdventure = { destination = Destination.SETUP },
-                    onContinueAdventure = { destination = Destination.QUEST },
+                    onContinueAdventure = {
+                        selectedQuestId = null
+                        questReturnsToJournal = false
+                        destination = Destination.QUEST
+                    },
                     questState = questState,
+                    onOpenJournal = { destination = Destination.JOURNAL },
+                    onOpenProfile = {
+                        questViewModel.refreshAiStatus()
+                        destination = Destination.PROFILE
+                    },
+                    modifier = contentModifier,
+                )
+                destination == Destination.JOURNAL -> JournalScreen(
+                    journalState = journalState,
+                    onOpenQuest = {
+                        selectedQuestId = it
+                        questReturnsToJournal = true
+                        destination = Destination.QUEST
+                    },
+                    onBack = goHome,
+                    modifier = contentModifier,
+                )
+                destination == Destination.PROFILE -> ProfileScreen(
+                    journalState = journalState,
+                    photoState = photoState,
+                    onRefreshAiStatus = questViewModel::refreshAiStatus,
+                    onDownloadModel = questViewModel::downloadOnDeviceModel,
+                    onBack = goHome,
                     modifier = contentModifier,
                 )
                 destination == Destination.QUEST -> QuestScreen(
-                    questState = questState,
+                    questState = displayedQuestState,
                     saving = savingQuest,
                     saveFailed = questWriteState == QuestWriteState.FAILED,
+                    adaptationState = adaptationState,
+                    photoState = photoState,
                     onCompleteMission = questViewModel::completeChapter,
-                    onBack = goHome,
+                    onAdaptStory = questViewModel::adaptStory,
+                    onKeepOriginalChapter = questViewModel::keepOriginalChapter,
+                    onPhotoSelected = questViewModel::selectPhoto,
+                    onAnalyzePhoto = questViewModel::analyzePhoto,
+                    onRemovePhoto = questViewModel::removePhoto,
+                    onAbandonQuest = questViewModel::abandonQuest,
+                    onBack = leaveQuest,
                     modifier = contentModifier,
                 )
                 preview != null -> AdventurePreviewScreen(
