@@ -11,7 +11,8 @@ Debug, instrumentation, signed-release update installation, and the documented s
 | Debug compilation, JVM tests, and lint | Passed; **44 JVM tests**, zero failures/errors; debug lint completed successfully |
 | Room migrations, artifact persistence, progression, and abandonment | Passed; 4 quest-repository tests, 4 migration tests covering versions 1/2/3/4→5, and 4 artifact-repository tests |
 | Photo import, image bounds/orientation, metadata removal, and owned-file checks | Passed; 3 photo-store instrumentation tests |
-| Initial cloud adventure generation | Earlier development checks exist; no new final-candidate pass is claimed in this record |
+| Initial cloud adventure generation | Passed on the version-code-4 candidate: real Photon lookup for Odesa, Ukraine, mapped parks/squares, App Check, and Firebase generation; exactly 3 chapters with story context and mapped locations within the time/budget bounds; `OK (1 test)` in 6.403 seconds |
+| Fresh generation through the app UI | Passed: selected Odesa, Ukraine from country/region results; a new mapped quest preview appeared in 8.2 seconds; **Start quest** saved it and opened chapter 1 with its source map link. This was a new real request, not a replay fixture. |
 | Cloud chapter adaptation | Passed; 1 actual Firebase adaptation check |
 | Hybrid photo analysis and emulator availability | Passed; 2 checks, including real `CLOUD` photo interpretation using reported model `gemini-3.5-flash-lite` |
 | Emulator local-model availability | Actual reported status: `UNAVAILABLE`; no local execution claim |
@@ -20,11 +21,13 @@ Debug, instrumentation, signed-release update installation, and the documented s
 | Signed release installation and update over the prior test version | Passed: replacement installation from signed version 3 (`0.3.0-test`) to version 4, unchanged original install time, successful cold launch, existing level/XP retained, new journal/profile controls visible. Tested on an isolated emulator; no physical release attestation success is claimed. |
 | Saved-adventure UI path and offline restart | Passed: system photo picker → real cloud interpretation → explicitly copied/editable note → adapted chapter; photo, note, actual source/model, and chapter survive an offline process restart; journal/history, photo achievement, confirmed early ending, retained XP, and new-quest setup checked |
 
-The successful instrumentation run contains **18 tests**: 4 quest-repository, 4 migration, 4 artifact-repository, 3 photo-store, 2 photo/availability, and 1 actual adaptation check. The separate failed physical-device local-only check is not included in that success count.
+There are **19 distinct successful instrumentation checks** across the documented runs. The main run contains 18 tests: 4 quest-repository, 4 migration, 4 artifact-repository, 3 photo-store, 2 photo/availability, and 1 actual adaptation check. A later `FirebaseCloudSmokeTest` run adds the fresh mapped adventure-generation check. The separate failed physical-device local-only check is not included in the success count.
 
-The UI check replayed a visibly labelled, previously generated development adventure to isolate the new flow from a Photon DNS failure on the emulator. Its gallery image was an owned synthetic blue-circle/yellow-stripes fixture; the cloud interpretation and subsequent chapter adaptation were genuine requests. This does not establish a fresh end-to-end map lookup/generation pass. QA captures contain test data and must be labelled accordingly.
+The photo/offline UI check replayed a visibly labelled, previously generated development adventure to isolate the new flow from a Photon DNS failure on the emulator. Its gallery image was an owned synthetic blue-circle/yellow-stripes fixture; the cloud interpretation and subsequent chapter adaptation were genuine requests. After DNS recovery, the separate cloud smoke test and a fresh UI flow verified Odesa lookup, mapped-place retrieval, App Check, real adventure generation, and starting the generated quest. Fresh preview/chapter screenshots were captured separately from the labelled QA captures. QA captures contain test data and must be labelled accordingly.
 
 Signed APK SHA-256: `2e1ec6354e7fc703d5aefd1034766e0df5e11308b8862385ff197b2f499d7144`.
+
+Candidate code revision: [`52a2e3f`](https://github.com/TodosievNikolay/SideQuest/commit/52a2e3f). Verification-document updates may follow this code revision without changing the signed APK.
 
 ### Remote physical-device finding
 
