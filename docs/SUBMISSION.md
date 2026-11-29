@@ -62,7 +62,7 @@ The remote SM-S938U1 phone on Android 15 currently reports AICore `0.stub.618919
 | License | [Apache-2.0](../LICENSE) |
 | Build and setup instructions | [README](../README.md) |
 | Testing instructions | [TESTING](TESTING.md) |
-| Signed test APK | Add the final public download URL after verifying and uploading the actual APK. |
+| Signed test APK | [Download 0.4.0-rc1](https://github.com/TodosievNikolay/SideQuest/releases/download/v0.4.0-rc1/SideQuest-0.4.0-rc1.apk) · [Release notes and checksums](https://github.com/TodosievNikolay/SideQuest/releases/tag/v0.4.0-rc1). Public unauthenticated download verified against the recorded APK SHA-256. |
 | Demo video | Add the actual public YouTube URL after recording and uploading the final demo. |
 | Screenshots | Attach captures of the final app: quest setup, a mapped chapter, reviewed photo interpretation with its actual source, journal, and profile. |
 
@@ -70,7 +70,7 @@ The remote SM-S938U1 phone on Android 15 currently reports AICore `0.stub.618919
 
 1. Verify the final candidate builds, installs, preserves old saves, and completes the documented checks. Record the actual result without converting skips or failures into passes.
 2. Resolve or clearly disclose the local Nano 4 verification status. The Android category specifies a Nano 4 integration; configuration alone must not be described as a demonstrated run.
-3. Commit and push the final source, migrations, tests, and documentation. Make the public APK match that source revision. Keep keys and tokens private.
+3. Source, migrations, tests, and documentation are pushed, and the signed test APK is publicly available in the tagged GitHub release. Keep the published artifact aligned with its recorded source revision and keep keys and tokens private.
 4. Publish an English demo no longer than three minutes and supply working, free test access. Keep the test service and access available during judging, through 16 December 2026.
 5. Complete the Devpost submission by **30 November 2026, 14:00 PST / 23:00 Europe/Warsaw**. Confirm eligibility and disclosures against the actual rules when submitting.
 

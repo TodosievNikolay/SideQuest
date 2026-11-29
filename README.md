@@ -105,6 +105,12 @@ Test the signed APK on a genuine Android 8+ phone with Google Play services, a c
 
 Current verification includes successful debug compilation and lint, 44 JVM tests with no failures/errors, and 19 successful instrumentation checks across the documented runs. These cover persistence, migrations, photo handling, real cloud photo interpretation, chapter adaptation, and fresh Odesa lookup with mapped places and bounded Firebase adventure generation. The photo SDK reported `CLOUD` with model `gemini-3.5-flash-lite`. Saved-adventure UI checks passed, including photo review, editable notes, adaptation, offline restart, journal, achievements, and early ending. The signed `0.4.0-rc1` APK passed signature, packaging, and update-installation checks over the previous signed test version on an isolated emulator. The remote phone's local-only check failed while its AICore installation reported a stub version, so Nano 4 execution remains unverified. See the full [verification record](docs/TESTING.md) before publishing capability claims.
 
+## Public test build
+
+[Download SideQuest 0.4.0-rc1 for Android](https://github.com/TodosievNikolay/SideQuest/releases/download/v0.4.0-rc1/SideQuest-0.4.0-rc1.apk) or view the [release notes, checksum, and verification record](https://github.com/TodosievNikolay/SideQuest/releases/tag/v0.4.0-rc1).
+
+Android 8.0 or newer with Google Play services is required. City lookup and cloud AI need internet access. No SideQuest account is required. Install over an earlier signed test build to preserve local saves; uninstalling removes them. Actual Nano 4 local execution remains unverified for this candidate.
+
 ## License
 
 [Apache License 2.0](LICENSE)
