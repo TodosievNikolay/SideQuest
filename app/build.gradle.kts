@@ -5,9 +5,22 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Keep a fresh checkout runnable before a Firebase Android app is registered.
-if (file("google-services.json").isFile) {
+val sideQuestApplicationId = "io.github.todosievnikolay.sidequest"
+
+// Keep a fresh checkout runnable before a Firebase Android app is registered for this application ID.
+// google-services.json must contain a client for sideQuestApplicationId; an older file registered only for
+// another ID is ignored so the build still succeeds, with Firebase AI and Crashlytics unavailable at runtime.
+val firebaseConfig = file("google-services.json")
+val firebaseConfigured = firebaseConfig.isFile &&
+    Regex("\"package_name\"\\s*:\\s*\"${Regex.escape(sideQuestApplicationId)}\"").containsMatchIn(firebaseConfig.readText())
+if (firebaseConfigured) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+} else if (firebaseConfig.isFile) {
+    logger.warn(
+        "app/google-services.json has no Android client for $sideQuestApplicationId. " +
+            "Register this ID in Firebase and download the file again; Firebase is disabled for this build.",
+    )
 }
 
 val releaseStoreFile = providers.environmentVariable("SIDEQUEST_SIGNING_STORE_FILE").orNull
@@ -26,17 +39,23 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.sidequest"
+        applicationId = sideQuestApplicationId
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 6
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    androidResources {
+        localeFilters += setOf("en", "ru")
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     signingConfigs {
@@ -88,6 +107,8 @@ dependencies {
     implementation(libs.firebase.ai.ondevice)
     debugImplementation(libs.firebase.appcheck.debug)
     releaseImplementation(libs.firebase.appcheck.playintegrity)
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.billing)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
