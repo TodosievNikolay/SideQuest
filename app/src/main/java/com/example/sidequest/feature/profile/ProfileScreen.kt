@@ -17,6 +17,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -24,7 +29,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.sidequest.BuildConfig
 import com.example.sidequest.R
+import com.example.sidequest.core.ExternalLinks
+import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.domain.adventure.Achievement
 import com.example.sidequest.domain.adventure.ExplorerProfile
 import com.example.sidequest.domain.adventure.OnDeviceAvailability
@@ -39,6 +47,10 @@ fun ProfileScreen(
     onDownloadModel: () -> Unit,
     onBack: () -> Unit,
     onRetryLoading: () -> Unit,
+    premium: Boolean,
+    crashReportsEnabled: Boolean,
+    onCrashReportsChange: (Boolean) -> Unit,
+    onOpenPremium: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -75,6 +87,7 @@ fun ProfileScreen(
             }
         }
         OnDeviceModelCard(photoState, onRefreshAiStatus, onDownloadModel)
+        SettingsCard(premium, crashReportsEnabled, onCrashReportsChange, onOpenPremium)
     }
 }
 
@@ -177,6 +190,71 @@ private fun OnDeviceModelCard(photoState: PhotoUiState, onRefresh: () -> Unit, o
                 enabled = !photoState.modelDownloading,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.refresh_ai_status)) }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(
+    premium: Boolean,
+    crashReportsEnabled: Boolean,
+    onCrashReportsChange: (Boolean) -> Unit,
+    onOpenPremium: () -> Unit,
+) {
+    val context = LocalContext.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.settings), modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                text = if (premium) stringResource(R.string.premium_active)
+                    else stringResource(R.string.premium_free_plan, GenerationQuota.FREE_LIMIT),
+                color = if (premium) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (premium) {
+                OutlinedButton(
+                    onClick = { ExternalLinks.open(context, ExternalLinks.manageSubscription) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.premium_manage)) }
+            } else {
+                Button(
+                    onClick = onOpenPremium,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.premium_get)) }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .toggleable(value = crashReportsEnabled, onValueChange = onCrashReportsChange, role = Role.Switch),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.crash_reports_title), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.crash_reports_description), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = crashReportsEnabled, onCheckedChange = null)
+            }
+            TextButton(onClick = { ExternalLinks.open(context, ExternalLinks.PRIVACY_POLICY) }) {
+                Text(stringResource(R.string.privacy_policy))
+            }
+            TextButton(onClick = { ExternalLinks.open(context, ExternalLinks.TERMS_OF_USE) }) {
+                Text(stringResource(R.string.terms_of_use))
+            }
+            TextButton(onClick = { ExternalLinks.open(context, ExternalLinks.SUPPORT) }) {
+                Text(stringResource(R.string.support))
+            }
+            Text(
+                text = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

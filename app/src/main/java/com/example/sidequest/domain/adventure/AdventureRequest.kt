@@ -7,6 +7,8 @@ data class AdventureRequest(
     val maxBudgetPln: Int,
     val interests: String,
     val city: QuestCity? = null,
+    /** English name of the language for AI-written text, e.g. "Russian". */
+    val storyLanguage: String = "English",
 ) {
     init {
         require(durationMinutes in DURATIONS) { "Unsupported adventure duration." }

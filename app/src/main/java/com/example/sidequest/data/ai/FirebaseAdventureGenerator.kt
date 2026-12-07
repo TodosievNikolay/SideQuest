@@ -43,6 +43,7 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             put("party", request.party.name)
             put("maxBudgetPln", request.maxBudgetPln)
             put("interests", request.interests)
+            put("language", request.storyLanguage)
             put("city", city.displayName)
             put("chapterLocations", buildJsonArray {
                 chapterPlaces.forEachIndexed { index, place ->
@@ -117,7 +118,8 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
 )
 
 private val AdventureInstructions = """
-    Write one fictional exploration adventure in plain, concise English. State the fictional problem and the
+    Write one fictional exploration adventure in plain, concise prose, entirely in the language named by
+    the language field; keep supplied place names as given. State the fictional problem and the
     specific result the player will produce or discover by the end, such as solving a clue or drawing
     a symbol. Give each chapter one short story sentence, one specific action, and one observable
     result that marks it done. Use distinctive titles and give each field a different job.
