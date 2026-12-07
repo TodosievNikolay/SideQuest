@@ -129,6 +129,14 @@ fun AdventureSetupScreen(
             }
             when (citySearchState) {
                 is CitySearchState.Found -> {
+                    if (citySearchState.isPartial) {
+                        Text(
+                            text = stringResource(R.string.city_partial_results),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     if (selectedCity == null) {
                         citySearchState.cities.forEach { city ->
                             FilterChip(

@@ -25,6 +25,7 @@
     <string name="city_not_found">No matching city was found. Try adding the country.</string>
     <string name="city_network_error">Couldn’t find cities. Check your internet connection and try again.</string>
     <string name="city_unavailable">The map service is unavailable. Try again shortly.</string>
+    <string name="city_partial_results">Some locations couldn’t be loaded. You can choose a result or tap Find city to try again.</string>
     <string name="city_places_not_found">Select a location from the city search results first.</string>
     <string name="city_places_network_error">Couldn’t load places. Check your internet connection and try again.</string>
     <string name="available_time">Available time</string>
@@ -101,7 +102,8 @@
     <string name="explorer_profile">Explorer profile</string>
     <string name="journal_description">Revisit your adventures, discoveries, and collected photos.</string>
     <string name="journal_loading">Loading your adventures…</string>
-    <string name="journal_error">Couldn’t load your journal. Reopen this screen to try again.</string>
+    <string name="journal_error">Couldn’t load your journal. Try loading it again.</string>
+    <string name="retry_loading">Try loading again</string>
     <string name="journal_empty">Your first adventure will appear here when you start a quest.</string>
     <string name="journal_status_active">In progress</string>
     <string name="journal_status_completed">Completed</string>

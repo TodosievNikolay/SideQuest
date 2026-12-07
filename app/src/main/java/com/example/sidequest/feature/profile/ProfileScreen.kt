@@ -38,6 +38,7 @@ fun ProfileScreen(
     onRefreshAiStatus: () -> Unit,
     onDownloadModel: () -> Unit,
     onBack: () -> Unit,
+    onRetryLoading: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -53,7 +54,13 @@ fun ProfileScreen(
         )
         when (journalState) {
             QuestJournalState.Loading -> Text(stringResource(R.string.journal_loading))
-            QuestJournalState.Failed -> Text(stringResource(R.string.journal_error), color = MaterialTheme.colorScheme.error)
+            QuestJournalState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.journal_error), color = MaterialTheme.colorScheme.error)
+                OutlinedButton(
+                    onClick = onRetryLoading,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.retry_loading)) }
+            }
             is QuestJournalState.Ready -> {
                 ProfileStatistics(journalState.profile)
                 Text(

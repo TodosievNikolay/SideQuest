@@ -88,8 +88,21 @@ private fun SideQuestApp(
             journal.quests.firstOrNull { it.adventure.id == selectedQuestId }, journal.profile.player,
         )
     }
+    val displayedQuest = (displayedQuestState as? QuestLoadState.Ready)?.quest
+    // Room loads asynchronously; its loading screen must not consume a restored quest draft.
+    val questUiStateKey = when (displayedQuestState) {
+        QuestLoadState.Loading -> "quest:loading"
+        QuestLoadState.Failed -> "quest:failed"
+        is QuestLoadState.Ready -> displayedQuest?.let { "quest:ready:${it.adventure.id}" } ?: "quest:empty"
+    }
+    val clearFinishedQuestUiState = {
+        displayedQuest?.takeUnless { it.isActive }?.let {
+            saveableStateHolder.removeState("quest:ready:${it.adventure.id}")
+        }
+    }
 
     val goHome = {
+        clearFinishedQuestUiState()
         questViewModel.clearWriteResult()
         questViewModel.cancelPhotoOperation()
         adventureViewModel.reset()
@@ -99,6 +112,7 @@ private fun SideQuestApp(
     }
     val leaveQuest = {
         if (questReturnsToJournal) {
+            clearFinishedQuestUiState()
             questViewModel.clearWriteResult()
             questViewModel.cancelPhotoOperation()
             selectedQuestId = null
@@ -150,6 +164,7 @@ private fun SideQuestApp(
                         destination = Destination.QUEST
                     },
                     questState = questState,
+                    onRetryLoading = questViewModel::retryLoading,
                     onOpenJournal = { destination = Destination.JOURNAL },
                     onOpenProfile = {
                         questViewModel.refreshAiStatus()
@@ -159,6 +174,7 @@ private fun SideQuestApp(
                 )
                 destination == Destination.JOURNAL -> JournalScreen(
                     journalState = journalState,
+                    onRetryLoading = questViewModel::retryLoading,
                     onOpenQuest = {
                         selectedQuestId = it
                         questReturnsToJournal = true
@@ -169,28 +185,32 @@ private fun SideQuestApp(
                 )
                 destination == Destination.PROFILE -> ProfileScreen(
                     journalState = journalState,
+                    onRetryLoading = questViewModel::retryLoading,
                     photoState = photoState,
                     onRefreshAiStatus = questViewModel::refreshAiStatus,
                     onDownloadModel = questViewModel::downloadOnDeviceModel,
                     onBack = goHome,
                     modifier = contentModifier,
                 )
-                destination == Destination.QUEST -> QuestScreen(
-                    questState = displayedQuestState,
-                    saving = savingQuest,
-                    saveFailed = questWriteState == QuestWriteState.FAILED,
-                    adaptationState = adaptationState,
-                    photoState = photoState,
-                    onCompleteMission = questViewModel::completeChapter,
-                    onAdaptStory = questViewModel::adaptStory,
-                    onKeepOriginalChapter = questViewModel::keepOriginalChapter,
-                    onPhotoSelected = questViewModel::selectPhoto,
-                    onAnalyzePhoto = questViewModel::analyzePhoto,
-                    onRemovePhoto = questViewModel::removePhoto,
-                    onAbandonQuest = questViewModel::abandonQuest,
-                    onBack = leaveQuest,
-                    modifier = contentModifier,
-                )
+                destination == Destination.QUEST -> saveableStateHolder.SaveableStateProvider(questUiStateKey) {
+                    QuestScreen(
+                        questState = displayedQuestState,
+                        saving = savingQuest,
+                        saveFailed = questWriteState == QuestWriteState.FAILED,
+                        adaptationState = adaptationState,
+                        photoState = photoState,
+                        onCompleteMission = questViewModel::completeChapter,
+                        onAdaptStory = questViewModel::adaptStory,
+                        onKeepOriginalChapter = questViewModel::keepOriginalChapter,
+                        onPhotoSelected = questViewModel::selectPhoto,
+                        onAnalyzePhoto = questViewModel::analyzePhoto,
+                        onRemovePhoto = questViewModel::removePhoto,
+                        onAbandonQuest = questViewModel::abandonQuest,
+                        onRetryLoading = questViewModel::retryLoading,
+                        onBack = leaveQuest,
+                        modifier = contentModifier,
+                    )
+                }
                 preview != null -> AdventurePreviewScreen(
                     adventure = preview,
                     onBack = editAdventure,

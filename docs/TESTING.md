@@ -8,7 +8,7 @@ Debug, instrumentation, signed-release update installation, and the documented s
 
 | Check | Current candidate status |
 | --- | --- |
-| Debug compilation, JVM tests, and lint | Passed; **44 JVM tests**, zero failures/errors; debug lint completed successfully |
+| Debug compilation, JVM tests, and lint | Passed; **53 JVM tests**, zero failures/errors; debug lint completed successfully |
 | Room migrations, artifact persistence, progression, and abandonment | Passed; 4 quest-repository tests, 4 migration tests covering versions 1/2/3/4→5, and 4 artifact-repository tests |
 | Photo import, image bounds/orientation, metadata removal, and owned-file checks | Passed; 3 photo-store instrumentation tests |
 | Initial cloud adventure generation | Passed on the version-code-4 candidate: real Photon lookup for Odesa, Ukraine, mapped parks/squares, App Check, and Firebase generation; exactly 3 chapters with story context and mapped locations within the time/budget bounds; `OK (1 test)` in 6.403 seconds |

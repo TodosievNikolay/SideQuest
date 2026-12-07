@@ -55,7 +55,7 @@ enum class AdventureGenerationError {
 sealed interface CitySearchState {
     data object Idle : CitySearchState
     data object Loading : CitySearchState
-    data class Found(val cities: List<QuestCity>) : CitySearchState
+    data class Found(val cities: List<QuestCity>, val isPartial: Boolean = false) : CitySearchState
     data class Failed(val error: CitySearchError) : CitySearchState
 }
 
@@ -78,12 +78,12 @@ class AdventureGenerationViewModel : ViewModel() {
         mutableCitySearchState.value = CitySearchState.Loading
         citySearchJob = viewModelScope.launch {
             try {
-                val cities = places.searchCities(query)
+                val result = places.searchCityResults(query)
                 ensureActive()
-                mutableCitySearchState.value = if (cities.isEmpty()) {
+                mutableCitySearchState.value = if (result.cities.isEmpty()) {
                     CitySearchState.Failed(CitySearchError.NOT_FOUND)
                 } else {
-                    CitySearchState.Found(cities)
+                    CitySearchState.Found(result.cities, isPartial = result.isPartial)
                 }
             } catch (error: CancellationException) {
                 throw error
