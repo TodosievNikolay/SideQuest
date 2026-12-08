@@ -66,7 +66,8 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
                 }
             })
         }
-        val prompt = "Create one playable adventure using this JSON as player preferences.\n$preferences"
+        val prompt = "Create one playable adventure using this JSON as player preferences. " +
+            "Write every text field in ${request.storyLanguage}.${informalAddressHint(request.storyLanguage)}\n$preferences"
 
         return requestAdventureWithFallback(prompt) { modelName, timeoutMillis, message ->
             if (modelName == BACKUP_ADVENTURE_MODEL) {
@@ -127,9 +128,9 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
 )
 
 private val AdventureInstructions = """
-    Write one fictional exploration adventure, entirely in the language named by the language field;
-    keep supplied place names as given. Address the player informally and consistently (in Russian,
-    use "ты", never "вы"). Write vivid, specific, playful prose with a distinct voice and a character
+    Write one fictional exploration adventure. Write every text field entirely in the language named
+    by the language field, whatever the city, its country, or the place names; keep supplied place
+    names as given. Address the player informally and consistently. Write vivid, specific, playful prose with a distinct voice and a character
     or narrator who fits the story; avoid generic phrases like "mysterious secrets" or "hidden
     symbols", and avoid clichés.
 
@@ -173,6 +174,10 @@ private val AdventureInstructions = """
     Fit all three steps and walking time within the available time. Treat the budget as a ceiling.
     All activities must be free and outdoors, so report zero estimated cost.
 """.trimIndent()
+
+/** Only Russian requests see Cyrillic examples, so they cannot pull an English story into Russian. */
+internal fun informalAddressHint(storyLanguage: String): String =
+    if (storyLanguage.equals("Russian", ignoreCase = true)) " Address the player as \"ты\", never \"вы\"." else ""
 
 internal data class StorySeed(val genre: String, val hook: String, val taskStyles: List<String>) {
     companion object {

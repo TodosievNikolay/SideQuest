@@ -3,7 +3,9 @@ package com.example.sidequest.feature.generator
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sidequest.core.AppPreferences
 import com.example.sidequest.core.AppServices
+import com.example.sidequest.core.SavedSetup
 import com.example.sidequest.data.ai.AdventureAiUnavailableException
 import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
@@ -68,7 +70,10 @@ enum class CitySearchError { NOT_FOUND, NETWORK, UNAVAILABLE }
 class AdventureGenerationViewModel(
     private val billing: BillingRepository = AppServices.billing,
     private val quota: GenerationQuota = AppServices.quota,
+    private val preferences: AppPreferences = AppServices.preferences,
 ) : ViewModel() {
+    /** Options from the previous generation, used as the setup screen's starting values. */
+    val savedSetup: SavedSetup? = preferences.lastSetup
     private val places = PhotonPlacesService()
     private val generator = FirebaseAdventureGenerator(places)
     private val mutableState = MutableStateFlow<AdventureGenerationState>(AdventureGenerationState.Idle)
@@ -77,7 +82,7 @@ class AdventureGenerationViewModel(
     private var citySearchJob: Job? = null
     private val mutableCitySearchState = MutableStateFlow<CitySearchState>(CitySearchState.Idle)
     val citySearchState = mutableCitySearchState.asStateFlow()
-    private val mutableSelectedCity = MutableStateFlow<QuestCity?>(null)
+    private val mutableSelectedCity = MutableStateFlow(preferences.lastCity)
     val selectedCity = mutableSelectedCity.asStateFlow()
     private val mutableQuotaStatus = MutableStateFlow(quota.status(billing.premium.value))
     val quotaStatus = mutableQuotaStatus.asStateFlow()
@@ -124,6 +129,7 @@ class AdventureGenerationViewModel(
         val candidates = (mutableCitySearchState.value as? CitySearchState.Found)?.cities.orEmpty()
         if (city in candidates) {
             mutableSelectedCity.value = city
+            preferences.lastCity = city
         }
     }
 
@@ -141,6 +147,7 @@ class AdventureGenerationViewModel(
             return
         }
 
+        preferences.lastSetup = SavedSetup.from(request)
         mutableState.value = AdventureGenerationState.Loading
         generationJob = viewModelScope.launch {
             try {

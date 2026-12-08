@@ -41,7 +41,8 @@ internal suspend fun <T : Any> requestAdventureWithFallback(
         currentCoroutineContext().ensureActive()
         val backupPrompt = when {
             error is InvalidAdventureResponseException ->
-                "$prompt\nUse shorter sentences and include every required field, including storyContext."
+                "$prompt\nUse shorter sentences, write in the requested language only, " +
+                    "and include every required field, including storyContext."
             error.isAdventureGenerationTimeout() || error.isAdventureServiceBusy() -> prompt
             else -> throw error
         }

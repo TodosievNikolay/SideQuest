@@ -298,6 +298,7 @@ private fun SideQuestApp(
                         quota = quotaStatus,
                         onOpenPremium = openPremium,
                         modifier = contentModifier,
+                        savedSetup = adventureViewModel.savedSetup,
                     )
                 }
             }

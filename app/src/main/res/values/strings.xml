@@ -225,7 +225,7 @@
     <string name="onboarding_safety_title">Stay safe out there</string>
     <string name="onboarding_safety_body">Watch for traffic and stay on public paths. Never enter private or closed areas, and don’t photograph people. Map data and AI can be wrong, so check access and the route yourself. You are responsible for your own safety.</string>
     <string name="onboarding_data_title">Your data</string>
-    <string name="onboarding_data_body">No account is needed. Adventures, notes, and photos stay on this device. To write stories, your chosen city, preferences, and notes are sent to Google Gemini through Firebase. A photo is sent only when you tap Analyze photo. City search uses OpenStreetMap data from the Photon service.</string>
+    <string name="onboarding_data_body">No account is needed. Adventures, notes, and photos stay on this device. To write stories, your chosen city, preferences, and notes are sent to Google Gemini through Firebase. A photo is sent only when you tap Analyze photo. City search uses OpenStreetMap data from the Photon and Nominatim services.</string>
     <string name="onboarding_agreement">By continuing, you agree to the Terms of use and acknowledge the Privacy policy.</string>
     <string name="onboarding_continue">Get started</string>
 </resources>

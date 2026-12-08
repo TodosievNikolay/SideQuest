@@ -128,8 +128,8 @@ class PhotonPlacesServiceTest {
     fun preservesTheFirstLookupFailureWhenBothGroupsFail() {
         val firstFailure = PlaceLookupException(PlaceLookupError.NETWORK)
         var requests = 0
-        val service = PhotonPlacesService { _, _ ->
-            requests++
+        val service = PhotonPlacesService { path, _ ->
+            if (!path.startsWith("nominatim/")) requests++
             throw if (requests == 1) firstFailure else PlaceLookupException(PlaceLookupError.UNAVAILABLE)
         }
 
@@ -146,7 +146,8 @@ class PhotonPlacesServiceTest {
         for (failingRequest in 1..2) {
             val failure = PlaceLookupException(PlaceLookupError.NETWORK)
             var requests = 0
-            val service = PhotonPlacesService { _, _ ->
+            val service = PhotonPlacesService { path, _ ->
+                if (path.startsWith("nominatim/")) throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
                 requests++
                 if (requests == failingRequest) throw failure
                 collection()
@@ -309,6 +310,96 @@ class PhotonPlacesServiceTest {
 
         assertEquals(PlaceLookupError.UNAVAILABLE, caught.reason)
     }
+
+    @Test
+    fun fallsBackToNominatimWhenPhotonFailsAndSkipsPhotonDuringCooldown() = runBlocking {
+        val paths = mutableListOf<String>()
+        val service = PhotonPlacesService { path, parameters ->
+            paths += path
+            if (!path.startsWith("nominatim/")) throw PlaceLookupException(PlaceLookupError.NETWORK)
+            assertEquals("nominatim/search", path)
+            assertTrue(parameters.contains("featureType" to "settlement"))
+            """[
+                ${nominatimSettlement(2597485, "Gdansk", "city_district")},
+                ${nominatimSettlement(1553098, "Gdańsk", "city")}
+            ]"""
+        }
+
+        val first = service.searchCityResults("Gdansk")
+        val second = service.searchCityResults("Gdansk city")
+
+        assertEquals(listOf("relation:1553098"), first.cities.map { it.id })
+        assertFalse(first.isPartial)
+        assertEquals("Pomeranian Voivodeship", first.cities.single().region)
+        assertEquals("Poland", first.cities.single().country)
+        assertEquals(54.3482907, first.cities.single().latitude, 0.0)
+        assertEquals(first.cities, second.cities)
+        assertEquals(listOf("api/", "api/", "nominatim/search", "nominatim/search"), paths)
+    }
+
+    @Test
+    fun aPhotonTimeoutGoesStraightToTheFallback() = runBlocking {
+        val paths = mutableListOf<String>()
+        val service = PhotonPlacesService { path, _ ->
+            paths += path
+            if (path == "api/") {
+                throw PlaceLookupException(PlaceLookupError.NETWORK, java.net.SocketTimeoutException("slow"))
+            }
+            "[${nominatimSettlement(1553098, "Gdańsk", "city")}]"
+        }
+
+        val result = service.searchCityResults("Gdansk")
+
+        assertEquals(listOf("api/", "nominatim/search"), paths)
+        assertEquals(listOf("Gdańsk"), result.cities.map { it.name })
+    }
+
+    @Test
+    fun nominatimFallbackFindsNearbyParksAndSquaresWithinTheRadius() = runBlocking {
+        val amenities = mutableListOf<String>()
+        val service = PhotonPlacesService { path, parameters ->
+            if (path == "reverse/") throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+            assertEquals("nominatim/search", path)
+            assertTrue(parameters.contains("bounded" to "1"))
+            val amenity = parameters.first { it.first == "amenity" }.second
+            amenities += amenity
+            if (amenity == "park") {
+                """[
+                    {"osm_type":"way","osm_id":10,"lat":"54.7890","lon":"18.0815","category":"leisure","type":"park","name":"Near Park"},
+                    {"osm_type":"way","osm_id":11,"lat":"54.9000","lon":"18.0815","category":"leisure","type":"park","name":"Far Park"},
+                    {"osm_type":"way","osm_id":12,"lat":"54.7891","lon":"18.0816","category":"leisure","type":"park","name":""}
+                ]"""
+            } else {
+                """[{"osm_type":"node","osm_id":20,"lat":"54.7885","lon":"18.0810","category":"place","type":"square","name":"Market Square"}]"""
+            }
+        }
+
+        val places = service.chapterPlaces(village, 60)
+
+        assertEquals(listOf("park", "square"), amenities)
+        assertEquals(setOf("way:10", "node:20"), places.map { it.id }.toSet())
+        assertEquals(setOf("Park", "Square"), places.map { it.category }.toSet())
+    }
+
+    @Test
+    fun emptyNominatimFallbackStillUsesTheSettlementArea() = runBlocking {
+        val service = PhotonPlacesService { path, _ ->
+            if (path == "reverse/") throw PlaceLookupException(PlaceLookupError.NETWORK)
+            "[]"
+        }
+
+        val places = service.chapterPlaces(village, 30)
+
+        assertTrue(places.all { it.isSettlementArea && it.id == village.id })
+    }
+
+    private fun nominatimSettlement(id: Long, name: String, addressType: String) = """
+        {
+            "osm_type":"relation","osm_id":$id,"lat":"54.3482907","lon":"18.6540233",
+            "category":"boundary","type":"administrative","addresstype":"$addressType","name":"$name",
+            "address":{"state":"Pomeranian Voivodeship","country":"Poland"}
+        }
+    """.trimIndent()
 
     private fun collection(vararg features: String) = """{"features":[${features.joinToString()}]}"""
 

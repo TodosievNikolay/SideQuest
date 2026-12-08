@@ -19,7 +19,7 @@ Adventures, chapters, your discovery notes and story choices, photos you attach 
 
 | What | Sent to | When and why |
 | --- | --- | --- |
-| Text you type into city search | Photon by komoot (photon.komoot.io), using OpenStreetMap data | When you tap **Find city**, to find the settlement and nearby parks and squares. The provider also receives your IP address. |
+| Text you type into city search, and the selected settlement's coordinates | Photon by komoot (photon.komoot.io), using OpenStreetMap data; if Photon is unavailable, Nominatim by the OpenStreetMap Foundation (nominatim.openstreetmap.org) | When you tap **Find city** or generate an adventure, to find the settlement and nearby parks and squares. The provider also receives your IP address. |
 | Selected city, nearby mapped places, your time, mood, companions, interests, app language | Google, via Firebase AI Logic (Gemini Developer API) | When you tap **Generate adventure**, to write the adventure. |
 | Adventure text, your discovery notes, and chosen story direction | Google, via Firebase AI Logic | When the next chapter is updated from your discovery. |
 | A photo you chose | Google, via Firebase AI Logic (or processed on your device if a local model is available) | Only when you tap **Analyze photo**. |
@@ -29,7 +29,7 @@ Adventures, chapters, your discovery notes and story choices, photos you attach 
 
 Do not include personal information such as names, addresses, or phone numbers in interests or discovery notes, and do not photograph people. AI output can be inaccurate; the app does not verify locations or that a mission was completed.
 
-Google processes data under the [Google Privacy Policy](https://policies.google.com/privacy), the [Firebase privacy information](https://firebase.google.com/support/privacy), and the [Gemini API terms](https://ai.google.dev/gemini-api/terms). Crashlytics keeps crash data for up to 90 days. Photon is described at [photon.komoot.io](https://photon.komoot.io).
+Google processes data under the [Google Privacy Policy](https://policies.google.com/privacy), the [Firebase privacy information](https://firebase.google.com/support/privacy), and the [Gemini API terms](https://ai.google.dev/gemini-api/terms). Crashlytics keeps crash data for up to 90 days. Photon is described at [photon.komoot.io](https://photon.komoot.io); Nominatim follows the [OSMF privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
 
 ## Legal bases (EEA/UK)
 
@@ -70,7 +70,7 @@ SideQuest («приложение») — игра для Android, которая
 
 | Что | Кому | Когда и зачем |
 | --- | --- | --- |
-| Текст поиска города | Photon от komoot (photon.komoot.io), данные OpenStreetMap | При нажатии **«Найти город»** — чтобы найти населённый пункт, парки и площади рядом. Поставщик также получает твой IP-адрес. |
+| Текст поиска города и координаты выбранного населённого пункта | Photon от komoot (photon.komoot.io), данные OpenStreetMap; если Photon недоступен — Nominatim от OpenStreetMap Foundation (nominatim.openstreetmap.org) | При нажатии **«Найти город»** или создании приключения — чтобы найти населённый пункт, парки и площади рядом. Поставщик также получает твой IP-адрес. |
 | Выбранный город, места рядом, время, настроение, компания, интересы, язык приложения | Google через Firebase AI Logic (Gemini Developer API) | При нажатии **«Создать приключение»** — чтобы написать приключение. |
 | Текст приключения, заметки о находках и выбранное направление | Google через Firebase AI Logic | При обновлении следующей главы по твоей находке. |
 | Выбранное фото | Google через Firebase AI Logic (или обработка на устройстве, если доступна локальная модель) | Только при нажатии **«Анализировать фото»**. |
@@ -80,7 +80,7 @@ SideQuest («приложение») — игра для Android, которая
 
 Не указывай в интересах и заметках личные данные (имена, адреса, телефоны) и не фотографируй людей. Ответы ИИ могут быть неточными; приложение не проверяет местоположение и выполнение миссий.
 
-Google обрабатывает данные согласно [Политике конфиденциальности Google](https://policies.google.com/privacy), [информации о конфиденциальности Firebase](https://firebase.google.com/support/privacy) и [условиям Gemini API](https://ai.google.dev/gemini-api/terms). Crashlytics хранит данные о сбоях до 90 дней.
+Google обрабатывает данные согласно [Политике конфиденциальности Google](https://policies.google.com/privacy), [информации о конфиденциальности Firebase](https://firebase.google.com/support/privacy) и [условиям Gemini API](https://ai.google.dev/gemini-api/terms). Crashlytics хранит данные о сбоях до 90 дней. Сервис Photon описан на [photon.komoot.io](https://photon.komoot.io); Nominatim работает по [политике конфиденциальности OSMF](https://osmfoundation.org/wiki/Privacy_Policy).
 
 ## Правовые основания (ЕЭЗ/Великобритания)
 

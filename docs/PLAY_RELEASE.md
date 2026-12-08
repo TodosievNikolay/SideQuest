@@ -62,7 +62,7 @@ Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 2
 
 ## 5. Things to watch after launch
 
-- **Photon** (photon.komoot.io) is a free public service without an SLA and asks for moderate use. With real traffic, self-host Photon or switch to a paid geocoder, then change `PhotonPlacesService.ENDPOINT`.
+- **Photon** (photon.komoot.io) and the **Nominatim** fallback (nominatim.openstreetmap.org) are free public services without an SLA. Photon asks for moderate use; Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows at most 1 request per second and forbids heavy app traffic. The app already limits itself to 1 request per second and uses Nominatim only while Photon is failing (it skips Photon for 3 minutes after a failure). With real traffic, self-host Photon or switch to a paid geocoder, then change `PlaceSource` in `PhotonPlacesService.kt`.
 - **Entitlement is checked on the device** from Google Play's purchase records; there is no backend validating purchase tokens, and the free limit is stored locally (clearing app data resets it). This is acceptable for launch; add server-side verification with Real-time Developer Notifications if fraud or cost becomes a problem.
 - **Gemini models**: `gemini-3.5-flash-lite` with fallback `gemini-3.1-flash-lite`. Watch model deprecation notices.
 - Nano 4 on-device photo analysis is still unverified on real hardware; do not advertise it in the listing.
