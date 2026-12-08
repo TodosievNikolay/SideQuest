@@ -8,8 +8,9 @@ Debug, instrumentation, signed-release update installation, and the documented s
 
 | Check | Current candidate status |
 | --- | --- |
-| Debug compilation, JVM tests, and lint | Passed; **72 JVM tests** (1.0.2), zero failures/errors; debug lint completed with no errors |
+| Debug compilation, JVM tests, and lint | Passed; **76 JVM tests** (1.0.3), zero failures/errors; debug lint completed with no errors |
 | Place lookup fallback, remembered setup, and story language (1.0.2) | Passed on an emulator while photon.komoot.io answered in ~30 s: "Gdansk" resolved through the Nominatim fallback; after an app restart the city, 30 min and Chill were preselected; an English-locale adventure and its adapted chapter 2 were generated in English with a listening task built on the recorded discovery |
+| Sharing, "Use my location", and the on-device model card (1.0.3) | Passed on an emulator: **Share adventure** on a completed quest opened the system share sheet with the title, city, and each finished chapter with its discovery; the permission dialog offered approximate location only; **Use my location** selected "Mountain View, California, United States" (the emulator's fixed position) and the generated adventure was pinned at that point; with photon.komoot.io not answering, the reverse lookup went through Nominatim. Reverse lookups for a city district (Gdańsk) are covered by JVM tests only. The on-device model card is hidden when the model is unavailable |
 | Room migrations, artifact persistence, progression, and abandonment | Passed; 4 quest-repository tests, 4 migration tests covering versions 1/2/3/4→5, and 4 artifact-repository tests |
 | Photo import, image bounds/orientation, metadata removal, and owned-file checks | Passed; 3 photo-store instrumentation tests |
 | Initial cloud adventure generation | Passed on the version-code-4 candidate: real Photon lookup for Odesa, Ukraine, mapped parks/squares, App Check, and Firebase generation; exactly 3 chapters with story context and mapped locations within the time/budget bounds; `OK (1 test)` in 6.403 seconds |

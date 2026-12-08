@@ -86,7 +86,12 @@ fun ProfileScreen(
                 }
             }
         }
-        OnDeviceModelCard(photoState, onRefreshAiStatus, onDownloadModel)
+        // Most phones can't run the on-device model; the card only matters where it can be used or fetched.
+        val onDeviceRelevant = photoState.modelDownloading || photoState.modelDownloadFailed ||
+            photoState.availability == OnDeviceAvailability.AVAILABLE ||
+            photoState.availability == OnDeviceAvailability.DOWNLOADABLE ||
+            photoState.availability == OnDeviceAvailability.DOWNLOADING
+        if (onDeviceRelevant) OnDeviceModelCard(photoState, onRefreshAiStatus, onDownloadModel)
         SettingsCard(premium, crashReportsEnabled, onCrashReportsChange, onOpenPremium)
     }
 }

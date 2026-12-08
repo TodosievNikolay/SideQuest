@@ -1,5 +1,9 @@
 package com.example.sidequest.feature.generator
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -64,6 +71,8 @@ fun AdventureSetupScreen(
     onSearchCity: (String) -> Unit,
     onSelectCity: (QuestCity) -> Unit,
     onCityQueryChanged: () -> Unit,
+    onUseLocation: () -> Unit,
+    onLocationDenied: () -> Unit,
     quota: QuotaStatus,
     onOpenPremium: () -> Unit,
     modifier: Modifier = Modifier,
@@ -74,6 +83,10 @@ fun AdventureSetupScreen(
     var isGroup by rememberSaveable { mutableStateOf(savedSetup?.party == AdventureParty.GROUP) }
     var interests by rememberSaveable { mutableStateOf(savedSetup?.interests.orEmpty()) }
     var cityQuery by rememberSaveable { mutableStateOf(selectedCity?.name.orEmpty()) }
+    // A city picked from the results or found by location fills the field with its proper name.
+    LaunchedEffect(selectedCity) {
+        selectedCity?.let { cityQuery = it.name }
+    }
     val focusManager = LocalFocusManager.current
     val generating = state == AdventureGenerationState.Loading
     val failure = state as? AdventureGenerationState.Failed
@@ -107,7 +120,9 @@ fun AdventureSetupScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                     onSearch = {
-                        if (cityQuery.isNotBlank() && !generating && citySearchState != CitySearchState.Loading) {
+                        if (cityQuery.isNotBlank() && !generating &&
+                            citySearchState != CitySearchState.Loading && citySearchState != CitySearchState.Locating
+                        ) {
                             focusManager.clearFocus()
                             onSearchCity(cityQuery.trim())
                         }
@@ -115,16 +130,46 @@ fun AdventureSetupScreen(
                 ),
                 singleLine = true,
             )
+            val lookupBusy = citySearchState == CitySearchState.Loading || citySearchState == CitySearchState.Locating
             OutlinedButton(
                 onClick = {
                     focusManager.clearFocus()
                     onSearchCity(cityQuery.trim())
                 },
-                enabled = cityQuery.isNotBlank() && !generating && citySearchState != CitySearchState.Loading,
+                enabled = cityQuery.isNotBlank() && !generating && !lookupBusy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Text(stringResource(if (citySearchState == CitySearchState.Loading) R.string.finding_city else R.string.find_city))
             }
+            val context = LocalContext.current
+            val permissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission(),
+            ) { granted -> if (granted) onUseLocation() else onLocationDenied() }
+            TextButton(
+                onClick = {
+                    focusManager.clearFocus()
+                    val granted = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (granted) onUseLocation() else permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                },
+                enabled = !generating && !lookupBusy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                if (citySearchState == CitySearchState.Locating) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.padding(end = 8.dp).size(18.dp),
+                        strokeWidth = 2.dp,
+                    )
+                }
+                Text(stringResource(if (citySearchState == CitySearchState.Locating) R.string.locating else R.string.use_my_location))
+            }
+            Text(
+                text = stringResource(R.string.location_hint),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
             if (selectedCity != null) {
                 Text(
                     text = stringResource(R.string.selected_city, selectedCity.displayName),
@@ -265,6 +310,9 @@ private fun CitySearchError.messageResource(): Int = when (this) {
     CitySearchError.NOT_FOUND -> R.string.city_not_found
     CitySearchError.NETWORK -> R.string.city_network_error
     CitySearchError.UNAVAILABLE -> R.string.city_unavailable
+    CitySearchError.LOCATION_UNAVAILABLE -> R.string.location_unavailable
+    CitySearchError.LOCATION_DENIED -> R.string.location_denied
+    CitySearchError.LOCATION_NOT_FOUND -> R.string.location_not_found
 }
 
 private fun AdventureGenerationError.messageResource(): Int = when (this) {

@@ -45,7 +45,7 @@ Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 2
 - **Support email**: Play requires one; use a dedicated address, not a personal one.
 - **App access**: all features are available without login.
 - **Ads**: no.
-- **Content rating**: questionnaire — no violence, no user-to-user communication, no location sharing; AI-generated text is constrained to outdoor observation tasks.
+- **Content rating**: questionnaire — no violence, no user-to-user communication, no sharing of the player's location with other users; AI-generated text is constrained to outdoor observation tasks.
 - **Target audience**: 13+ (the privacy policy is written for this).
 - **Data safety** (answers for this build):
 
@@ -56,8 +56,9 @@ Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 2
   | Crash logs, diagnostics | Yes | No | Analytics (crash reporting) | Yes (toggle) |
   | Device or other IDs (Crashlytics installation ID) | Yes | No | Analytics (crash reporting) | Yes (toggle) |
   | Purchase history | Yes (Google Play) | No | App functionality | Yes |
+  | Approximate location | Yes, processed ephemerally by service providers (map lookup) | No | App functionality | Yes |
 
-  The app never reads device location (no location permission); the city is typed by the player. Data is encrypted in transit; there is no account, so no account deletion URL is needed. Users delete data by clearing storage or uninstalling.
+  The app asks for **approximate location only** (`ACCESS_COARSE_LOCATION`, no precise or background location) and reads it once, when the player taps **Use my location**. The coordinates go to the map services to find the town and nearby parks, the town and nearby place names go to Gemini as usual, and the position is kept on the device as the remembered city. Typing a city still works without the permission. Data is encrypted in transit; there is no account, so no account deletion URL is needed. Users delete data by clearing storage or uninstalling.
 - **Graphics**: 512×512 icon, 1024×500 feature graphic, at least 2 phone screenshots per language (onboarding, setup, a chapter with map, journal, paywall). Localized listing text for `ru-RU`.
 
 ## 5. Things to watch after launch
