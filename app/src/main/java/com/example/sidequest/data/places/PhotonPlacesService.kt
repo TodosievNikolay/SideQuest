@@ -1,5 +1,6 @@
 package com.example.sidequest.data.places
 
+import com.example.sidequest.BuildConfig
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
 import java.io.ByteArrayOutputStream
@@ -33,6 +34,8 @@ enum class PlaceLookupError { NOT_FOUND, NETWORK, UNAVAILABLE }
 class PlaceLookupException(val reason: PlaceLookupError, cause: Throwable? = null) :
     Exception("Place lookup failed: ${reason.name}", cause)
 
+data class CitySearchResult(val cities: List<QuestCity>, val isPartial: Boolean)
+
 class PhotonPlacesService internal constructor(
     private val responseLoader: (suspend (String, List<Pair<String, String>>) -> String)?,
 ) {
@@ -41,36 +44,32 @@ class PhotonPlacesService internal constructor(
     private val cityCache = LinkedHashMap<String, List<QuestCity>>()
     private val placeCache = LinkedHashMap<String, List<QuestPlace>>()
 
-    suspend fun searchCities(query: String): List<QuestCity> {
+    suspend fun searchCities(query: String): List<QuestCity> = searchCityResults(query).cities
+
+    suspend fun searchCityResults(query: String): CitySearchResult {
         val trimmed = query.trim()
         if (trimmed.length !in 1..100) throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
         val key = trimmed.lowercase(Locale.ROOT)
         return requestMutex.withLock {
-            cityCache[key]?.let { return@withLock it }
-            val response = load(
-                "api/",
-                listOf(
-                    "q" to trimmed,
-                    "limit" to "5",
-                    "lang" to "en",
-                    "osm_tag" to "place:city",
-                ),
-            )
-            val cityMatches = PhotonResponseParser.cities(response)
-            val settlementMatches = PhotonResponseParser.cities(
-                load(
-                    "api/",
-                    listOf(
-                        "q" to trimmed,
-                        "limit" to "5",
-                        "lang" to "en",
-                        "osm_tag" to "place:town",
-                        "osm_tag" to "place:village",
-                        "osm_tag" to "place:hamlet",
-                        "osm_tag" to "place:municipality",
+            cityCache[key]?.let { return@withLock CitySearchResult(it, isPartial = false) }
+            var lookupFailure: PlaceLookupException? = null
+            suspend fun matches(vararg tags: String): List<QuestCity> = try {
+                PhotonResponseParser.cities(
+                    load(
+                        "api/",
+                        listOf("q" to trimmed, "limit" to "5", "lang" to "en") +
+                            tags.map { "osm_tag" to it },
                     ),
-                ),
-            )
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: PlaceLookupException) {
+                currentCoroutineContext().ensureActive()
+                if (lookupFailure == null) lookupFailure = error
+                emptyList()
+            }
+            val cityMatches = matches("place:city")
+            val settlementMatches = matches("place:town", "place:village", "place:hamlet", "place:municipality")
             // Both groups stay visible: fuzzy cities must not hide a matching village,
             // and numerous namesakes must not hide a major city with an alternate spelling.
             val cities = buildList {
@@ -79,10 +78,14 @@ class PhotonPlacesService internal constructor(
                     settlementMatches.getOrNull(index)?.let(::add)
                 }
             }.distinctBy(QuestCity::id)
-            if (cities.isEmpty()) throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
-            if (cityCache.size >= CACHE_SIZE) cityCache.remove(cityCache.keys.first())
-            cityCache[key] = cities
-            cities
+            if (cities.isEmpty()) throw (lookupFailure ?: PlaceLookupException(PlaceLookupError.NOT_FOUND))
+            val result = CitySearchResult(cities, isPartial = lookupFailure != null)
+            // A retry must be able to recover the group that failed instead of reusing an incomplete cache entry.
+            if (!result.isPartial) {
+                if (cityCache.size >= CACHE_SIZE) cityCache.remove(cityCache.keys.first())
+                cityCache[key] = cities
+            }
+            result
         }
     }
 
@@ -143,7 +146,7 @@ class PhotonPlacesService internal constructor(
                     connection.readTimeout = 8_000
                     connection.instanceFollowRedirects = false
                     connection.setRequestProperty("Accept", "application/json")
-                    connection.setRequestProperty("User-Agent", "SideQuest/0.1 (https://github.com/TodosievNikolay/SideQuest)")
+                    connection.setRequestProperty("User-Agent", "SideQuest/${BuildConfig.VERSION_NAME} (https://github.com/TodosievNikolay/SideQuest)")
                     if (connection.responseCode != HttpsURLConnection.HTTP_OK ||
                         connection.contentLengthLong > MAX_RESPONSE_BYTES
                     ) {

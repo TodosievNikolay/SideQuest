@@ -25,9 +25,14 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.sidequest.core.AppServices
 import com.example.sidequest.core.ui.SideQuestTheme
+import com.example.sidequest.data.billing.SubscriptionPlan
+import com.example.sidequest.feature.onboarding.OnboardingScreen
+import com.example.sidequest.feature.paywall.PaywallScreen
 import com.example.sidequest.feature.generator.AdventureGenerationState
 import com.example.sidequest.feature.generator.AdventureGenerationViewModel
 import com.example.sidequest.feature.generator.AdventurePreviewScreen
@@ -53,22 +58,52 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             SideQuestTheme {
-                SideQuestApp(adventureViewModel, questViewModel)
+                SideQuestApp(
+                    adventureViewModel,
+                    questViewModel,
+                    onSubscribe = { AppServices.billing.launchPurchase(this, it) },
+                )
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Picks up renewals, cancellations, and purchases completed outside the app.
+        AppServices.billing.refresh()
+        adventureViewModel.refreshQuota()
+    }
 }
 
-private enum class Destination { HOME, SETUP, QUEST, JOURNAL, PROFILE }
+private enum class Destination { HOME, SETUP, QUEST, JOURNAL, PROFILE, PAYWALL }
 
 @Composable
 private fun SideQuestApp(
     adventureViewModel: AdventureGenerationViewModel,
     questViewModel: QuestProgressViewModel,
+    onSubscribe: (SubscriptionPlan) -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
     var selectedQuestId by rememberSaveable { mutableStateOf<String?>(null) }
     var questReturnsToJournal by rememberSaveable { mutableStateOf(false) }
+    var paywallReturn by rememberSaveable { mutableStateOf(Destination.HOME) }
+    val context = LocalContext.current
+    val onboardingCompleted by AppServices.preferences.onboardingCompleted.collectAsStateWithLifecycle()
+    val crashReportsEnabled by AppServices.preferences.crashReportsEnabled.collectAsStateWithLifecycle()
+    val premium by AppServices.billing.premium.collectAsStateWithLifecycle()
+    val storeState by AppServices.billing.storeState.collectAsStateWithLifecycle()
+    val purchaseState by AppServices.billing.purchaseState.collectAsStateWithLifecycle()
+    val quotaStatus by adventureViewModel.quotaStatus.collectAsStateWithLifecycle()
+    val setCrashReports = { enabled: Boolean ->
+        AppServices.preferences.setCrashReportsEnabled(enabled)
+        AppServices.applyCrashReportingConsent(context)
+    }
+    val openPremium = {
+        if (destination != Destination.PAYWALL) paywallReturn = destination
+        AppServices.billing.clearPurchaseState()
+        AppServices.billing.refresh()
+        destination = Destination.PAYWALL
+    }
     val saveableStateHolder = rememberSaveableStateHolder()
     val generationState by adventureViewModel.state.collectAsStateWithLifecycle()
     val citySearchState by adventureViewModel.citySearchState.collectAsStateWithLifecycle()
@@ -88,8 +123,21 @@ private fun SideQuestApp(
             journal.quests.firstOrNull { it.adventure.id == selectedQuestId }, journal.profile.player,
         )
     }
+    val displayedQuest = (displayedQuestState as? QuestLoadState.Ready)?.quest
+    // Room loads asynchronously; its loading screen must not consume a restored quest draft.
+    val questUiStateKey = when (displayedQuestState) {
+        QuestLoadState.Loading -> "quest:loading"
+        QuestLoadState.Failed -> "quest:failed"
+        is QuestLoadState.Ready -> displayedQuest?.let { "quest:ready:${it.adventure.id}" } ?: "quest:empty"
+    }
+    val clearFinishedQuestUiState = {
+        displayedQuest?.takeUnless { it.isActive }?.let {
+            saveableStateHolder.removeState("quest:ready:${it.adventure.id}")
+        }
+    }
 
     val goHome = {
+        clearFinishedQuestUiState()
         questViewModel.clearWriteResult()
         questViewModel.cancelPhotoOperation()
         adventureViewModel.reset()
@@ -99,6 +147,7 @@ private fun SideQuestApp(
     }
     val leaveQuest = {
         if (questReturnsToJournal) {
+            clearFinishedQuestUiState()
             questViewModel.clearWriteResult()
             questViewModel.cancelPhotoOperation()
             selectedQuestId = null
@@ -111,9 +160,12 @@ private fun SideQuestApp(
         questViewModel.clearWriteResult()
         adventureViewModel.reset()
     }
-    BackHandler(enabled = destination != Destination.HOME) {
+    BackHandler(enabled = destination != Destination.HOME && onboardingCompleted) {
         if (!savingQuest) {
-            if (destination == Destination.SETUP && preview != null) {
+            if (destination == Destination.PAYWALL) {
+                adventureViewModel.refreshQuota()
+                destination = paywallReturn
+            } else if (destination == Destination.SETUP && preview != null) {
                 editAdventure()
             } else if (destination == Destination.QUEST) {
                 leaveQuest()
@@ -142,14 +194,39 @@ private fun SideQuestApp(
         ) {
             val contentModifier = Modifier.widthIn(max = 560.dp).fillMaxWidth()
             when {
+                !onboardingCompleted -> OnboardingScreen(
+                    crashReportsEnabled = crashReportsEnabled,
+                    onCrashReportsChange = setCrashReports,
+                    onContinue = {
+                        AppServices.preferences.completeOnboarding()
+                        AppServices.applyCrashReportingConsent(context)
+                    },
+                    modifier = contentModifier,
+                )
+                destination == Destination.PAYWALL -> PaywallScreen(
+                    premium = premium,
+                    storeState = storeState,
+                    purchaseState = purchaseState,
+                    onSubscribe = onSubscribe,
+                    onRestore = AppServices.billing::refresh,
+                    onBack = {
+                        adventureViewModel.refreshQuota()
+                        destination = paywallReturn
+                    },
+                    modifier = contentModifier,
+                )
                 destination == Destination.HOME -> HomeScreen(
-                    onStartAdventure = { destination = Destination.SETUP },
+                    onStartAdventure = {
+                        adventureViewModel.refreshQuota()
+                        destination = Destination.SETUP
+                    },
                     onContinueAdventure = {
                         selectedQuestId = null
                         questReturnsToJournal = false
                         destination = Destination.QUEST
                     },
                     questState = questState,
+                    onRetryLoading = questViewModel::retryLoading,
                     onOpenJournal = { destination = Destination.JOURNAL },
                     onOpenProfile = {
                         questViewModel.refreshAiStatus()
@@ -159,6 +236,7 @@ private fun SideQuestApp(
                 )
                 destination == Destination.JOURNAL -> JournalScreen(
                     journalState = journalState,
+                    onRetryLoading = questViewModel::retryLoading,
                     onOpenQuest = {
                         selectedQuestId = it
                         questReturnsToJournal = true
@@ -169,28 +247,36 @@ private fun SideQuestApp(
                 )
                 destination == Destination.PROFILE -> ProfileScreen(
                     journalState = journalState,
+                    onRetryLoading = questViewModel::retryLoading,
                     photoState = photoState,
                     onRefreshAiStatus = questViewModel::refreshAiStatus,
                     onDownloadModel = questViewModel::downloadOnDeviceModel,
+                    premium = premium,
+                    crashReportsEnabled = crashReportsEnabled,
+                    onCrashReportsChange = setCrashReports,
+                    onOpenPremium = openPremium,
                     onBack = goHome,
                     modifier = contentModifier,
                 )
-                destination == Destination.QUEST -> QuestScreen(
-                    questState = displayedQuestState,
-                    saving = savingQuest,
-                    saveFailed = questWriteState == QuestWriteState.FAILED,
-                    adaptationState = adaptationState,
-                    photoState = photoState,
-                    onCompleteMission = questViewModel::completeChapter,
-                    onAdaptStory = questViewModel::adaptStory,
-                    onKeepOriginalChapter = questViewModel::keepOriginalChapter,
-                    onPhotoSelected = questViewModel::selectPhoto,
-                    onAnalyzePhoto = questViewModel::analyzePhoto,
-                    onRemovePhoto = questViewModel::removePhoto,
-                    onAbandonQuest = questViewModel::abandonQuest,
-                    onBack = leaveQuest,
-                    modifier = contentModifier,
-                )
+                destination == Destination.QUEST -> saveableStateHolder.SaveableStateProvider(questUiStateKey) {
+                    QuestScreen(
+                        questState = displayedQuestState,
+                        saving = savingQuest,
+                        saveFailed = questWriteState == QuestWriteState.FAILED,
+                        adaptationState = adaptationState,
+                        photoState = photoState,
+                        onCompleteMission = questViewModel::completeChapter,
+                        onAdaptStory = questViewModel::adaptStory,
+                        onKeepOriginalChapter = questViewModel::keepOriginalChapter,
+                        onPhotoSelected = questViewModel::selectPhoto,
+                        onAnalyzePhoto = questViewModel::analyzePhoto,
+                        onRemovePhoto = questViewModel::removePhoto,
+                        onAbandonQuest = questViewModel::abandonQuest,
+                        onRetryLoading = questViewModel::retryLoading,
+                        onBack = leaveQuest,
+                        modifier = contentModifier,
+                    )
+                }
                 preview != null -> AdventurePreviewScreen(
                     adventure = preview,
                     onBack = editAdventure,
@@ -209,6 +295,8 @@ private fun SideQuestApp(
                         onSearchCity = adventureViewModel::searchCities,
                         onSelectCity = adventureViewModel::selectCity,
                         onCityQueryChanged = adventureViewModel::clearCitySelection,
+                        quota = quotaStatus,
+                        onOpenPremium = openPremium,
                         modifier = contentModifier,
                     )
                 }

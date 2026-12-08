@@ -3,8 +3,10 @@ package com.example.sidequest.data.places
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.isSettlementArea
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -84,6 +86,141 @@ class PhotonPlacesServiceTest {
         assertEquals(listOf(1L, 11L, 2L, 12L, 3L, 13L, 4L, 14L, 5L, 15L), cities.map {
             it.id.substringAfter(':').toLong()
         })
+    }
+
+    @Test
+    fun keepsVerifiedCityMatchesWhenTheSettlementRequestFails() = runBlocking {
+        val service = PhotonPlacesService { _, parameters ->
+            if (parameters.contains("osm_tag" to "place:city")) {
+                collection(settlement(1, "Odesa", "city", "Ukraine"))
+            } else {
+                throw PlaceLookupException(PlaceLookupError.NETWORK)
+            }
+        }
+
+        val result = service.searchCityResults("Odesa")
+
+        assertEquals(listOf("node:1"), result.cities.map { it.id })
+        assertEquals("Ukraine", result.cities.single().country)
+        assertTrue(result.isPartial)
+    }
+
+    @Test
+    fun stillFindsAVillageAfterTheCityRequestFails() = runBlocking {
+        var requests = 0
+        val service = PhotonPlacesService { _, parameters ->
+            requests++
+            if (parameters.contains("osm_tag" to "place:city")) {
+                throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+            } else {
+                collection(settlement(2, "Y", "village", "France"))
+            }
+        }
+
+        val result = service.searchCityResults("Y")
+
+        assertEquals(2, requests)
+        assertEquals(listOf("Y"), result.cities.map { it.name })
+        assertTrue(result.isPartial)
+    }
+
+    @Test
+    fun preservesTheFirstLookupFailureWhenBothGroupsFail() {
+        val firstFailure = PlaceLookupException(PlaceLookupError.NETWORK)
+        var requests = 0
+        val service = PhotonPlacesService { _, _ ->
+            requests++
+            throw if (requests == 1) firstFailure else PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+        }
+
+        val caught = assertThrows(PlaceLookupException::class.java) {
+            runBlocking { service.searchCities("Odesa") }
+        }
+
+        assertSame(firstFailure, caught)
+        assertEquals(2, requests)
+    }
+
+    @Test
+    fun anEmptySuccessfulGroupDoesNotHideTheOtherGroupsFailure() {
+        for (failingRequest in 1..2) {
+            val failure = PlaceLookupException(PlaceLookupError.NETWORK)
+            var requests = 0
+            val service = PhotonPlacesService { _, _ ->
+                requests++
+                if (requests == failingRequest) throw failure
+                collection()
+            }
+
+            val caught = assertThrows(PlaceLookupException::class.java) {
+                runBlocking { service.searchCityResults("Odesa") }
+            }
+
+            assertSame(failure, caught)
+            assertEquals(2, requests)
+        }
+    }
+
+    @Test
+    fun retriesPartialResultsAndCachesOnlyTheRecoveredCompleteResponse() = runBlocking {
+        var requests = 0
+        val service = PhotonPlacesService { _, parameters ->
+            requests++
+            if (parameters.contains("osm_tag" to "place:city")) {
+                collection(settlement(1, "Odesa", "city", "Ukraine"))
+            } else if (requests == 2) {
+                throw PlaceLookupException(PlaceLookupError.NETWORK)
+            } else {
+                collection(settlement(2, "Odessa", "village", "Canada"))
+            }
+        }
+
+        val partial = service.searchCityResults(" Odesa ")
+        val recovered = service.searchCityResults("Odesa")
+        val cached = service.searchCityResults("odesa")
+
+        assertTrue(partial.isPartial)
+        assertEquals(listOf("node:1"), partial.cities.map { it.id })
+        assertFalse(recovered.isPartial)
+        assertEquals(listOf("node:1", "node:2"), recovered.cities.map { it.id })
+        assertEquals(recovered, cached)
+        assertEquals(4, requests)
+    }
+
+    @Test
+    fun cancellationOfEitherGroupNeverReturnsPartialResults() {
+        for (cancelledRequest in 1..2) {
+            val cancellation = CancellationException("Cancelled search")
+            var requests = 0
+            val service = PhotonPlacesService { _, _ ->
+                requests++
+                if (requests == cancelledRequest) throw cancellation
+                collection(settlement(1, "Odesa", "city", "Ukraine"))
+            }
+
+            val caught = assertThrows(CancellationException::class.java) {
+                runBlocking { service.searchCityResults("Odesa") }
+            }
+
+            assertSame(cancellation, caught)
+            assertEquals(cancelledRequest, requests)
+        }
+    }
+
+    @Test
+    fun twoEmptySuccessfulGroupsRemainNotFound() {
+        var requests = 0
+        val service = PhotonPlacesService { _, _ ->
+            requests++
+            collection()
+        }
+
+        val caught = assertThrows(PlaceLookupException::class.java) {
+            runBlocking { service.searchCities("Missing settlement") }
+        }
+
+        assertEquals(PlaceLookupError.NOT_FOUND, caught.reason)
+        assertEquals(2, requests)
     }
 
     @Test

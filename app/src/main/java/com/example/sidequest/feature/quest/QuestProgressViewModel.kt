@@ -23,7 +23,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -68,24 +67,31 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private var photoJob: Job? = null
     private var availabilityJob: Job? = null
     private var modelDownloadJob: Job? = null
+    private val reloadRequests = MutableStateFlow(0)
 
-    val journalState = repository.journal
-        .map<List<QuestProgress>, QuestJournalState> { QuestJournalState.Ready(it, ExplorerProfile.fromQuests(it)) }
-        .catch { error ->
+    val journalState = reloadableState<QuestJournalState>(
+        reloadRequests = reloadRequests,
+        loading = QuestJournalState.Loading,
+        failed = { error ->
             Log.w("QuestJournal", "Could not load the journal (${error.javaClass.simpleName})")
-            emit(QuestJournalState.Failed)
-        }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, QuestJournalState.Loading)
+            QuestJournalState.Failed
+        },
+    ) {
+        repository.journal.map { QuestJournalState.Ready(it, ExplorerProfile.fromQuests(it)) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, QuestJournalState.Loading)
 
-    val questState = repository.latestQuest
-        .combine<QuestProgress?, PlayerProgress, QuestLoadState>(repository.playerProgress) { quest, player ->
+    val questState = reloadableState<QuestLoadState>(
+        reloadRequests = reloadRequests,
+        loading = QuestLoadState.Loading,
+        failed = { error ->
+            Log.w("QuestProgress", "Could not load quest progress (${error.javaClass.simpleName})")
+            QuestLoadState.Failed
+        },
+    ) {
+        repository.latestQuest.combine(repository.playerProgress) { quest, player ->
             QuestLoadState.Ready(quest, player)
         }
-        .catch { error ->
-            Log.w("QuestProgress", "Could not load quest progress (${error.javaClass.simpleName})")
-            emit(QuestLoadState.Failed)
-        }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, QuestLoadState.Loading)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, QuestLoadState.Loading)
 
     private val mutableWriteState = MutableStateFlow(QuestWriteState.IDLE)
     val writeState = mutableWriteState.asStateFlow()
@@ -98,6 +104,10 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
 
     init {
         refreshAiStatus()
+    }
+
+    fun retryLoading() {
+        reloadRequests.update { it + 1 }
     }
 
     fun startQuest(adventure: Adventure) = write {

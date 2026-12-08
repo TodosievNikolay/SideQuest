@@ -3,7 +3,10 @@ package com.example.sidequest.feature.generator
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sidequest.core.AppServices
 import com.example.sidequest.data.ai.AdventureAiUnavailableException
+import com.example.sidequest.data.billing.BillingRepository
+import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.data.ai.FirebaseAdventureGenerator
 import com.example.sidequest.data.ai.isAdventureGenerationTimeout
 import com.example.sidequest.data.ai.isAdventureServiceBusy
@@ -49,19 +52,23 @@ enum class AdventureGenerationError {
     CITY_NOT_FOUND,
     CITY_NETWORK,
     CITY_UNAVAILABLE,
+    LIMIT_REACHED,
     UNKNOWN,
 }
 
 sealed interface CitySearchState {
     data object Idle : CitySearchState
     data object Loading : CitySearchState
-    data class Found(val cities: List<QuestCity>) : CitySearchState
+    data class Found(val cities: List<QuestCity>, val isPartial: Boolean = false) : CitySearchState
     data class Failed(val error: CitySearchError) : CitySearchState
 }
 
 enum class CitySearchError { NOT_FOUND, NETWORK, UNAVAILABLE }
 
-class AdventureGenerationViewModel : ViewModel() {
+class AdventureGenerationViewModel(
+    private val billing: BillingRepository = AppServices.billing,
+    private val quota: GenerationQuota = AppServices.quota,
+) : ViewModel() {
     private val places = PhotonPlacesService()
     private val generator = FirebaseAdventureGenerator(places)
     private val mutableState = MutableStateFlow<AdventureGenerationState>(AdventureGenerationState.Idle)
@@ -72,18 +79,28 @@ class AdventureGenerationViewModel : ViewModel() {
     val citySearchState = mutableCitySearchState.asStateFlow()
     private val mutableSelectedCity = MutableStateFlow<QuestCity?>(null)
     val selectedCity = mutableSelectedCity.asStateFlow()
+    private val mutableQuotaStatus = MutableStateFlow(quota.status(billing.premium.value))
+    val quotaStatus = mutableQuotaStatus.asStateFlow()
+
+    init {
+        viewModelScope.launch { billing.premium.collect { refreshQuota() } }
+    }
+
+    fun refreshQuota() {
+        mutableQuotaStatus.value = quota.status(billing.premium.value)
+    }
 
     fun searchCities(query: String) {
         clearCitySelection()
         mutableCitySearchState.value = CitySearchState.Loading
         citySearchJob = viewModelScope.launch {
             try {
-                val cities = places.searchCities(query)
+                val result = places.searchCityResults(query)
                 ensureActive()
-                mutableCitySearchState.value = if (cities.isEmpty()) {
+                mutableCitySearchState.value = if (result.cities.isEmpty()) {
                     CitySearchState.Failed(CitySearchError.NOT_FOUND)
                 } else {
-                    CitySearchState.Found(cities)
+                    CitySearchState.Found(result.cities, isPartial = result.isPartial)
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -118,11 +135,18 @@ class AdventureGenerationViewModel : ViewModel() {
 
     fun generate(request: AdventureRequest) {
         if (generationJob?.isActive == true) return
+        refreshQuota()
+        if (!mutableQuotaStatus.value.canGenerate) {
+            mutableState.value = AdventureGenerationState.Failed(AdventureGenerationError.LIMIT_REACHED)
+            return
+        }
 
         mutableState.value = AdventureGenerationState.Loading
         generationJob = viewModelScope.launch {
             try {
                 val adventure = generator.generate(request)
+                quota.recordGeneration()
+                refreshQuota()
                 ensureActive()
                 mutableState.value = AdventureGenerationState.Ready(adventure)
             } catch (error: CancellationException) {

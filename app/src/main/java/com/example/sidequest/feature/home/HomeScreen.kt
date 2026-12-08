@@ -45,6 +45,7 @@ fun HomeScreen(
     questState: QuestLoadState,
     onOpenJournal: () -> Unit,
     onOpenProfile: () -> Unit,
+    onRetryLoading: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val readyState = questState as? QuestLoadState.Ready
@@ -69,6 +70,7 @@ fun HomeScreen(
             activeQuest = activeQuest,
             onStartAdventure = onStartAdventure,
             onContinueAdventure = onContinueAdventure,
+            onRetryLoading = onRetryLoading,
         )
         if (readyState != null) {
             ExplorerProgress(readyState.player)
@@ -93,6 +95,7 @@ private fun AdventureCard(
     activeQuest: QuestProgress?,
     onStartAdventure: () -> Unit,
     onContinueAdventure: () -> Unit,
+    onRetryLoading: () -> Unit,
 ) {
     val shape = RoundedCornerShape(24.dp)
     val colors = MaterialTheme.colorScheme
@@ -131,10 +134,16 @@ private fun AdventureCard(
                 QuestLoadState.Loading -> QuestStatus(
                     text = stringResource(R.string.quest_loading),
                 )
-                QuestLoadState.Failed -> QuestStatus(
-                    text = stringResource(R.string.quest_load_error),
-                    color = colors.error,
-                )
+                QuestLoadState.Failed -> {
+                    QuestStatus(
+                        text = stringResource(R.string.quest_load_error),
+                        color = colors.error,
+                    )
+                    OutlinedButton(
+                        onClick = onRetryLoading,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.retry_loading)) }
+                }
                 is QuestLoadState.Ready -> {
                     QuestStatus(
                         text = if (activeQuest == null) {

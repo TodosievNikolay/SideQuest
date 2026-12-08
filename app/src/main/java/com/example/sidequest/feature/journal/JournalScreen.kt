@@ -3,12 +3,14 @@ package com.example.sidequest.feature.journal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ fun JournalScreen(
     journalState: QuestJournalState,
     onOpenQuest: (String) -> Unit,
     onBack: () -> Unit,
+    onRetryLoading: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -56,7 +59,13 @@ fun JournalScreen(
         when (journalState) {
             QuestJournalState.Loading -> item { Text(stringResource(R.string.journal_loading)) }
             QuestJournalState.Failed -> item {
-                Text(stringResource(R.string.journal_error), color = MaterialTheme.colorScheme.error)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.journal_error), color = MaterialTheme.colorScheme.error)
+                    OutlinedButton(
+                        onClick = onRetryLoading,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.retry_loading)) }
+                }
             }
             is QuestJournalState.Ready -> {
                 if (journalState.quests.isEmpty()) item { Text(stringResource(R.string.journal_empty)) }

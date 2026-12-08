@@ -1,6 +1,6 @@
 # SideQuest
 
-SideQuest is a native Android game that turns everyday urban exploration into three-chapter adventures. Find a city, select the matching country and region, choose the time, mood, companions, budget, and interests, then generate an adventure with Firebase AI Logic. The preview shows the goal, mapped locations, estimated time and cost, and each chapter's brief story context, action, and completion criteria.
+SideQuest is a native Android game that turns everyday urban exploration into three-chapter adventures. Find a city, select the matching country and region, choose the time, mood, companions, and interests, then generate an adventure with Firebase AI Logic. The preview shows the goal, mapped locations, estimated time, and each chapter's brief story context, action, and completion criteria.
 
 Tap **Start quest** to save it to Room and open its first chapter. **Complete mission** advances one chapter at a time. After restarting the app, **Continue adventure** resumes the saved chapter, including offline. SideQuest keeps one active quest at a time and retains completed quests in the database.
 
@@ -25,6 +25,17 @@ Photos, reviewed notes, and quest progress are stored in the app's local storage
 Each completed chapter earns 50 XP. The player starts at level 1 and gains a level every 100 XP. The home screen shows progress based on all completed chapters saved in Room.
 
 **Explorer profile** shows adventure, mission, discovery, and photo totals. Four achievements are calculated by deterministic Kotlin logic: complete one adventure, complete three adventures, save five discoveries, and complete a mission with a photo. AI cannot award XP, unlock achievements, or advance progress. **End adventure** preserves earned XP and collected records in the journal and allows a new quest to start.
+
+
+## Languages, Premium, and privacy (1.0.0)
+
+The app is available in English and Russian and follows the phone's language (or the per-app language on Android 13+). AI-written adventures, chapter updates, and photo descriptions use the same language.
+
+The free plan includes 3 new adventures per rolling week. **SideQuest Premium**, an auto-renewing Google Play subscription (`sidequest_premium`, `monthly` and `yearly` base plans), raises this to a fair-use limit of 20 per day. Chapter updates, photo discoveries, the journal, and achievements are available on both plans. The paywall shows prices and trials from Google Play and offers restore and subscription management.
+
+On first launch, an onboarding screen explains play, outdoor safety, and data use, links to the [privacy policy](docs/PRIVACY.md) and [terms of use](docs/TERMS.md), and lets the player choose whether to send Firebase Crashlytics crash reports. The choice can be changed in **Explorer profile › Settings**. Crash collection stays off until onboarding is completed.
+
+See the [Google Play release checklist](docs/PLAY_RELEASE.md) for Firebase, subscription, and store setup.
 
 ## Real places
 
@@ -57,7 +68,7 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 
 The UI builds before Firebase registration. The Google Services plugin is applied when `app/google-services.json` is present.
 
-1. Create or open the **SideQuest** Firebase project. In **Project settings > General > Your apps**, register the Android application ID `com.example.sidequest`. Download `google-services.json` into the local `app/` folder. [Firebase Console](https://console.firebase.google.com/)
+1. Create or open the **SideQuest** Firebase project. In **Project settings > General > Your apps**, register the Android application ID `io.github.todosievnikolay.sidequest`. Download `google-services.json` into the local `app/` folder. [Firebase Console](https://console.firebase.google.com/)
 2. In **AI Services > AI Logic**, click **Get started**. Select **Gemini Developer API** and complete the setup. See the [Firebase AI Logic setup guide](https://firebase.google.com/docs/ai-logic/get-started).
 3. Build and install both debug APKs on the emulator with the PowerShell commands below, then open SideQuest. In Android Studio **Logcat**, filter by `tag~:.*DebugAppCheckProvider`. If the provider has yet to print a token, run the smoke test command once to trigger it.
 4. In Firebase Console, open **Security > App Check > Apps**. Open the Android app's overflow menu, choose **Manage debug tokens**, and register the token from Logcat. In **App Check > APIs**, verify that Firebase AI Logic is enforced. Keep the debug token private. See the [Android App Check debug guide](https://firebase.google.com/docs/app-check/android/debug-provider).
@@ -69,14 +80,14 @@ $sideQuestAdb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
 & $sideQuestAdb install -r app/build/outputs/apk/debug/app-debug.apk
 & $sideQuestAdb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-& $sideQuestAdb shell am start -W -n com.example.sidequest/.MainActivity
+& $sideQuestAdb shell am start -W -n io.github.todosievnikolay.sidequest/com.example.sidequest.MainActivity
 ```
 
 ```powershell
 & $sideQuestAdb shell am instrument -w `
   -e class com.example.sidequest.FirebaseCloudSmokeTest `
   -e firebaseSmokeTest true `
-  com.example.sidequest.test/androidx.test.runner.AndroidJUnitRunner
+  io.github.todosievnikolay.sidequest.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Debug builds use the App Check debug provider. Release builds install the Play Integrity provider before Firebase AI is used. A debug APK's registered emulator token does not authorize another phone.
@@ -100,16 +111,18 @@ Test the signed APK on a genuine Android 8+ phone with Google Play services, a c
 ## Verification and submission materials
 
 - [Testing, cloud checks, and physical-device Nano 4 verification](docs/TESTING.md)
+- [Google Play release checklist](docs/PLAY_RELEASE.md)
+- [Privacy policy](docs/PRIVACY.md) and [terms of use](docs/TERMS.md)
 - [English submission draft and remaining publication gates](docs/SUBMISSION.md)
 - [Demo recording plan, under three minutes](docs/DEMO_SCRIPT.md)
 
-Current verification includes successful debug compilation and lint, 44 JVM tests with no failures/errors, and 19 successful instrumentation checks across the documented runs. These cover persistence, migrations, photo handling, real cloud photo interpretation, chapter adaptation, and fresh Odesa lookup with mapped places and bounded Firebase adventure generation. The photo SDK reported `CLOUD` with model `gemini-3.5-flash-lite`. Saved-adventure UI checks passed, including photo review, editable notes, adaptation, offline restart, journal, achievements, and early ending. The signed `0.4.0-rc1` APK passed signature, packaging, and update-installation checks over the previous signed test version on an isolated emulator. The remote phone's local-only check failed while its AICore installation reported a stub version, so Nano 4 execution remains unverified. See the full [verification record](docs/TESTING.md) before publishing capability claims.
+Version 1.0.0 passes debug compilation and lint, a release bundle build with the Crashlytics plugin, and 57 JVM tests with no failures/errors. Onboarding, the free-limit notice, the paywall fallback when Play has no product, and the Russian UI were checked on an emulator; a real purchase and Firebase AI on the new application ID still need the setup in the [Play release checklist](docs/PLAY_RELEASE.md). Earlier candidates passed and 19 successful instrumentation checks across the documented runs. These cover persistence, migrations, photo handling, real cloud photo interpretation, chapter adaptation, and fresh Odesa lookup with mapped places and bounded Firebase adventure generation. The photo SDK reported `CLOUD` with model `gemini-3.5-flash-lite`. Saved-adventure UI checks passed, including photo review, editable notes, adaptation, offline restart, journal, achievements, and early ending. The signed `0.4.0-rc1` APK passed signature, packaging, and update-installation checks over the previous signed test version on an isolated emulator. The remote phone's local-only check failed while its AICore installation reported a stub version, so Nano 4 execution remains unverified. See the full [verification record](docs/TESTING.md) before publishing capability claims.
 
 ## Public test build
 
 [Download SideQuest 0.4.0-rc1 for Android](https://github.com/TodosievNikolay/SideQuest/releases/download/v0.4.0-rc1/SideQuest-0.4.0-rc1.apk) or view the [release notes, checksum, and verification record](https://github.com/TodosievNikolay/SideQuest/releases/tag/v0.4.0-rc1).
 
-Android 8.0 or newer with Google Play services is required. City lookup and cloud AI need internet access. No SideQuest account is required. Install over an earlier signed test build to preserve local saves; uninstalling removes them. Actual Nano 4 local execution remains unverified for this candidate.
+Android 8.0 or newer with Google Play services is required. City lookup and cloud AI need internet access. No SideQuest account is required. Version 1.0.0 uses a new application ID, so it installs next to 0.4.x test builds instead of upgrading them; saves from 0.4.x stay in the old app. Actual Nano 4 local execution remains unverified for this candidate.
 
 ## License
 

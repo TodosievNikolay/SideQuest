@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,9 +35,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
+import com.example.sidequest.core.StoryLanguage
+import com.example.sidequest.data.billing.QuotaStatus
+import java.text.DateFormat
+import java.util.Date
 import com.example.sidequest.domain.adventure.AdventureMood
 import com.example.sidequest.domain.adventure.AdventureParty
 import com.example.sidequest.domain.adventure.AdventureRequest
@@ -59,17 +63,17 @@ fun AdventureSetupScreen(
     onSearchCity: (String) -> Unit,
     onSelectCity: (QuestCity) -> Unit,
     onCityQueryChanged: () -> Unit,
+    quota: QuotaStatus,
+    onOpenPremium: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var durationMinutes by rememberSaveable { mutableIntStateOf(60) }
     var mood by rememberSaveable { mutableStateOf(AdventureMood.ADVENTURE) }
     var isGroup by rememberSaveable { mutableStateOf(false) }
-    var budget by rememberSaveable { mutableStateOf("") }
     var interests by rememberSaveable { mutableStateOf("") }
     var cityQuery by rememberSaveable { mutableStateOf(selectedCity?.name.orEmpty()) }
     val focusManager = LocalFocusManager.current
     val generating = state == AdventureGenerationState.Loading
-    val maxBudgetPln = if (budget.isBlank()) 0 else budget.trim().toIntOrNull()?.takeIf { it >= 0 }
     val failure = state as? AdventureGenerationState.Failed
 
     Column(
@@ -129,6 +133,14 @@ fun AdventureSetupScreen(
             }
             when (citySearchState) {
                 is CitySearchState.Found -> {
+                    if (citySearchState.isPartial) {
+                        Text(
+                            text = stringResource(R.string.city_partial_results),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     if (selectedCity == null) {
                         citySearchState.cities.forEach { city ->
                             FilterChip(
@@ -188,27 +200,6 @@ fun AdventureSetupScreen(
             )
         }
         OutlinedTextField(
-            value = budget,
-            onValueChange = { budget = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.maximum_budget)) },
-            supportingText = {
-                val message = if (maxBudgetPln == null) {
-                    R.string.invalid_budget
-                } else {
-                    R.string.budget_optional_hint
-                }
-                Text(stringResource(message))
-            },
-            enabled = !generating,
-            isError = maxBudgetPln == null,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Next,
-            ),
-            singleLine = true,
-        )
-        OutlinedTextField(
             value = interests,
             onValueChange = { interests = it.take(AdventureRequest.MAX_INTERESTS_LENGTH) },
             modifier = Modifier.fillMaxWidth(),
@@ -217,7 +208,8 @@ fun AdventureSetupScreen(
             maxLines = 3,
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (failure != null) {
+            val limitReached = !quota.canGenerate
+            if (failure != null && failure.error != AdventureGenerationError.LIMIT_REACHED) {
                 Text(
                     text = stringResource(failure.error.messageResource()),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -225,23 +217,25 @@ fun AdventureSetupScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            QuotaNotice(quota = quota, onOpenPremium = onOpenPremium)
             Button(
                 onClick = {
-                    if (maxBudgetPln != null && selectedCity != null) {
+                    if (selectedCity != null) {
                         focusManager.clearFocus()
                         onGenerate(
                             AdventureRequest(
                                 durationMinutes = durationMinutes,
                                 mood = mood,
                                 party = if (isGroup) AdventureParty.GROUP else AdventureParty.SOLO,
-                                maxBudgetPln = maxBudgetPln,
+                                maxBudgetPln = 0,
                                 interests = interests.trim(),
                                 city = selectedCity,
+                                storyLanguage = StoryLanguage.current(),
                             ),
                         )
                     }
                 },
-                enabled = maxBudgetPln != null && selectedCity != null && !generating,
+                enabled = selectedCity != null && !generating && !limitReached,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -255,6 +249,7 @@ fun AdventureSetupScreen(
                 }
                 val label = when {
                     generating -> R.string.generating_adventure
+                    limitReached -> R.string.generate_adventure
                     failure != null -> R.string.retry_generation
                     else -> R.string.generate_adventure
                 }
@@ -281,6 +276,42 @@ private fun AdventureGenerationError.messageResource(): Int = when (this) {
     AdventureGenerationError.CITY_NETWORK -> R.string.city_places_network_error
     AdventureGenerationError.CITY_UNAVAILABLE -> R.string.city_unavailable
     AdventureGenerationError.UNKNOWN -> R.string.generation_unknown_error
+    AdventureGenerationError.LIMIT_REACHED -> R.string.quota_free_exhausted
+}
+
+@Composable
+private fun QuotaNotice(quota: QuotaStatus, onOpenPremium: () -> Unit) {
+    val resetText = quota.nextResetAtMillis?.let { resetAt ->
+        remember(resetAt) {
+            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(resetAt))
+        }
+    }
+    val message = when {
+        quota.premium && quota.canGenerate -> null
+        quota.premium -> stringResource(R.string.quota_premium_exhausted, resetText.orEmpty())
+        quota.canGenerate -> stringResource(R.string.quota_free_remaining, quota.remaining, quota.limit)
+        resetText != null -> stringResource(R.string.quota_free_exhausted_until, resetText)
+        else -> stringResource(R.string.quota_free_exhausted)
+    }
+    if (message != null) {
+        Text(
+            text = message,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = if (quota.canGenerate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    if (!quota.premium) {
+        val upgradeLabel = if (quota.canGenerate) R.string.premium_unlock_more else R.string.premium_get
+        if (quota.canGenerate) {
+            TextButton(onClick = onOpenPremium) { Text(stringResource(upgradeLabel)) }
+        } else {
+            Button(
+                onClick = onOpenPremium,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(upgradeLabel)) }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

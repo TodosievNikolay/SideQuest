@@ -62,6 +62,7 @@ fun QuestScreen(
     onAnalyzePhoto: (String, Int, String) -> Unit,
     onRemovePhoto: (String, Int, String) -> Unit,
     onAbandonQuest: (String, Int) -> Unit,
+    onRetryLoading: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -83,7 +84,13 @@ fun QuestScreen(
                 val chapter = quest?.currentChapter
                 when {
                     questState == QuestLoadState.Loading -> QuestStatus(R.string.quest_loading)
-                    questState == QuestLoadState.Failed -> QuestStatus(R.string.quest_load_error, error = true)
+                    questState == QuestLoadState.Failed -> {
+                        QuestStatus(R.string.quest_load_error, error = true)
+                        OutlinedButton(
+                            onClick = onRetryLoading,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.retry_loading)) }
+                    }
                     quest == null -> QuestStatus(R.string.no_active_quest)
                     chapter == null -> QuestStatus(R.string.quest_load_error, error = true)
                     pendingDiscovery != null -> PendingDiscovery(

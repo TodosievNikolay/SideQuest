@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SideQuest</string>
+    <string name="app_name" translatable="false">SideQuest</string>
     <string name="home_headline">Your city is a quest</string>
     <string name="home_description">Choose how much time you have and what kind of adventure you want.</string>
     <string name="start_adventure">Start new adventure</string>
@@ -25,6 +25,7 @@
     <string name="city_not_found">No matching city was found. Try adding the country.</string>
     <string name="city_network_error">Couldn’t find cities. Check your internet connection and try again.</string>
     <string name="city_unavailable">The map service is unavailable. Try again shortly.</string>
+    <string name="city_partial_results">Some locations couldn’t be loaded. You can choose a result or tap Find city to try again.</string>
     <string name="city_places_not_found">Select a location from the city search results first.</string>
     <string name="city_places_network_error">Couldn’t load places. Check your internet connection and try again.</string>
     <string name="available_time">Available time</string>
@@ -37,9 +38,6 @@
     <string name="companions">Companions</string>
     <string name="play_solo">Solo</string>
     <string name="play_in_group">Group</string>
-    <string name="maximum_budget">Maximum budget (PLN)</string>
-    <string name="budget_optional_hint">Leave blank for a free adventure.</string>
-    <string name="invalid_budget">Enter a whole amount in PLN, starting at 0.</string>
     <string name="optional_interests">Interests (optional)</string>
     <string name="generate_adventure">Generate adventure</string>
     <string name="generating_adventure">Generating adventure…</string>
@@ -101,7 +99,8 @@
     <string name="explorer_profile">Explorer profile</string>
     <string name="journal_description">Revisit your adventures, discoveries, and collected photos.</string>
     <string name="journal_loading">Loading your adventures…</string>
-    <string name="journal_error">Couldn’t load your journal. Reopen this screen to try again.</string>
+    <string name="journal_error">Couldn’t load your journal. Try loading it again.</string>
+    <string name="retry_loading">Try loading again</string>
     <string name="journal_empty">Your first adventure will appear here when you start a quest.</string>
     <string name="journal_status_active">In progress</string>
     <string name="journal_status_completed">Completed</string>
@@ -162,4 +161,71 @@
     <string name="keep_exploring">Keep exploring</string>
     <string name="quest_ended">Adventure ended</string>
     <string name="quest_ended_note">Your progress and collected discoveries are saved in the journal.</string>
+
+    <string name="link_open_error">Couldn’t open the link. Install or enable a web browser and try again.</string>
+
+    <!-- Free limit and Premium -->
+    <string name="quota_free_remaining">Free adventures this week: %1$d of %2$d left</string>
+    <string name="quota_free_exhausted">You’ve used this week’s free adventures. Get Premium to keep exploring.</string>
+    <string name="quota_free_exhausted_until">You’ve used this week’s free adventures. The next one unlocks on %1$s, or get Premium now.</string>
+    <string name="quota_premium_exhausted">You’ve reached today’s fair-use limit. More adventures unlock on %1$s.</string>
+    <string name="premium_unlock_more">Want more? See Premium</string>
+    <string name="premium_get">Get Premium</string>
+    <string name="premium_title">SideQuest Premium</string>
+    <string name="premium_benefit_adventures">Up to %1$d new adventures a day instead of %2$d a week</string>
+    <string name="premium_benefit_everything">Every adventure keeps adapting to your discoveries and photos</string>
+    <string name="premium_benefit_support">Support an independent app with no ads</string>
+    <string name="premium_active">Premium is active. Thank you for supporting SideQuest!</string>
+    <string name="premium_free_plan">Free plan · %1$d new adventures a week</string>
+    <string name="premium_manage">Manage subscription</string>
+    <string name="premium_loading">Loading subscription options…</string>
+    <string name="premium_unavailable">Subscriptions aren’t available right now. Make sure Google Play is installed and you’re signed in, then try again.</string>
+    <string name="premium_pending">Your payment is pending. Premium turns on as soon as Google Play confirms it.</string>
+    <string name="premium_failed">The purchase didn’t go through. You haven’t been charged. Try again.</string>
+    <string name="premium_already_owned">This Google account already has Premium. Restoring it…</string>
+    <string name="premium_restore">Restore purchases</string>
+    <string name="premium_legal">Payment is charged to your Google Play account. The subscription renews automatically at the same price until you cancel it. Cancel at least 24 hours before renewal in Google Play › Payments &amp; subscriptions.</string>
+    <string name="premium_price_per_period">%1$s / %2$s</string>
+    <string name="premium_free_trial">Free for %1$s, then billed automatically</string>
+    <string name="premium_start_trial">Start free trial</string>
+    <string name="premium_subscribe">Subscribe</string>
+    <plurals name="period_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="period_one_week">week</string>
+    <string name="period_one_month">month</string>
+    <string name="period_one_year">year</string>
+    <plurals name="period_weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="period_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="period_years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+
+    <!-- Settings and legal -->
+    <string name="settings">Settings</string>
+    <string name="crash_reports_title">Send crash reports</string>
+    <string name="crash_reports_description">Helps fix bugs. Reports contain technical details about the crash and your device, never your notes, photos, or location.</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="terms_of_use">Terms of use</string>
+    <string name="support">Help and feedback</string>
+    <string name="app_version">Version %1$s</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Your city is a quest</string>
+    <string name="onboarding_play_title">Explore in three chapters</string>
+    <string name="onboarding_play_body">Choose a city, your time, and a mood. AI writes a short adventure set in real parks and squares nearby, and each discovery you record shapes the next chapter.</string>
+    <string name="onboarding_safety_title">Stay safe out there</string>
+    <string name="onboarding_safety_body">Watch for traffic and stay on public paths. Never enter private or closed areas, and don’t photograph people. Map data and AI can be wrong, so check access and the route yourself. You are responsible for your own safety.</string>
+    <string name="onboarding_data_title">Your data</string>
+    <string name="onboarding_data_body">No account is needed. Adventures, notes, and photos stay on this device. To write stories, your chosen city, preferences, and notes are sent to Google Gemini through Firebase. A photo is sent only when you tap Analyze photo. City search uses OpenStreetMap data from the Photon service.</string>
+    <string name="onboarding_agreement">By continuing, you agree to the Terms of use and acknowledge the Privacy policy.</string>
+    <string name="onboarding_continue">Get started</string>
 </resources>
