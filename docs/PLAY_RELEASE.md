@@ -32,7 +32,8 @@ Play Console › **Monetize with Play › Products › Subscriptions**:
 | Product ID | `sidequest_premium` |
 | Base plan 1 | `monthly`, auto-renewing, 1 month |
 | Base plan 2 | `yearly`, auto-renewing, 1 year |
-| Optional offer | Free trial (e.g. 7 days) for new customers on either base plan |
+| Prices (decided 8 Dec 2026) | `monthly` US$2.99, `yearly` US$19.99; let Play convert other countries |
+| Offer | 7-day free trial for new customers on both base plans (eligibility: never had this subscription) |
 
 The paywall shows whatever prices and trials Play returns; nothing is hard-coded. A payments profile (merchant account) is required. Add license testers (Setup › License testing) to buy with test cards.
 
