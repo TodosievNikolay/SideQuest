@@ -23,6 +23,11 @@ if (firebaseConfigured) {
     )
 }
 
+// See gradle.properties: a testing switch that turns off the adventure limits.
+val unlimitedGenerations = providers.gradleProperty("sidequest.unlimitedGenerations")
+    .map { it.trim().toBoolean() }
+    .getOrElse(false)
+
 val releaseStoreFile = providers.environmentVariable("SIDEQUEST_SIGNING_STORE_FILE").orNull
 val releaseStorePassword = providers.environmentVariable("SIDEQUEST_SIGNING_STORE_PASSWORD").orNull
 val releaseKeyAlias = providers.environmentVariable("SIDEQUEST_SIGNING_KEY_ALIAS").orNull
@@ -42,10 +47,11 @@ android {
         applicationId = sideQuestApplicationId
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.0.3"
+        versionCode = 10
+        versionName = "1.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "UNLIMITED_GENERATIONS", unlimitedGenerations.toString())
     }
 
     androidResources {
@@ -84,6 +90,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 }
+
+// A Play bundle must never ship with the testing switch on.
+val checkGenerationLimitsForPlay = tasks.register("checkGenerationLimitsForPlay") {
+    val unlimited = unlimitedGenerations
+    doLast {
+        check(!unlimited) {
+            "sidequest.unlimitedGenerations=true turns off the adventure limits. " +
+                "Set it to false in gradle.properties before building a Play bundle."
+        }
+    }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn(checkGenerationLimitsForPlay) }
 
 room {
     schemaDirectory("$projectDir/schemas")

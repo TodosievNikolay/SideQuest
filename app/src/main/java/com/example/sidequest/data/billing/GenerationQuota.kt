@@ -7,8 +7,10 @@ data class QuotaStatus(
     val limit: Int,
     /** When the oldest counted generation leaves the window, or null when nothing is counted. */
     val nextResetAtMillis: Long?,
+    /** True in testing builds where the limit is switched off; nothing is counted. */
+    val unlimited: Boolean = false,
 ) {
-    val canGenerate: Boolean get() = remaining > 0
+    val canGenerate: Boolean get() = unlimited || remaining > 0
 }
 
 /**
@@ -17,11 +19,15 @@ data class QuotaStatus(
  *
  * The count is kept on the device, so clearing app data resets it. Server-side enforcement would
  * need a backend; Firebase App Check and the Gemini quota still bound abuse of the API itself.
+ *
+ * With [unlimited] (the `sidequest.unlimitedGenerations` Gradle switch, for testing) every status allows
+ * generating and nothing is recorded, so turning the limit back on starts from a clean count.
  */
 class GenerationQuota(
     private val load: () -> List<Long>,
     private val save: (List<Long>) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
+    val unlimited: Boolean = false,
 ) {
     fun status(premium: Boolean): QuotaStatus {
         val now = clock()
@@ -33,10 +39,12 @@ class GenerationQuota(
             remaining = (limit - counted.size).coerceAtLeast(0),
             limit = limit,
             nextResetAtMillis = counted.firstOrNull()?.plus(window),
+            unlimited = unlimited,
         )
     }
 
     fun recordGeneration() {
+        if (unlimited) return
         val now = clock()
         // Keep only what either window can still count; ignore timestamps from a clock set into the future.
         save(load().filter { it in (now - WEEK_MILLIS + 1)..now } + now)

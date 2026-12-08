@@ -2,6 +2,7 @@ package com.example.sidequest.core
 
 import android.app.Application
 import android.content.Context
+import com.example.sidequest.BuildConfig
 import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.data.location.DeviceLocator
@@ -28,7 +29,11 @@ object AppServices {
             val prefs = AppPreferences(context)
             preferences = prefs
             billing = BillingRepository(context, prefs)
-            quota = GenerationQuota(load = { prefs.generationTimestamps }, save = { prefs.generationTimestamps = it })
+            quota = GenerationQuota(
+                load = { prefs.generationTimestamps },
+                save = { prefs.generationTimestamps = it },
+                unlimited = BuildConfig.UNLIMITED_GENERATIONS,
+            )
             locator = DeviceLocator(context)
             initialized = true
         }

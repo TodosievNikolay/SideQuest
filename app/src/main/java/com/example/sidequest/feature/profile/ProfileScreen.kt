@@ -215,8 +215,11 @@ private fun SettingsCard(
             Text(stringResource(R.string.settings), modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                text = if (premium) stringResource(R.string.premium_active)
-                    else stringResource(R.string.premium_free_plan, GenerationQuota.FREE_LIMIT),
+                text = when {
+                    premium -> stringResource(R.string.premium_active)
+                    BuildConfig.UNLIMITED_GENERATIONS -> stringResource(R.string.quota_unlimited_testing)
+                    else -> stringResource(R.string.premium_free_plan, GenerationQuota.FREE_LIMIT)
+                },
                 color = if (premium) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )

@@ -66,4 +66,20 @@ class GenerationQuotaTest {
         assertEquals("English", StoryLanguage.current(Locale.forLanguageTag("en-GB")))
         assertEquals("English", StoryLanguage.current(Locale.forLanguageTag("pl-PL")))
     }
+
+    @Test
+    fun unlimitedTestingQuotaAllowsEveryGenerationAndCountsNothing() {
+        stored = List(FREE_LIMIT) { now - it }
+        val unlimited = GenerationQuota(load = { stored }, save = { stored = it }, clock = { now }, unlimited = true)
+
+        val status = unlimited.status(premium = false)
+        assertTrue(status.unlimited)
+        assertTrue(status.canGenerate)
+
+        repeat(PREMIUM_DAILY_LIMIT + 1) { unlimited.recordGeneration() }
+        assertEquals(FREE_LIMIT, stored.size)
+        assertTrue(unlimited.status(premium = true).canGenerate)
+        // The same stored history still counts once the limit is switched back on.
+        assertFalse(quota.status(premium = false).canGenerate)
+    }
 }

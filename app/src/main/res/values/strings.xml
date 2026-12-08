@@ -97,7 +97,8 @@
     <string name="share_adventure_heading">My SideQuest adventure:</string>
     <string name="share_adventure_footer">SideQuest turns a walk around your city into a three-chapter quest.</string>
     <string name="discovery_chapter">Discovery from chapter %1$d</string>
-    <string name="open_map">Open map</string>
+    <string name="open_in_maps_app">Open in maps app</string>
+    <string name="open_map">View on OpenStreetMap</string>
     <string name="settlement_area_name">Area near %1$s</string>
     <string name="settlement_area_note">The pin marks the settlement area. Choose a public spot nearby and do all three tasks there.</string>
     <string name="mapped_places_note">Places come from map data. Check public access and the walking route before setting off.</string>
@@ -118,6 +119,12 @@
     <string name="journal_collections">Discoveries · %1$d · Photos · %2$d</string>
     <string name="journal_date_unknown">Earlier adventure</string>
     <string name="journal_open_adventure">Open adventure</string>
+    <string name="journal_delete">Delete</string>
+    <string name="journal_delete_for">Delete %1$s</string>
+    <string name="journal_delete_title">Delete this adventure?</string>
+    <string name="journal_delete_message">“%1$s” will be removed with its discoveries, photos, and the XP it earned. This can’t be undone.</string>
+    <string name="journal_delete_cancel">Keep it</string>
+    <string name="journal_delete_error">Couldn’t delete the adventure. Try again.</string>
     <string name="profile_adventures">Adventures started</string>
     <string name="profile_completed_quests">Adventures completed</string>
     <string name="profile_completed_missions">Missions completed</string>
@@ -175,6 +182,7 @@
 
     <!-- Free limit and Premium -->
     <string name="quota_free_remaining">Free adventures this week: %1$d of %2$d left</string>
+    <string name="quota_unlimited_testing">Test build · no adventure limit</string>
     <string name="quota_free_exhausted">You’ve used this week’s free adventures. Get Premium to keep exploring.</string>
     <string name="quota_free_exhausted_until">You’ve used this week’s free adventures. The next one unlocks on %1$s, or get Premium now.</string>
     <string name="quota_premium_exhausted">You’ve reached today’s fair-use limit. More adventures unlock on %1$s.</string>

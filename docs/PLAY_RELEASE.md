@@ -15,7 +15,7 @@ The application ID changed from `com.example.sidequest` (rejected by Play) to `i
 ## 2. Play Console app
 
 1. Create the app: default language English (US), app, free (with in-app purchases).
-2. Upload a signed bundle:
+2. Upload a signed bundle. First set `sidequest.unlimitedGenerations=false` in `gradle.properties`: while the testing switch is on, the adventure limits are off and `bundleRelease` stops with an error.
    ```powershell
    $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
    .\gradlew.bat :app:bundleRelease --no-configuration-cache

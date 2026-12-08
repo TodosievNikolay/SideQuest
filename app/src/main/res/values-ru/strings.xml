@@ -96,7 +96,8 @@
     <string name="share_adventure_heading">Моё приключение в SideQuest:</string>
     <string name="share_adventure_footer">SideQuest превращает прогулку по городу в квест из трёх глав.</string>
     <string name="discovery_chapter">Находка из главы %1$d</string>
-    <string name="open_map">Открыть карту</string>
+    <string name="open_in_maps_app">Открыть в картах</string>
+    <string name="open_map">Посмотреть на OpenStreetMap</string>
     <string name="settlement_area_name">Окрестности: %1$s</string>
     <string name="settlement_area_note">Метка показывает район населённого пункта. Выбери рядом общедоступное место и выполни там все три задания.</string>
     <string name="mapped_places_note">Места взяты из картографических данных. Перед выходом проверь доступ и пеший маршрут.</string>
@@ -117,6 +118,12 @@
     <string name="journal_collections">Находки · %1$d · Фото · %2$d</string>
     <string name="journal_date_unknown">Прошлое приключение</string>
     <string name="journal_open_adventure">Открыть приключение</string>
+    <string name="journal_delete">Удалить</string>
+    <string name="journal_delete_for">Удалить «%1$s»</string>
+    <string name="journal_delete_title">Удалить это приключение?</string>
+    <string name="journal_delete_message">«%1$s» удалится вместе с находками, фото и полученным опытом. Это нельзя отменить.</string>
+    <string name="journal_delete_cancel">Оставить</string>
+    <string name="journal_delete_error">Не удалось удалить приключение. Попробуй ещё раз.</string>
     <string name="profile_adventures">Начато приключений</string>
     <string name="profile_completed_quests">Завершено приключений</string>
     <string name="profile_completed_missions">Выполнено миссий</string>
@@ -173,6 +180,7 @@
 
     <!-- Free limit and Premium -->
     <string name="quota_free_remaining">Бесплатных приключений на этой неделе: осталось %1$d из %2$d</string>
+    <string name="quota_unlimited_testing">Тестовая сборка · приключения без лимита</string>
     <string name="quota_free_exhausted">Бесплатные приключения на эту неделю закончились. Оформи Premium, чтобы продолжить.</string>
     <string name="quota_free_exhausted_until">Бесплатные приключения на эту неделю закончились. Следующее откроется %1$s — или оформи Premium прямо сейчас.</string>
     <string name="quota_premium_exhausted">Достигнут дневной лимит честного использования. Новые приключения откроются %1$s.</string>

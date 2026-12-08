@@ -337,6 +337,7 @@ private fun QuotaNotice(quota: QuotaStatus, onOpenPremium: () -> Unit) {
         }
     }
     val message = when {
+        quota.unlimited -> stringResource(R.string.quota_unlimited_testing)
         quota.premium && quota.canGenerate -> null
         quota.premium -> stringResource(R.string.quota_premium_exhausted, resetText.orEmpty())
         quota.canGenerate -> stringResource(R.string.quota_free_remaining, quota.remaining, quota.limit)

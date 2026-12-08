@@ -163,6 +163,13 @@ class QuestRepository internal constructor(database: QuestDatabase) {
         return quests.recordArtifactAnalysis(questId, expectedChapterIndex, artifactId, trimmed, source.name, version, chapterCount)
     }
 
+    /**
+     * Deletes an adventure with its chapters, discoveries and photo records; its XP leaves the totals too.
+     * Returns the stored photo paths to remove from disk, or null when nothing was deleted.
+     */
+    suspend fun deleteQuest(questId: String): List<String>? =
+        if (questId.isBlank()) null else quests.deleteQuest(questId)
+
     private fun String.fits(maxLength: Int): Boolean = isNotBlank() && length <= maxLength
 
     companion object {

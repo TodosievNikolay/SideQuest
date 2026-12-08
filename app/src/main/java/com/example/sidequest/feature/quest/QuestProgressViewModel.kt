@@ -102,6 +102,10 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private val mutablePhotoState = MutableStateFlow(PhotoUiState())
     val photoState = mutablePhotoState.asStateFlow()
 
+    private var deleteJob: Job? = null
+    private val mutableDeleteFailed = MutableStateFlow(false)
+    val deleteFailed = mutableDeleteFailed.asStateFlow()
+
     init {
         refreshAiStatus()
     }
@@ -307,6 +311,46 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         write {
             if (repository.abandonQuest(questId, expectedCompletedChapters)) QuestWriteState.IDLE else QuestWriteState.FAILED
         }
+    }
+
+    /** Deletes an adventure from the journal together with its photo files. */
+    fun deleteQuest(questId: String) {
+        if (deleteJob?.isActive == true) return
+        mutableDeleteFailed.value = false
+        val isLatest = (questState.value as? QuestLoadState.Ready)?.quest?.adventure?.id == questId
+        if (isLatest) {
+            // Nothing may keep writing to an adventure that is going away.
+            adaptationJob?.cancel()
+            cancelPhotoOperation()
+            mutableAdaptationState.value = QuestAdaptationState.IDLE
+        }
+        deleteJob = viewModelScope.launch {
+            val deleted = try {
+                withContext(NonCancellable) {
+                    val photoPaths = repository.deleteQuest(questId) ?: return@withContext false
+                    photoPaths.forEach { path ->
+                        try {
+                            photoStore.delete(path)
+                        } catch (_: IllegalArgumentException) {
+                            // A path the store would not have written; there is no file of ours to remove.
+                        } catch (_: SecurityException) {
+                            Log.w("QuestJournal", "Could not remove a deleted adventure's photo")
+                        }
+                    }
+                    true
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w("QuestJournal", "Could not delete an adventure (${error.javaClass.simpleName})")
+                false
+            }
+            mutableDeleteFailed.value = !deleted
+        }
+    }
+
+    fun clearDeleteError() {
+        mutableDeleteFailed.value = false
     }
 
     private fun launchAdaptation(questId: String, expectedCompletedChapters: Int) {

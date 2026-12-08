@@ -113,6 +113,7 @@ private fun SideQuestApp(
     val adaptationState by questViewModel.adaptationState.collectAsStateWithLifecycle()
     val photoState by questViewModel.photoState.collectAsStateWithLifecycle()
     val journalState by questViewModel.journalState.collectAsStateWithLifecycle()
+    val deleteFailed by questViewModel.deleteFailed.collectAsStateWithLifecycle()
     val preview = (generationState as? AdventureGenerationState.Ready)?.adventure
     val savedQuest = (questState as? QuestLoadState.Ready)?.quest
     val savingQuest = questWriteState == QuestWriteState.SAVING || questWriteState == QuestWriteState.STARTED
@@ -173,6 +174,11 @@ private fun SideQuestApp(
                 goHome()
             }
         }
+    }
+
+    // A failed delete is reported only on the journal it happened in.
+    LaunchedEffect(destination) {
+        if (destination != Destination.JOURNAL) questViewModel.clearDeleteError()
     }
 
     LaunchedEffect(questWriteState, questState) {
@@ -242,6 +248,11 @@ private fun SideQuestApp(
                         questReturnsToJournal = true
                         destination = Destination.QUEST
                     },
+                    onDeleteQuest = { questId ->
+                        saveableStateHolder.removeState("quest:ready:$questId")
+                        questViewModel.deleteQuest(questId)
+                    },
+                    deleteFailed = deleteFailed,
                     onBack = goHome,
                     modifier = contentModifier,
                 )
