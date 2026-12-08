@@ -343,6 +343,22 @@ internal abstract class QuestDao {
 
     @Query("UPDATE quest_discoveries SET adaptationState = 'KEPT_ORIGINAL' WHERE questId = :questId AND adaptationState = 'PENDING'")
     protected abstract suspend fun resolvePendingOnAbandon(questId: String): Int
+
+    /**
+     * Deletes a quest; chapters, discoveries and artifact rows go with it through the cascading foreign keys.
+     * Returns the artifact photo paths the caller should remove, or null when no such quest existed.
+     */
+    @Transaction
+    open suspend fun deleteQuest(questId: String): List<String>? {
+        val photoPaths = artifactPaths(questId)
+        return if (deleteQuestRow(questId) == 1) photoPaths else null
+    }
+
+    @Query("SELECT relativePath FROM quest_artifacts WHERE questId = :questId")
+    protected abstract suspend fun artifactPaths(questId: String): List<String>
+
+    @Query("DELETE FROM quests WHERE id = :questId")
+    protected abstract suspend fun deleteQuestRow(questId: String): Int
 }
 
 @Database(

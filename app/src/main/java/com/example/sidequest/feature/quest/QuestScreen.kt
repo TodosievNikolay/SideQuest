@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.example.sidequest.R
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
@@ -48,6 +51,7 @@ import com.example.sidequest.domain.adventure.DiscoveryChoice
 import com.example.sidequest.domain.adventure.isSettlementArea
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestDiscovery
+import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
 
 @Composable
@@ -544,13 +548,14 @@ internal fun QuestChapterCard(label: String, chapter: AdventureChapter) {
                 )
             }
             chapter.place?.let { place ->
+                val placeLabel = if (place.isSettlementArea) {
+                    stringResource(R.string.settlement_area_name, place.name)
+                } else {
+                    place.name
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = if (place.isSettlementArea) {
-                            stringResource(R.string.settlement_area_name, place.name)
-                        } else {
-                            place.name
-                        },
+                        text = placeLabel,
                         color = MaterialTheme.colorScheme.secondary,
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -561,11 +566,7 @@ internal fun QuestChapterCard(label: String, chapter: AdventureChapter) {
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    val mapZoom = if (place.isSettlementArea) 15 else 17
-                    ExternalMapLink(
-                        label = stringResource(R.string.open_map),
-                        uri = "https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=$mapZoom/${place.latitude}/${place.longitude}",
-                    )
+                    PlaceMapLinks(place = place, label = placeLabel)
                 }
             }
             if (storyContext != null) {
@@ -611,6 +612,53 @@ internal fun MappedPlacesNotice() {
             label = stringResource(R.string.openstreetmap_attribution),
             uri = "https://www.openstreetmap.org/copyright",
         )
+    }
+}
+
+/** Opens the place in the phone's maps app for directions, or on openstreetmap.org. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlaceMapLinks(place: QuestPlace, label: String) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val mapsAppUri = remember(place, label) { PlaceLinks.mapsApp(place, label) }
+    val openStreetMapUri = remember(place) { PlaceLinks.openStreetMap(place) }
+    var openFailed by remember(place) { mutableStateOf(false) }
+    Column {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(
+                onClick = {
+                    // Without a maps app, fall back to the map in a browser.
+                    openFailed = !openFirstAvailable(
+                        { context.startActivity(Intent(Intent.ACTION_VIEW, mapsAppUri.toUri())) },
+                        { uriHandler.openUri(openStreetMapUri) },
+                    )
+                },
+            ) { Text(stringResource(R.string.open_in_maps_app)) }
+            TextButton(
+                onClick = { openFailed = !openFirstAvailable({ uriHandler.openUri(openStreetMapUri) }) },
+            ) { Text(stringResource(R.string.open_map)) }
+        }
+        if (openFailed) {
+            Text(
+                text = stringResource(R.string.map_open_error),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+/** Runs the first attempt that finds an app to handle it; false when none did. */
+private fun openFirstAvailable(vararg attempts: () -> Unit): Boolean = attempts.any { attempt ->
+    try {
+        attempt()
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        false
     }
 }
 

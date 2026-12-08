@@ -38,7 +38,7 @@ Performance of the service you request (city search, AI stories, photo analysis,
 
 ## Your choices and rights
 
-You can use the app without photos, turn off crash reports, and remove all local data by clearing the app's storage or uninstalling the app. Depending on where you live, you may have rights to access, correct, delete, or object to processing of personal data, and to complain to a data protection authority. Because we hold no account or cloud copy of your data, most requests are fulfilled by the controls above; for anything else, contact us via the support link.
+You can use the app without photos, turn off crash reports, delete a single adventure with its notes and photos from the journal, and remove all local data by clearing the app's storage or uninstalling the app. Depending on where you live, you may have rights to access, correct, delete, or object to processing of personal data, and to complain to a data protection authority. Because we hold no account or cloud copy of your data, most requests are fulfilled by the controls above; for anything else, contact us via the support link.
 
 ## Children
 
@@ -90,7 +90,7 @@ Google обрабатывает данные согласно [Политике 
 
 ## Твои права
 
-Можно не использовать фото, отключить отчёты о сбоях, очистить хранилище приложения или удалить его, чтобы стереть все локальные данные. В зависимости от страны у тебя могут быть права на доступ, исправление, удаление данных, возражение против обработки и жалобу в надзорный орган. Поскольку у нас нет аккаунтов и облачных копий, большинство запросов выполняется описанными выше способами; по остальным вопросам пиши в поддержку.
+Можно не использовать фото, отключить отчёты о сбоях, удалить отдельное приключение вместе с заметками и фото из журнала, а чтобы стереть все локальные данные — очистить хранилище приложения или удалить его. В зависимости от страны у тебя могут быть права на доступ, исправление, удаление данных, возражение против обработки и жалобу в надзорный орган. Поскольку у нас нет аккаунтов и облачных копий, большинство запросов выполняется описанными выше способами; по остальным вопросам пиши в поддержку.
 
 ## Дети
 

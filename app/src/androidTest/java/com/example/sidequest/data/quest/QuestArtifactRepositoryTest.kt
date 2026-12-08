@@ -166,6 +166,39 @@ class QuestArtifactRepositoryTest {
         }
     }
 
+    @Test
+    fun deletingAnAdventureRemovesItsRowsXpAndReturnsItsPhotoPaths(): Unit = runBlocking {
+        withMemoryRepository { repository ->
+            val kept = adventure("kept")
+            assertTrue(repository.start(kept))
+            assertTrue(repository.completeChapter(kept.id, 0, "A kept clue.", DiscoveryChoice.EXAMINE))
+            assertTrue(repository.abandonQuest(kept.id, 1))
+
+            val deleted = adventure("deleted")
+            val photo = artifact(0)
+            assertTrue(repository.start(deleted))
+            assertTrue(repository.attachArtifact(deleted.id, 0, photo))
+            assertTrue(repository.completeChapter(deleted.id, 0, "A deleted clue.", DiscoveryChoice.CONNECT))
+            assertEquals(100L, repository.playerProgress.first().totalXp)
+
+            assertNull(repository.deleteQuest(""))
+            assertNull(repository.deleteQuest("missing"))
+            assertEquals(listOf(photo.relativePath), repository.deleteQuest(deleted.id))
+            assertNull(repository.deleteQuest(deleted.id))
+
+            assertEquals(listOf("kept"), repository.journal.first().map { it.adventure.id })
+            assertEquals("kept", repository.latestQuest.first()?.adventure?.id)
+            assertEquals(50L, repository.playerProgress.first().totalXp)
+            val profile = repository.profile.first()
+            assertEquals(1, profile.totalAdventures)
+            assertEquals(1, profile.discoveries)
+            assertEquals(0, profile.artifacts)
+            // The photo path is free again, so the cascade removed the artifact row as well.
+            assertTrue(repository.start(adventure("after")))
+            assertTrue(repository.attachArtifact("after", 0, photo))
+        }
+    }
+
     private suspend fun withMemoryRepository(block: suspend (QuestRepository) -> Unit) {
         val database = Room.inMemoryDatabaseBuilder(context, QuestDatabase::class.java).build()
         try {

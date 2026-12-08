@@ -33,6 +33,8 @@ The app is available in English and Russian and follows the phone's language (or
 
 The free plan includes 3 new adventures per rolling week. **SideQuest Premium**, an auto-renewing Google Play subscription (`sidequest_premium`, `monthly` and `yearly` base plans), raises this to a fair-use limit of 20 per day. Chapter updates, photo discoveries, the journal, and achievements are available on both plans. The paywall shows prices and trials from Google Play and offers restore and subscription management.
 
+For testing, `sidequest.unlimitedGenerations=true` in `gradle.properties` turns both limits off in every build (the setup screen and profile then say "Test build · no adventure limit") and nothing is counted. `:app:bundleRelease` refuses to build a Play bundle until it is set back to `false`.
+
 On first launch, an onboarding screen explains play, outdoor safety, and data use, links to the [privacy policy](docs/PRIVACY.md) and [terms of use](docs/TERMS.md), and lets the player choose whether to send Firebase Crashlytics crash reports. The choice can be changed in **Explorer profile › Settings**. Crash collection stays off until onboarding is completed.
 
 See the [Google Play release checklist](docs/PLAY_RELEASE.md) for Firebase, subscription, and store setup.
