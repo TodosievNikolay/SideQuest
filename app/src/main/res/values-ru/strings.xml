@@ -103,6 +103,13 @@
     <string name="narration_stop">Остановить чтение</string>
     <string name="narration_unavailable">Чтение вслух недоступно на этом телефоне. Установи или включи синтезатор речи в настройках телефона.</string>
     <string name="narration_voice_missing">Голос для языка этой истории не установлен. Добавь его в настройках синтеза речи телефона.</string>
+    <string name="narration_failed">Не удалось прочитать вслух. Без интернета телефону нужен скачанный голос для этого языка — его можно загрузить в настройках синтеза речи.</string>
+    <string name="shortcut_new_adventure_short">Новое</string>
+    <string name="shortcut_new_adventure_long">Новое приключение</string>
+    <string name="shortcut_journal_short">Журнал</string>
+    <string name="shortcut_journal_long">Журнал приключений</string>
+    <string name="shortcut_continue_short">Продолжить</string>
+    <string name="shortcut_continue_long">Продолжить приключение</string>
     <string name="open_map">Посмотреть на OpenStreetMap</string>
     <string name="settlement_area_name">Окрестности: %1$s</string>
     <string name="settlement_area_note">Метка показывает район населённого пункта. Выбери рядом общедоступное место и выполни там все три задания.</string>

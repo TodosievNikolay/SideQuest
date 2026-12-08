@@ -104,6 +104,13 @@
     <string name="narration_stop">Stop reading</string>
     <string name="narration_unavailable">Reading aloud isn’t available on this phone. Install or turn on a text-to-speech engine in the phone’s settings.</string>
     <string name="narration_voice_missing">No voice for this story’s language is installed. Add one in the phone’s text-to-speech settings.</string>
+    <string name="narration_failed">Couldn’t read this aloud. Without a connection, the phone needs this language’s voice downloaded in its text-to-speech settings.</string>
+    <string name="shortcut_new_adventure_short">New</string>
+    <string name="shortcut_new_adventure_long">New adventure</string>
+    <string name="shortcut_journal_short">Journal</string>
+    <string name="shortcut_journal_long">Adventure journal</string>
+    <string name="shortcut_continue_short">Continue</string>
+    <string name="shortcut_continue_long">Continue adventure</string>
     <string name="open_map">View on OpenStreetMap</string>
     <string name="settlement_area_name">Area near %1$s</string>
     <string name="settlement_area_note">The pin marks the settlement area. Choose a public spot nearby and do all three tasks there.</string>

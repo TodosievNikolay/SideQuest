@@ -21,6 +21,8 @@ The application ID changed from `com.example.sidequest` (rejected by Play) to `i
    .\gradlew.bat :app:bundleRelease --no-configuration-cache
    ```
    The bundle is `app/build/outputs/bundle/release/app-release.aab`. Use Play App Signing; the existing PKCS12 key becomes the upload key (the four `SIDEQUEST_SIGNING_*` variables).
+   The bundle keeps English and Russian together (`bundle.language.enableSplit = false`), so the per-app language setting and the launcher shortcuts always find both.
+   The in-app rating prompt shows only for a build installed from Play: check it on the internal or closed testing track by finishing two adventures with a tester account that has not reviewed the app.
 3. **New personal developer accounts** must run a closed test with at least 12 testers for 14 continuous days before applying for production access.
 
 ## 3. Premium subscription
@@ -58,8 +60,10 @@ Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 2
   | Purchase history | Yes (Google Play) | No | App functionality | Yes |
   | Approximate location | Yes, processed ephemerally by service providers (map lookup) | No | App functionality | Yes |
 
-  The app asks for **approximate location only** (`ACCESS_COARSE_LOCATION`, no precise or background location) and reads it once, when the player taps **Use my location**. The coordinates go to the map services to find the town and nearby parks, the town and nearby place names go to Gemini as usual, and the position is kept on the device as the remembered city. Typing a city still works without the permission. Data is encrypted in transit; there is no account, so no account deletion URL is needed. Users delete data by clearing storage or uninstalling.
-- **Graphics**: 512×512 icon, 1024×500 feature graphic, at least 2 phone screenshots per language (onboarding, setup, a chapter with map, journal, paywall). Localized listing text for `ru-RU`.
+  The app asks for **approximate location only** (`ACCESS_COARSE_LOCATION`, no precise or background location) and reads it once, when the player taps **Use my location**. The coordinates go to the map services to find the town and nearby parks, the town and nearby place names go to Gemini as usual, and the position is kept on the device as the remembered city. Typing a city still works without the permission. Data is encrypted in transit; there is no account, so no account deletion URL is needed. Users delete single adventures in the journal, or all data by clearing storage or uninstalling.
+
+  **Read chapter aloud** hands the AI-written chapter text to the phone's text-to-speech engine, a separate system service; SideQuest transmits nothing for it, so it adds no row here. The privacy policy still says that Google's engine may use an online voice when no offline voice is installed.
+- **Graphics**: 512×512 icon (ready: `docs/store/play-icon-512.png`, rendered from the launcher icon's layers, full square; Play applies its own corner mask), 1024×500 feature graphic, at least 2 phone screenshots per language (onboarding, setup, a chapter with map, journal, paywall). Localized listing text for `ru-RU`.
 
 ## 5. Things to watch after launch
 

@@ -3,6 +3,7 @@ package com.example.sidequest.feature.quest
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import androidx.core.content.ContextCompat
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.QuestProgress
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-enum class NarrationStatus { IDLE, PREPARING, SPEAKING, ENGINE_UNAVAILABLE, VOICE_MISSING }
+enum class NarrationStatus { IDLE, PREPARING, SPEAKING, ENGINE_UNAVAILABLE, VOICE_MISSING, FAILED }
 
 /** What the narrator is doing, and for which piece of text ([key]). */
 data class NarrationState(val key: String? = null, val status: NarrationStatus = NarrationStatus.IDLE) {
@@ -22,8 +23,9 @@ data class NarrationState(val key: String? = null, val status: NarrationStatus =
 }
 
 /**
- * Reads chapter text aloud with the phone's own text-to-speech engine, so nothing leaves the device.
- * The engine is created on the first request, not before. Call from the main thread.
+ * Reads chapter text aloud with the phone's text-to-speech engine, preferring an installed offline voice.
+ * Without one the engine may use an online voice (Google's sends the text to its servers), which the
+ * privacy policy states. The engine is created on the first request, not before. Call from the main thread.
  */
 class StoryNarrator(context: Context) {
     private val appContext = context.applicationContext
@@ -103,6 +105,8 @@ class StoryNarrator(context: Context) {
             mutableState.value = NarrationState(narration.key, NarrationStatus.VOICE_MISSING)
             return
         }
+        // Works offline and keeps the text on the phone whenever the language's voice is installed.
+        offlineVoice(engine, narration.locale)?.let { engine.voice = it }
         val chunks = narration.parts.flatMap { it.chunked(TextToSpeech.getMaxSpeechInputLength()) }
         lastUtteranceId = utteranceId(narration.key, chunks.lastIndex)
         chunks.forEachIndexed { index, chunk ->
@@ -126,19 +130,34 @@ class StoryNarrator(context: Context) {
             if (utteranceId == lastUtteranceId) finish(keyOf(utteranceId))
         }
 
+        // E.g. an online-only voice without a connection: tell the player instead of going silent.
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String) {
-            finish(keyOf(utteranceId))
+            fail(keyOf(utteranceId))
         }
 
         override fun onError(utteranceId: String, errorCode: Int) {
-            finish(keyOf(utteranceId))
+            fail(keyOf(utteranceId))
         }
     }
 
     private fun finish(key: String) {
         mutableState.update { if (it.key == key && it.status != NarrationStatus.IDLE) NarrationState() else it }
     }
+
+    private fun fail(key: String) {
+        if (lastUtteranceId?.let(::keyOf) == key) lastUtteranceId = null
+        mutableState.update { if (it.isPlaying(key)) NarrationState(key, NarrationStatus.FAILED) else it }
+    }
+
+    /** An installed voice that needs no connection, preferring the exact regional variant, then quality. */
+    private fun offlineVoice(engine: TextToSpeech, locale: Locale): Voice? =
+        engine.voices.orEmpty()
+            .filter { voice ->
+                voice.locale.language == locale.language && !voice.isNetworkConnectionRequired &&
+                    TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
+            }
+            .maxWithOrNull(compareBy({ it.locale == locale }, { it.locale.country == locale.country }, { it.quality }))
 
     private fun utteranceId(key: String, index: Int) = "$key#$index"
 

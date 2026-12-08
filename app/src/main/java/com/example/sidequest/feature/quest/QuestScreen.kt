@@ -717,6 +717,7 @@ private fun NarrationControl(state: NarrationState, narrationKey: String, onTogg
         state.key != narrationKey -> null
         state.status == NarrationStatus.ENGINE_UNAVAILABLE -> R.string.narration_unavailable
         state.status == NarrationStatus.VOICE_MISSING -> R.string.narration_voice_missing
+        state.status == NarrationStatus.FAILED -> R.string.narration_failed
         else -> null
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

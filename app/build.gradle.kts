@@ -47,8 +47,8 @@ android {
         applicationId = sideQuestApplicationId
         minSdk = 26
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.0.5"
+        versionCode = 12
+        versionName = "1.0.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "UNLIMITED_GENERATIONS", unlimitedGenerations.toString())
@@ -57,6 +57,14 @@ android {
     androidResources {
         localeFilters += setOf("en", "ru")
         generateLocaleConfig = true
+    }
+
+    // Players can switch the app's language in Android's settings, and the launcher shortcuts read the
+    // phone's language; both need every language installed, which Play's language splits would not do.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     buildFeatures {
@@ -127,6 +135,7 @@ dependencies {
     releaseImplementation(libs.firebase.appcheck.playintegrity)
     implementation(libs.firebase.crashlytics)
     implementation(libs.billing)
+    implementation(libs.play.review.ktx)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
