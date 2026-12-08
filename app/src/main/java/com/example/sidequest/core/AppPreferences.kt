@@ -2,6 +2,8 @@ package com.example.sidequest.core
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
+import com.example.sidequest.domain.adventure.QuestCity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,18 +20,18 @@ class AppPreferences(context: Context) {
     val crashReportsEnabled: StateFlow<Boolean> = mutableCrashReportsEnabled.asStateFlow()
 
     fun completeOnboarding() {
-        prefs.edit().putBoolean(KEY_ONBOARDING, true).apply()
+        prefs.edit { putBoolean(KEY_ONBOARDING, true) }
         mutableOnboardingCompleted.value = true
     }
 
     fun setCrashReportsEnabled(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_CRASH_REPORTS, enabled).apply()
+        prefs.edit { putBoolean(KEY_CRASH_REPORTS, enabled) }
         mutableCrashReportsEnabled.value = enabled
     }
 
     var cachedPremium: Boolean
         get() = prefs.getBoolean(KEY_CACHED_PREMIUM, false)
-        set(value) = prefs.edit().putBoolean(KEY_CACHED_PREMIUM, value).apply()
+        set(value) = prefs.edit { putBoolean(KEY_CACHED_PREMIUM, value) }
 
     /** Epoch-millisecond timestamps of recent successful adventure generations. */
     var generationTimestamps: List<Long>
@@ -37,9 +39,25 @@ class AppPreferences(context: Context) {
             ?.split(',')
             ?.mapNotNull(String::toLongOrNull)
             .orEmpty()
-        set(value) = prefs.edit().putString(KEY_GENERATIONS, value.joinToString(",")).apply()
+        set(value) = prefs.edit { putString(KEY_GENERATIONS, value.joinToString(",")) }
+
+    /** The settlement the player chose most recently, preselected for the next adventure. */
+    var lastCity: QuestCity?
+        get() = prefs.getString(KEY_LAST_CITY, null)?.let(SetupMemoryCodec::decodeCity)
+        set(value) = prefs.edit {
+            if (value == null) remove(KEY_LAST_CITY) else putString(KEY_LAST_CITY, SetupMemoryCodec.encodeCity(value))
+        }
+
+    /** Time, mood, companions and interests from the most recent generation. */
+    var lastSetup: SavedSetup?
+        get() = prefs.getString(KEY_LAST_SETUP, null)?.let(SetupMemoryCodec::decodeSetup)
+        set(value) = prefs.edit {
+            if (value == null) remove(KEY_LAST_SETUP) else putString(KEY_LAST_SETUP, SetupMemoryCodec.encodeSetup(value))
+        }
 
     private companion object {
+        const val KEY_LAST_CITY = "last_city_v1"
+        const val KEY_LAST_SETUP = "last_setup_v1"
         const val KEY_ONBOARDING = "onboarding_completed_v1"
         const val KEY_CRASH_REPORTS = "crash_reports_enabled"
         const val KEY_CACHED_PREMIUM = "cached_premium"

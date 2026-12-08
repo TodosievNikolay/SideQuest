@@ -4,6 +4,7 @@ import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.ChapterAdaptationParser
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.StoryScript
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
@@ -34,7 +35,9 @@ class FirebaseChapterAdapter {
             temperature = 0.9f
         }
         val instructions = content { text(chapterInstructions) }
-        val prompt = "Adapt the next chapter using this saved adventure and discovery data.\n${quest.contextJson()}"
+        val storyLanguage = quest.storyLanguage()
+        val prompt = "Adapt the next chapter using this saved adventure and discovery data. " +
+            "Write every text field in $storyLanguage.${informalAddressHint(storyLanguage)}\n${quest.contextJson()}"
 
         return requestAdventureWithFallback(prompt) { modelName, timeoutMillis, message ->
             val model = ai.generativeModel(
@@ -47,6 +50,13 @@ class FirebaseChapterAdapter {
         }
     }
 }
+
+/** Saved quests don't store their language, so read it from the text the adventure was written in. */
+private fun QuestProgress.storyLanguage(): String =
+    when (StoryScript.dominant(listOf(adventure.introduction) + adventure.chapters.map { it.mission })) {
+        StoryScript.Script.CYRILLIC -> "Russian"
+        else -> "English"
+    }
 
 private fun QuestProgress.contextJson(): JsonObject = buildJsonObject {
     put("adventureTitle", adventure.title)
@@ -104,7 +114,7 @@ private val chapterSchema = Schema.obj(
 private val chapterInstructions = """
     Adapt exactly the requested next chapter of this fictional exploration adventure in vivid, concise
     prose, written in the same language as adventureTitle and promisedGoal. Address the player informally
-    (in Russian, use "ты", never "вы"). Keep the genre, tone, and narrator voice of the existing chapters,
+    and consistently. Keep the genre, tone, and narrator voice of the existing chapters,
     and keep the type of action the original chapter planned (listening, counting, choosing, and so on)
     rather than turning it into another sketch or note.
     Preserve the problem and final result promised in promisedGoal. Return only the four requested text

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
+import com.example.sidequest.core.SavedSetup
 import com.example.sidequest.core.StoryLanguage
 import com.example.sidequest.data.billing.QuotaStatus
 import java.text.DateFormat
@@ -66,11 +67,12 @@ fun AdventureSetupScreen(
     quota: QuotaStatus,
     onOpenPremium: () -> Unit,
     modifier: Modifier = Modifier,
+    savedSetup: SavedSetup? = null,
 ) {
-    var durationMinutes by rememberSaveable { mutableIntStateOf(60) }
-    var mood by rememberSaveable { mutableStateOf(AdventureMood.ADVENTURE) }
-    var isGroup by rememberSaveable { mutableStateOf(false) }
-    var interests by rememberSaveable { mutableStateOf("") }
+    var durationMinutes by rememberSaveable { mutableIntStateOf(savedSetup?.durationMinutes ?: 60) }
+    var mood by rememberSaveable { mutableStateOf(savedSetup?.mood ?: AdventureMood.ADVENTURE) }
+    var isGroup by rememberSaveable { mutableStateOf(savedSetup?.party == AdventureParty.GROUP) }
+    var interests by rememberSaveable { mutableStateOf(savedSetup?.interests.orEmpty()) }
     var cityQuery by rememberSaveable { mutableStateOf(selectedCity?.name.orEmpty()) }
     val focusManager = LocalFocusManager.current
     val generating = state == AdventureGenerationState.Loading

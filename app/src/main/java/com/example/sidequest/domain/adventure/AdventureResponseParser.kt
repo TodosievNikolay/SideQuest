@@ -55,10 +55,17 @@ object AdventureResponseParser {
             throw InvalidAdventureResponseException("Each chapter must have a distinct title and mission.")
         }
 
+        val title = response.requiredText("title", MAX_TITLE_LENGTH)
+        val introduction = response.requiredText("introduction", MAX_INTRODUCTION_LENGTH)
+        StoryScript.require(
+            listOf(introduction) + chapters.flatMap { listOfNotNull(it.storyContext, it.mission) },
+            StoryScript.expectedFor(request.storyLanguage),
+        )
+
         return Adventure(
             id = UUID.randomUUID().toString(),
-            title = response.requiredText("title", MAX_TITLE_LENGTH),
-            introduction = response.requiredText("introduction", MAX_INTRODUCTION_LENGTH),
+            title = title,
+            introduction = introduction,
             estimatedDurationMinutes = response.requiredInt("estimatedDurationMinutes", 1..request.durationMinutes),
             estimatedCostPln = response.requiredInt("estimatedCostPln", 0..request.maxBudgetPln),
             chapters = chapters,
