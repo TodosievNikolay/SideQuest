@@ -97,7 +97,7 @@ class PhotonPlacesService internal constructor(
             else -> 2.0
         }
         val key = "${city.id}:${city.latitude}:${city.longitude}:$radiusKm"
-        return requestMutex.withLock {
+        val nearby = requestMutex.withLock {
             placeCache[key]?.let { return@withLock it }
             val response = load(
                 "reverse/",
@@ -123,11 +123,13 @@ class PhotonPlacesService internal constructor(
                     ),
                 )
             }
-            val chapterPlaces = List(3) { places[it % places.size] }
             if (placeCache.size >= CACHE_SIZE) placeCache.remove(placeCache.keys.first())
-            placeCache[key] = chapterPlaces
-            chapterPlaces
+            placeCache[key] = places
+            places
         }
+        // A fresh trio each time, so repeated adventures in one city visit different places.
+        val shuffled = nearby.shuffled()
+        return List(3) { shuffled[it % shuffled.size] }
     }
 
     private suspend fun load(path: String, parameters: List<Pair<String, String>>): String {
