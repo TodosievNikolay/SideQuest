@@ -19,6 +19,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
+import kotlin.random.Random
 
 class FirebaseAdventureGenerator(private val places: PhotonPlacesService = PhotonPlacesService()) {
     suspend fun generate(request: AdventureRequest): Adventure {
@@ -36,7 +37,10 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             responseMimeType = "application/json"
             responseSchema = schema
             maxOutputTokens = 2_048
+            temperature = 1.15f
+            topP = 0.95f
         }
+        val seed = StorySeed.random()
         val preferences = buildJsonObject {
             put("availableMinutes", request.durationMinutes)
             put("mood", request.mood.name)
@@ -45,6 +49,11 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             put("interests", request.interests)
             put("language", request.storyLanguage)
             put("city", city.displayName)
+            put("storySeed", buildJsonObject {
+                put("genre", seed.genre)
+                put("hook", seed.hook)
+                put("chapterTaskStyles", buildJsonArray { seed.taskStyles.forEach { add(it) } })
+            })
             put("chapterLocations", buildJsonArray {
                 chapterPlaces.forEachIndexed { index, place ->
                     add(buildJsonObject {
@@ -118,20 +127,23 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
 )
 
 private val AdventureInstructions = """
-    Write one fictional exploration adventure in plain, concise prose, entirely in the language named by
-    the language field; keep supplied place names as given. Address the player informally and
-    consistently (in Russian, use "ты", never "вы"). State the fictional problem and the
-    specific result the player will produce or discover by the end, such as solving a clue or drawing
-    a symbol. Give each chapter one short story sentence, one specific action, and one observable
-    result that marks it done. Use distinctive titles and give each field a different job.
+    Write one fictional exploration adventure, entirely in the language named by the language field;
+    keep supplied place names as given. Address the player informally and consistently (in Russian,
+    use "ты", never "вы"). Write vivid, specific, playful prose with a distinct voice and a character
+    or narrator who fits the story; avoid generic phrases like "mysterious secrets" or "hidden
+    symbols", and avoid clichés.
 
-    Follow this sequence to tell one story across three chapters.
-    1. Find and record one real detail the player chooses.
-    2. Connect that detail to a second observation through a concrete comparison or decision.
-    3. Use both findings to deliver the result promised in the introduction. The final completion
-       criterion checks that specific result.
-    Carry the player's actual notes, sketches, or choices forward. Leave the discoveries open so the
-    story works with whatever the player finds.
+    storySeed is random and different on every request: build the whole story around its genre and
+    hook, and base each chapter's action on the matching entry of chapterTaskStyles, adapted to the
+    place. Interpret them creatively; never mention the seed itself. Do not default to drawing a
+    symbol, finding a pattern, or decoding a clue unless the seed asks for it.
+
+    State the fictional problem and what the player will create, decide, or discover by the end.
+    Give each chapter one or two short story sentences, one specific action, and one observable
+    result that marks it done. The three chapters tell one story with rising stakes: set-up, twist,
+    and finale. The finale uses what the player found earlier, and its completion criterion checks
+    the result promised in the introduction. Leave the discoveries open so the story works with
+    whatever the player finds. Use distinctive titles and give each field a different job.
 
     The app has looked up the selected settlement and chapterLocations in OpenStreetMap. Set each
     chapter at its corresponding entry, in that exact order. A Park or Square entry is a named mapped
@@ -152,11 +164,52 @@ private val AdventureInstructions = """
 
     Give an easy alternative using common features like signs, pavements, or railings if a suggested
     feature is absent at the supplied place. Keep players on accessible public paths
-    away from traffic and hazardous or restricted places. Use quiet observation, notes, or sketches.
+    away from traffic and hazardous or restricted places. Tasks may involve looking, listening,
+    counting, timing, walking a short loop, sketching, writing, choosing, or acting something out quietly.
     Limit optional photos to public objects or scenery without people. Exclude stunts, disruption,
     and interactions with strangers. Avoid specific addresses, schedules, businesses, routes, and
     claims about current prices or access. Observe each mapped place from publicly accessible areas.
 
     Fit all three steps and walking time within the available time. Treat the budget as a ceiling.
-    All activities must be free outdoor observations, notes, or sketches, so report zero estimated cost.
+    All activities must be free and outdoors, so report zero estimated cost.
 """.trimIndent()
+
+internal data class StorySeed(val genre: String, val hook: String, val taskStyles: List<String>) {
+    companion object {
+        private val genres = listOf(
+            "detective noir", "cozy fairy tale", "spy thriller", "time-travel mix-up", "nature documentary",
+            "heist caper", "urban legend", "space explorer stranded on Earth", "ghost story for kids",
+            "pirate treasure hunt", "secret society initiation", "wizard's apprentice exam",
+            "post-apocalyptic scavenger", "archaeologist from the year 3000", "lost-pet rescue mission",
+            "superhero origin story", "alien anthropologist report", "royal court intrigue",
+            "film director scouting locations", "fantasy quest for a magical ingredient",
+        )
+        private val hooks = listOf(
+            "a message arrives from the player's future self", "a local spirit has lost its name",
+            "the city's colors are slowly fading", "someone swapped two places in the night",
+            "a famous expedition left one task unfinished", "a bird is collecting evidence of something",
+            "the player was mistaken for a legendary hero", "a map turns out to be upside down",
+            "a rival team is one step ahead", "an invisible creature needs a new home",
+            "time is running ten minutes slow here", "a forgotten holiday must be revived today",
+            "a robot is learning what 'beautiful' means", "the wind keeps carrying the same word",
+            "a stranger's diary describes this place differently", "a statue is bored and wants a story",
+        )
+        private val taskStyles = listOf(
+            "listen and record three different sounds", "count something and use the number",
+            "time how long something takes", "pick a winner between two things by your own criteria",
+            "invent a name and a backstory for an object", "walk a small loop and note what changes",
+            "find something older than the player and something newer", "make a tiny map of the spot",
+            "describe a texture using only comparisons", "choose a secret base and justify it",
+            "find a colour and a shape that 'belong together'", "write a two-line poem about one detail",
+            "spot something that does not fit and explain why", "act out a short scene quietly",
+            "rate three things on a made-up scale", "find a view that would make a good postcard",
+            "track a direction using the sun, wind, or shadows", "leave an imaginary mark of the quest",
+        )
+
+        fun random(random: Random = Random.Default): StorySeed = StorySeed(
+            genre = genres.random(random),
+            hook = hooks.random(random),
+            taskStyles = taskStyles.shuffled(random).take(3),
+        )
+    }
+}

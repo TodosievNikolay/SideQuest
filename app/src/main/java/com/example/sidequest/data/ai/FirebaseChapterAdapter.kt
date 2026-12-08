@@ -31,6 +31,7 @@ class FirebaseChapterAdapter {
             responseMimeType = "application/json"
             responseSchema = chapterSchema
             maxOutputTokens = 1_024
+            temperature = 0.9f
         }
         val instructions = content { text(chapterInstructions) }
         val prompt = "Adapt the next chapter using this saved adventure and discovery data.\n${quest.contextJson()}"
@@ -101,9 +102,11 @@ private val chapterSchema = Schema.obj(
 )
 
 private val chapterInstructions = """
-    Adapt exactly the requested next chapter of this fictional exploration adventure in concise prose,
-    written in the same language as adventureTitle and promisedGoal. Address the player informally
-    (in Russian, use "ты", never "вы").
+    Adapt exactly the requested next chapter of this fictional exploration adventure in vivid, concise
+    prose, written in the same language as adventureTitle and promisedGoal. Address the player informally
+    (in Russian, use "ты", never "вы"). Keep the genre, tone, and narrator voice of the existing chapters,
+    and keep the type of action the original chapter planned (listening, counting, choosing, and so on)
+    rather than turning it into another sketch or note.
     Preserve the problem and final result promised in promisedGoal. Return only the four requested text
     fields for chapterToAdapt. Give each field a different job: title, short story reason, specific action,
     and observable completion. Keep its title and mission distinct from all the other chapters.
@@ -130,7 +133,7 @@ private val chapterInstructions = """
     and give no real-world destination. The app displays location and map links separately.
 
     Keep all tasks free, feasible in a short part of the original adventure's time, and doable alone or
-    together with companions. Use observation, a note, sketch, or simple comparison. Keep real colors,
+    together with companions. Keep real colors,
     shapes, materials, and available objects open for the player to discover; provide a common alternative
     if a feature is absent. Keep players on accessible public paths away from traffic, hazardous structures,
     private or restricted areas. Exclude stunts, disturbance, photographing people, and approaching strangers.

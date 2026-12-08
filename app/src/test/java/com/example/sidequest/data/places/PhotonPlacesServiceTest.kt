@@ -263,6 +263,29 @@ class PhotonPlacesServiceTest {
     }
 
     @Test
+    fun picksThreeDistinctPlacesAndVariesThemBetweenAdventures() = runBlocking {
+        var requests = 0
+        val service = PhotonPlacesService { _, _ ->
+            requests++
+            collection(
+                *(1..6).map { id ->
+                    """{
+                        "properties":{"osm_type":"N","osm_id":$id,"name":"Square $id",
+                            "osm_key":"place","osm_value":"square","country":"Poland"},
+                        "geometry":{"type":"Point","coordinates":[18.082,54.789]}
+                    }"""
+                }.toTypedArray(),
+            )
+        }
+
+        val picks = (1..20).map { service.chapterPlaces(village, 60) }
+
+        assertTrue(picks.all { trio -> trio.map { it.id }.toSet().size == 3 })
+        assertTrue(picks.map { trio -> trio.map { it.id } }.toSet().size > 1)
+        assertEquals(1, requests)
+    }
+
+    @Test
     fun preservesLookupFailuresInsteadOfInventingAnEmptyPoiResponse() {
         for (reason in listOf(PlaceLookupError.NETWORK, PlaceLookupError.UNAVAILABLE)) {
             val failure = PlaceLookupException(reason)

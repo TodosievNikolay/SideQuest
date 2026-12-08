@@ -27,7 +27,6 @@ class FirebaseCityGenerationTest {
         val places = PhotonPlacesService()
         val matches = places.searchCities("Warsaw, Poland")
         val city = matches.first { it.country == "Poland" }
-        val chapterPlaces = places.chapterPlaces(city, 60)
         val request = AdventureRequest(
             durationMinutes = 60,
             mood = AdventureMood.DISCOVERY,
@@ -35,16 +34,22 @@ class FirebaseCityGenerationTest {
             maxBudgetPln = 0,
             interests = "architecture",
             city = city,
+            storyLanguage = InstrumentationRegistry.getArguments().getString("storyLanguage") ?: "English",
         )
-        val adventure = FirebaseAdventureGenerator(places).generate(request)
+        repeat(InstrumentationRegistry.getArguments().getString("generations")?.toIntOrNull() ?: 1) {
+            val adventure = FirebaseAdventureGenerator(places).generate(request)
+            val chapterPlaces = adventure.chapters.mapNotNull { it.place }
 
-        assertEquals(city.displayName, adventure.cityName)
-        assertEquals(chapterPlaces, adventure.chapters.map { it.place })
-        assertEquals(3, adventure.chapters.size)
-        assertTrue(adventure.estimatedDurationMinutes in 1..60)
-        assertEquals(0, adventure.estimatedCostPln)
-        assertTrue(chapterPlaces.all { it.sourceUrl.startsWith("https://www.openstreetmap.org/") })
-        Log.i("CityGenerationCheck", "Generated in ${adventure.cityName}: ${chapterPlaces.joinToString { it.name }}")
+            assertEquals(city.displayName, adventure.cityName)
+            assertEquals(3, adventure.chapters.size)
+            assertEquals(3, chapterPlaces.size)
+            assertTrue(adventure.estimatedDurationMinutes in 1..60)
+            assertEquals(0, adventure.estimatedCostPln)
+            assertTrue(chapterPlaces.all { it.sourceUrl.startsWith("https://www.openstreetmap.org/") })
+            Log.i("CityGenerationCheck", "Generated in ${adventure.cityName}: ${chapterPlaces.joinToString { it.name }}")
+            Log.i("CityGenerationCheck", "${adventure.title} | ${adventure.introduction}")
+            adventure.chapters.forEach { Log.i("CityGenerationCheck", "  ${it.title}: ${it.mission}") }
+        }
     }
 
     @Test
