@@ -9,6 +9,7 @@ import com.example.sidequest.core.SavedSetup
 import com.example.sidequest.data.ai.AdventureAiUnavailableException
 import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
+import com.example.sidequest.data.location.DeviceLocator
 import com.example.sidequest.data.ai.FirebaseAdventureGenerator
 import com.example.sidequest.data.ai.isAdventureGenerationTimeout
 import com.example.sidequest.data.ai.isAdventureServiceBusy
@@ -61,16 +62,25 @@ enum class AdventureGenerationError {
 sealed interface CitySearchState {
     data object Idle : CitySearchState
     data object Loading : CitySearchState
+    data object Locating : CitySearchState
     data class Found(val cities: List<QuestCity>, val isPartial: Boolean = false) : CitySearchState
     data class Failed(val error: CitySearchError) : CitySearchState
 }
 
-enum class CitySearchError { NOT_FOUND, NETWORK, UNAVAILABLE }
+enum class CitySearchError {
+    NOT_FOUND,
+    NETWORK,
+    UNAVAILABLE,
+    LOCATION_UNAVAILABLE,
+    LOCATION_DENIED,
+    LOCATION_NOT_FOUND,
+}
 
 class AdventureGenerationViewModel(
     private val billing: BillingRepository = AppServices.billing,
     private val quota: GenerationQuota = AppServices.quota,
     private val preferences: AppPreferences = AppServices.preferences,
+    private val locator: DeviceLocator = AppServices.locator,
 ) : ViewModel() {
     /** Options from the previous generation, used as the setup screen's starting values. */
     val savedSetup: SavedSetup? = preferences.lastSetup
@@ -133,6 +143,50 @@ class AdventureGenerationViewModel(
         }
     }
 
+    /**
+     * Finds the settlement around the device's approximate position. The quest then searches for parks
+     * around the player rather than around the settlement's centre, which matters in large cities.
+     */
+    fun useDeviceLocation() {
+        clearCitySelection()
+        mutableCitySearchState.value = CitySearchState.Locating
+        citySearchJob = viewModelScope.launch {
+            val position = locator.approximatePosition()
+            ensureActive()
+            if (position == null) {
+                mutableCitySearchState.value = CitySearchState.Failed(CitySearchError.LOCATION_UNAVAILABLE)
+                return@launch
+            }
+            try {
+                val settlement = places.settlementAt(position.latitude, position.longitude)
+                ensureActive()
+                val city = settlement.copy(latitude = position.latitude, longitude = position.longitude)
+                mutableSelectedCity.value = city
+                preferences.lastCity = city
+                mutableCitySearchState.value = CitySearchState.Idle
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: PlaceLookupException) {
+                ensureActive()
+                mutableCitySearchState.value = CitySearchState.Failed(
+                    when (error.reason) {
+                        PlaceLookupError.NOT_FOUND -> CitySearchError.LOCATION_NOT_FOUND
+                        PlaceLookupError.NETWORK -> CitySearchError.NETWORK
+                        PlaceLookupError.UNAVAILABLE -> CitySearchError.UNAVAILABLE
+                    },
+                )
+            } catch (_: Exception) {
+                ensureActive()
+                mutableCitySearchState.value = CitySearchState.Failed(CitySearchError.UNAVAILABLE)
+            }
+        }
+    }
+
+    fun locationPermissionDenied() {
+        clearCitySelection()
+        mutableCitySearchState.value = CitySearchState.Failed(CitySearchError.LOCATION_DENIED)
+    }
+
     fun clearCitySelection() {
         citySearchJob?.cancel()
         mutableSelectedCity.value = null
@@ -171,7 +225,9 @@ class AdventureGenerationViewModel(
         generationJob?.cancel()
         generationJob = null
         citySearchJob?.cancel()
-        if (mutableCitySearchState.value == CitySearchState.Loading) {
+        if (mutableCitySearchState.value == CitySearchState.Loading ||
+            mutableCitySearchState.value == CitySearchState.Locating
+        ) {
             mutableCitySearchState.value = CitySearchState.Idle
         }
         mutableState.value = AdventureGenerationState.Idle

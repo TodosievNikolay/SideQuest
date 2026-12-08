@@ -295,6 +295,8 @@ private fun SideQuestApp(
                         onSearchCity = adventureViewModel::searchCities,
                         onSelectCity = adventureViewModel::selectCity,
                         onCityQueryChanged = adventureViewModel::clearCitySelection,
+                        onUseLocation = adventureViewModel::useDeviceLocation,
+                        onLocationDenied = adventureViewModel::locationPermissionDenied,
                         quota = quotaStatus,
                         onOpenPremium = openPremium,
                         modifier = contentModifier,

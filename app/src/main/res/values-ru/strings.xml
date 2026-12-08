@@ -20,6 +20,12 @@
     <string name="city_search_hint">Введи город, посёлок или деревню и страну, затем выбери нужное место.</string>
     <string name="find_city">Найти город</string>
     <string name="finding_city">Ищем город…</string>
+    <string name="use_my_location">Определить по геолокации</string>
+    <string name="locating">Определяем местоположение…</string>
+    <string name="location_hint">Примерное местоположение используется один раз — чтобы найти твой город и парки рядом.</string>
+    <string name="location_unavailable">Не удалось определить местоположение. Включи геолокацию или введи город.</string>
+    <string name="location_denied">Доступ к геолокации не разрешён. Введи город или разреши примерное местоположение в настройках.</string>
+    <string name="location_not_found">Рядом не найден населённый пункт на карте. Введи город вручную.</string>
     <string name="selected_city">Выбрано · %1$s</string>
     <string name="city_not_found">Такой город не найден. Попробуй добавить страну.</string>
     <string name="city_network_error">Не удалось найти города. Проверь подключение к интернету и попробуй снова.</string>
@@ -86,6 +92,9 @@
     <string name="adaptation_applied">История обновлена по твоей находке</string>
     <string name="adaptation_original_kept">Продолжаем исходную главу. Твоя находка сохранена.</string>
     <string name="quest_discoveries">Твои находки</string>
+    <string name="share_adventure">Поделиться приключением</string>
+    <string name="share_adventure_heading">Моё приключение в SideQuest:</string>
+    <string name="share_adventure_footer">SideQuest превращает прогулку по городу в квест из трёх глав.</string>
     <string name="discovery_chapter">Находка из главы %1$d</string>
     <string name="open_map">Открыть карту</string>
     <string name="settlement_area_name">Окрестности: %1$s</string>
@@ -231,7 +240,7 @@
     <string name="onboarding_safety_title">Береги себя</string>
     <string name="onboarding_safety_body">Следи за дорогой и оставайся на общедоступных тропинках. Не заходи на частную или закрытую территорию и не фотографируй людей. Карты и ИИ могут ошибаться, поэтому сам проверяй доступ и маршрут. Ты сам отвечаешь за свою безопасность.</string>
     <string name="onboarding_data_title">Твои данные</string>
-    <string name="onboarding_data_body">Аккаунт не нужен. Приключения, заметки и фото хранятся на этом устройстве. Чтобы написать историю, выбранный город, настройки и заметки отправляются в Google Gemini через Firebase. Фото отправляется, только если нажать «Анализировать фото». Поиск городов использует данные OpenStreetMap через сервисы Photon и Nominatim.</string>
+    <string name="onboarding_data_body">Аккаунт не нужен. Приключения, заметки и фото хранятся на этом устройстве. Чтобы написать историю, выбранный город, настройки и заметки отправляются в Google Gemini через Firebase. Фото отправляется, только если нажать «Анализировать фото». Поиск городов использует данные OpenStreetMap через сервисы Photon и Nominatim. Примерное местоположение используется, только если нажать «Определить по геолокации».</string>
     <string name="onboarding_agreement">Продолжая, ты принимаешь Условия использования и Политику конфиденциальности.</string>
     <string name="onboarding_continue">Начать</string>
 </resources>

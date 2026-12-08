@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
+import com.example.sidequest.data.location.DeviceLocator
 import com.google.firebase.FirebaseApp
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 
@@ -14,6 +15,8 @@ object AppServices {
     lateinit var billing: BillingRepository
         private set
     lateinit var quota: GenerationQuota
+        private set
+    lateinit var locator: DeviceLocator
         private set
 
     @Volatile private var initialized = false
@@ -26,6 +29,7 @@ object AppServices {
             preferences = prefs
             billing = BillingRepository(context, prefs)
             quota = GenerationQuota(load = { prefs.generationTimestamps }, save = { prefs.generationTimestamps = it })
+            locator = DeviceLocator(context)
             initialized = true
         }
     }

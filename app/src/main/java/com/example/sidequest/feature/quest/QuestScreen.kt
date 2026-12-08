@@ -1,6 +1,7 @@
 package com.example.sidequest.feature.quest
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -428,6 +430,31 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
             .heightIn(min = 48.dp),
     ) {
         Text(stringResource(R.string.back))
+    }
+    if (quest.completedChapters > 0) {
+        val context = LocalContext.current
+        val heading = stringResource(R.string.share_adventure_heading)
+        val footer = stringResource(R.string.share_adventure_footer)
+        val chooserTitle = stringResource(R.string.share_adventure)
+        OutlinedButton(
+            onClick = {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, quest.adventure.title)
+                    putExtra(Intent.EXTRA_TEXT, adventureShareText(quest, heading, footer))
+                }
+                try {
+                    context.startActivity(Intent.createChooser(send, chooserTitle))
+                } catch (_: ActivityNotFoundException) {
+                    // No app can receive text; the button simply does nothing.
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.share_adventure))
+        }
     }
     if (quest.discoveries.isNotEmpty()) {
         Text(

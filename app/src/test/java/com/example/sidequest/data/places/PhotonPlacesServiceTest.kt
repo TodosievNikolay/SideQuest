@@ -393,6 +393,60 @@ class PhotonPlacesServiceTest {
         assertTrue(places.all { it.isSettlementArea && it.id == village.id })
     }
 
+    @Test
+    fun settlementAtUsesTheNearestPhotonSettlement() = runBlocking {
+        val service = PhotonPlacesService { path, parameters ->
+            assertEquals("reverse/", path)
+            assertTrue(parameters.contains("osm_tag" to "place:city"))
+            assertTrue(parameters.contains("osm_tag" to "place:village"))
+            collection(settlement(1553098, "Gdansk", "city", "Poland"), settlement(2, "Krępiec", "village", "Poland"))
+        }
+
+        assertEquals("node:1553098", service.settlementAt(54.352, 18.6466).id)
+    }
+
+    @Test
+    fun settlementAtFallsBackToNominatimAndResolvesADistrictToItsCity() = runBlocking {
+        val paths = mutableListOf<String>()
+        val service = PhotonPlacesService { path, parameters ->
+            paths += path
+            when (path) {
+                "reverse/" -> throw PlaceLookupException(PlaceLookupError.NETWORK)
+                "nominatim/reverse" -> """{
+                    "osm_type":"relation","osm_id":2597485,"lat":"54.37","lon":"18.61",
+                    "addresstype":"city_district","name":"Gdansk",
+                    "address":{"city_district":"Gdansk","city":"Gdańsk","state":"Pomeranian Voivodeship","country":"Poland"}
+                }"""
+                else -> {
+                    assertTrue(parameters.contains("q" to "Gdańsk, Pomeranian Voivodeship, Poland"))
+                    """[
+                        {"osm_type":"node","osm_id":9,"lat":"50.0","lon":"20.0","addresstype":"village","name":"Gdańsk",
+                         "address":{"state":"Lesser Poland","country":"Poland"}},
+                        ${nominatimSettlement(1553098, "Gdańsk", "city")}
+                    ]"""
+                }
+            }
+        }
+
+        val city = service.settlementAt(54.352, 18.6466)
+
+        assertEquals("relation:1553098", city.id)
+        assertEquals(listOf("reverse/", "nominatim/reverse", "nominatim/search"), paths)
+    }
+
+    @Test
+    fun settlementAtReportsNotFoundWhenNothingIsMapped() {
+        val service = PhotonPlacesService { path, _ ->
+            if (path == "reverse/") collection() else """{"error":"Unable to geocode"}"""
+        }
+
+        val caught = assertThrows(PlaceLookupException::class.java) {
+            runBlocking { service.settlementAt(0.0, -30.0) }
+        }
+
+        assertEquals(PlaceLookupError.NOT_FOUND, caught.reason)
+    }
+
     private fun nominatimSettlement(id: Long, name: String, addressType: String) = """
         {
             "osm_type":"relation","osm_id":$id,"lat":"54.3482907","lon":"18.6540233",

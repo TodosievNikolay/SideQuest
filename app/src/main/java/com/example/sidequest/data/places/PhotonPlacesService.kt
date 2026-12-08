@@ -80,20 +80,7 @@ class PhotonPlacesService internal constructor(
                 photon.failure
             }
             val fallback = try {
-                NominatimResponseParser.cities(
-                    load(
-                        PlaceSource.NOMINATIM,
-                        "search",
-                        listOf(
-                            "q" to trimmed,
-                            "format" to "jsonv2",
-                            "limit" to "10",
-                            "addressdetails" to "1",
-                            "accept-language" to "en",
-                            "featureType" to "settlement",
-                        ),
-                    ),
-                )
+                NominatimResponseParser.cities(load(PlaceSource.NOMINATIM, "search", nominatimCitySearch(trimmed)))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: PlaceLookupException) {
@@ -105,6 +92,67 @@ class PhotonPlacesService internal constructor(
             CitySearchResult(fallback, isPartial = false)
         }
     }
+
+    /** The mapped settlement at or nearest to a position, for "Use my location". */
+    suspend fun settlementAt(latitude: Double, longitude: Double): QuestCity = requestMutex.withLock {
+        var photonFailure: PlaceLookupException? = null
+        if (!photonCoolingDown()) {
+            try {
+                val response = load(
+                    PlaceSource.PHOTON,
+                    "reverse/",
+                    listOf(
+                        "lat" to latitude.toString(),
+                        "lon" to longitude.toString(),
+                        "radius" to "20",
+                        "limit" to "5",
+                        "lang" to "en",
+                    ) + SETTLEMENT_TAGS.map { "osm_tag" to it },
+                )
+                PhotonResponseParser.cities(response).firstOrNull()?.let { return@withLock it }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: PlaceLookupException) {
+                currentCoroutineContext().ensureActive()
+                photonFailedAtNanos = System.nanoTime()
+                photonFailure = error
+            }
+        }
+        try {
+            val reverse = NominatimResponseParser.reverse(
+                load(
+                    PlaceSource.NOMINATIM,
+                    "reverse",
+                    listOf(
+                        "lat" to latitude.toString(),
+                        "lon" to longitude.toString(),
+                        "zoom" to "10",
+                        "format" to "jsonv2",
+                        "addressdetails" to "1",
+                        "accept-language" to "en",
+                    ),
+                ),
+            ) ?: throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
+            reverse.city ?: reverse.settlementQuery?.let { query ->
+                NominatimResponseParser.cities(load(PlaceSource.NOMINATIM, "search", nominatimCitySearch(query)))
+                    .minByOrNull { distanceKm(latitude, longitude, it.latitude, it.longitude) }
+            } ?: throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: PlaceLookupException) {
+            currentCoroutineContext().ensureActive()
+            throw if (error.reason == PlaceLookupError.NOT_FOUND) error else photonFailure ?: error
+        }
+    }
+
+    private fun nominatimCitySearch(query: String) = listOf(
+        "q" to query,
+        "format" to "jsonv2",
+        "limit" to "10",
+        "addressdetails" to "1",
+        "accept-language" to "en",
+        "featureType" to "settlement",
+    )
 
     private class PhotonCitySearch(val cities: List<QuestCity>, val failure: PlaceLookupException?) {
         fun isEmpty() = cities.isEmpty()
@@ -304,6 +352,8 @@ class PhotonPlacesService internal constructor(
 
     companion object {
         private const val MAX_RESPONSE_BYTES = 1_048_576
+        private val SETTLEMENT_TAGS =
+            listOf("place:city", "place:town", "place:village", "place:hamlet", "place:municipality")
         private const val PHOTON_COOLDOWN_NANOS = 3 * 60 * 1_000_000_000L
         private const val KM_PER_DEGREE = 111.32
         private const val CACHE_SIZE = 24
@@ -412,13 +462,41 @@ internal object PhotonResponseParser {
 internal object NominatimResponseParser {
     private val settlementTypes = setOf("city", "town", "village", "hamlet", "municipality")
 
-    fun cities(json: String): List<QuestCity> = entries(json).mapNotNull { entry ->
-        if (entry.text("addresstype") !in settlementTypes) return@mapNotNull null
-        val coordinates = entry.coordinates() ?: return@mapNotNull null
-        val source = entry.source() ?: return@mapNotNull null
-        val name = entry.text("name").takeIf(String::isNotBlank) ?: return@mapNotNull null
+    fun cities(json: String): List<QuestCity> = entries(json).mapNotNull(::city).distinctBy(QuestCity::id).take(10)
+
+    /**
+     * A `/reverse` answer is one object, or `{"error": …}` where nothing is mapped. It may be a district or
+     * municipality instead of the settlement itself; then [ReverseResult.settlementQuery] names the
+     * settlement from the address so a normal search can find it.
+     */
+    fun reverse(json: String): ReverseResult? {
+        val root = try {
+            Json.parseToJsonElement(json) as? JsonObject
+        } catch (error: SerializationException) {
+            throw PlaceLookupException(PlaceLookupError.UNAVAILABLE, error)
+        } ?: throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+        if (root.containsKey("error")) return null
+        val address = root["address"] as? JsonObject
+        val settlementName = address?.let { parts ->
+            listOf("city", "town", "village", "hamlet").map { parts.text(it) }.firstOrNull(String::isNotBlank)
+        }
+        val query = settlementName?.let { name ->
+            listOf(name, address?.text("state").orEmpty(), address?.text("country").orEmpty())
+                .filter(String::isNotBlank)
+                .joinToString(", ")
+        }
+        return ReverseResult(city = city(root), settlementQuery = query)
+    }
+
+    data class ReverseResult(val city: QuestCity?, val settlementQuery: String?)
+
+    private fun city(entry: JsonObject): QuestCity? {
+        if (entry.text("addresstype") !in settlementTypes) return null
+        val coordinates = entry.coordinates() ?: return null
+        val source = entry.source() ?: return null
+        val name = entry.text("name").takeIf(String::isNotBlank) ?: return null
         val address = entry["address"] as? JsonObject
-        QuestCity(
+        return QuestCity(
             id = source.first,
             name = name,
             region = address?.text("state").orEmpty().ifBlank { address?.text("county").orEmpty() },
@@ -427,7 +505,7 @@ internal object NominatimResponseParser {
             longitude = coordinates.second,
             sourceUrl = source.second,
         )
-    }.distinctBy(QuestCity::id).take(10)
+    }
 
     fun places(json: String, city: QuestCity, radiusKm: Double): List<QuestPlace> =
         entries(json).mapNotNull { entry ->

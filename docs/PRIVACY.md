@@ -13,13 +13,14 @@ SideQuest ("the app") is an Android game that turns walks into short AI-written 
 
 ## Data stored on your device
 
-Adventures, chapters, your discovery notes and story choices, photos you attach (saved as a resized copy without the original metadata), XP, achievements, and app settings. This data is excluded from Android cloud backup and device transfer. It is deleted when you clear the app's storage or uninstall the app. We have no copy of it.
+Adventures, chapters, your discovery notes and story choices, photos you attach (saved as a resized copy without the original metadata), XP, achievements, and app settings, including the last city and options you chose (with **Use my location**, the approximate position it found). This data is excluded from Android cloud backup and device transfer. It is deleted when you clear the app's storage or uninstall the app. We have no copy of it.
 
 ## Data sent to service providers
 
 | What | Sent to | When and why |
 | --- | --- | --- |
 | Text you type into city search, and the selected settlement's coordinates | Photon by komoot (photon.komoot.io), using OpenStreetMap data; if Photon is unavailable, Nominatim by the OpenStreetMap Foundation (nominatim.openstreetmap.org) | When you tap **Find city** or generate an adventure, to find the settlement and nearby parks and squares. The provider also receives your IP address. |
+| Your approximate location (never precise, never in the background) | The same map services: Photon, or Nominatim if Photon is unavailable | Only when you tap **Use my location** and allow approximate location, to find your town and parks near you. If no parks or squares are mapped nearby, the adventure starts from this approximate position and it is sent to Google with the other places. |
 | Selected city, nearby mapped places, your time, mood, companions, interests, app language | Google, via Firebase AI Logic (Gemini Developer API) | When you tap **Generate adventure**, to write the adventure. |
 | Adventure text, your discovery notes, and chosen story direction | Google, via Firebase AI Logic | When the next chapter is updated from your discovery. |
 | A photo you chose | Google, via Firebase AI Logic (or processed on your device if a local model is available) | Only when you tap **Analyze photo**. |
@@ -64,13 +65,14 @@ SideQuest («приложение») — игра для Android, которая
 
 ## Данные на устройстве
 
-Приключения, главы, заметки о находках и выбор направления истории, приложенные фото (уменьшенная копия без исходных метаданных), опыт, достижения и настройки. Эти данные не попадают в облачные резервные копии Android и перенос на другое устройство. Они удаляются при очистке хранилища приложения или его удалении. У нас нет их копии.
+Приключения, главы, заметки о находках и выбор направления истории, приложенные фото (уменьшенная копия без исходных метаданных), опыт, достижения и настройки, включая последний выбранный город и параметры (при **«Определить по геолокации»** — найденное примерное местоположение). Эти данные не попадают в облачные резервные копии Android и перенос на другое устройство. Они удаляются при очистке хранилища приложения или его удалении. У нас нет их копии.
 
 ## Данные, передаваемые поставщикам услуг
 
 | Что | Кому | Когда и зачем |
 | --- | --- | --- |
 | Текст поиска города и координаты выбранного населённого пункта | Photon от komoot (photon.komoot.io), данные OpenStreetMap; если Photon недоступен — Nominatim от OpenStreetMap Foundation (nominatim.openstreetmap.org) | При нажатии **«Найти город»** или создании приключения — чтобы найти населённый пункт, парки и площади рядом. Поставщик также получает твой IP-адрес. |
+| Твоё примерное местоположение (никогда не точное и не в фоне) | Те же картографические сервисы: Photon или, если он недоступен, Nominatim | Только при нажатии **«Определить по геолокации»** и разрешении на примерное местоположение — чтобы найти твой город и парки рядом. Если рядом нет парков и площадей на карте, приключение начинается из этой примерной точки, и она передаётся в Google вместе с другими местами. |
 | Выбранный город, места рядом, время, настроение, компания, интересы, язык приложения | Google через Firebase AI Logic (Gemini Developer API) | При нажатии **«Создать приключение»** — чтобы написать приключение. |
 | Текст приключения, заметки о находках и выбранное направление | Google через Firebase AI Logic | При обновлении следующей главы по твоей находке. |
 | Выбранное фото | Google через Firebase AI Logic (или обработка на устройстве, если доступна локальная модель) | Только при нажатии **«Анализировать фото»**. |
