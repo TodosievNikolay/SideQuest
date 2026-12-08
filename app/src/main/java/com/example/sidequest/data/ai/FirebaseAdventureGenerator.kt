@@ -119,7 +119,8 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
 
 private val AdventureInstructions = """
     Write one fictional exploration adventure in plain, concise prose, entirely in the language named by
-    the language field; keep supplied place names as given. State the fictional problem and the
+    the language field; keep supplied place names as given. Address the player informally and
+    consistently (in Russian, use "ты", never "вы"). State the fictional problem and the
     specific result the player will produce or discover by the end, such as solving a clue or drawing
     a symbol. Give each chapter one short story sentence, one specific action, and one observable
     result that marks it done. Use distinctive titles and give each field a different job.

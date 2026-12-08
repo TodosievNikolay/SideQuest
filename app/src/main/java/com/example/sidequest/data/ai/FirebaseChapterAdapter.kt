@@ -102,7 +102,8 @@ private val chapterSchema = Schema.obj(
 
 private val chapterInstructions = """
     Adapt exactly the requested next chapter of this fictional exploration adventure in concise prose,
-    written in the same language as adventureTitle and promisedGoal.
+    written in the same language as adventureTitle and promisedGoal. Address the player informally
+    (in Russian, use "ты", never "вы").
     Preserve the problem and final result promised in promisedGoal. Return only the four requested text
     fields for chapterToAdapt. Give each field a different job: title, short story reason, specific action,
     and observable completion. Keep its title and mission distinct from all the other chapters.
