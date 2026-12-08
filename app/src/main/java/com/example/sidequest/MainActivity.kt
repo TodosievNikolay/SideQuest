@@ -1,7 +1,9 @@
 package com.example.sidequest
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -27,8 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.sidequest.core.AppServices
+import com.example.sidequest.core.AppShortcut
 import com.example.sidequest.core.ui.SideQuestTheme
 import com.example.sidequest.data.billing.SubscriptionPlan
 import com.example.sidequest.feature.onboarding.OnboardingScreen
@@ -45,26 +51,73 @@ import com.example.sidequest.feature.quest.QuestLoadState
 import com.example.sidequest.feature.quest.QuestProgressViewModel
 import com.example.sidequest.feature.quest.QuestScreen
 import com.example.sidequest.feature.quest.QuestWriteState
+import com.google.android.play.core.ktx.launchReview
+import com.google.android.play.core.ktx.requestReview
+import com.google.android.play.core.review.ReviewManagerFactory
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val adventureViewModel by viewModels<AdventureGenerationViewModel>()
     private val questViewModel by viewModels<QuestProgressViewModel>()
 
+    // A launcher shortcut waiting to open its screen; not re-applied when the activity is restored.
+    private val shortcutRequest = MutableStateFlow<AppShortcut?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) shortcutRequest.value = AppShortcut.fromIntent(intent)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                questViewModel.reviewRequested.filter { it }.collect {
+                    // Lets the finished-adventure screen appear before Play's sheet slides over it.
+                    delay(REVIEW_PROMPT_DELAY_MS)
+                    questViewModel.reviewPromptHandled()
+                    requestPlayReview()
+                }
+            }
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
             SideQuestTheme {
+                val shortcut by shortcutRequest.collectAsStateWithLifecycle()
                 SideQuestApp(
                     adventureViewModel,
                     questViewModel,
                     onSubscribe = { AppServices.billing.launchPurchase(this, it) },
+                    shortcut = shortcut,
+                    onShortcutHandled = { shortcutRequest.value = null },
                 )
             }
         }
+    }
+
+    /** Play decides whether to show its rating sheet; the app learns nothing about the outcome. */
+    private suspend fun requestPlayReview() {
+        val manager = ReviewManagerFactory.create(this)
+        try {
+            manager.launchReview(this, manager.requestReview())
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // E.g. no Play Store, or a build not installed from Play.
+            Log.w("PlayReview", "Rating prompt unavailable (${error.javaClass.simpleName})")
+        }
+    }
+
+    private companion object {
+        const val REVIEW_PROMPT_DELAY_MS = 1_500L
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        AppShortcut.fromIntent(intent)?.let { shortcutRequest.value = it }
     }
 
     override fun onResume() {
@@ -82,6 +135,8 @@ private fun SideQuestApp(
     adventureViewModel: AdventureGenerationViewModel,
     questViewModel: QuestProgressViewModel,
     onSubscribe: (SubscriptionPlan) -> Unit,
+    shortcut: AppShortcut?,
+    onShortcutHandled: () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
     var selectedQuestId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -175,6 +230,24 @@ private fun SideQuestApp(
                 goHome()
             }
         }
+    }
+
+    // Opens the screen a launcher shortcut asked for, once onboarding is done and the latest quest has loaded.
+    LaunchedEffect(shortcut, onboardingCompleted, questState, savingQuest) {
+        val request = shortcut ?: return@LaunchedEffect
+        if (!onboardingCompleted || savingQuest || questState == QuestLoadState.Loading) return@LaunchedEffect
+        selectedQuestId = null
+        questReturnsToJournal = false
+        destination = when (request) {
+            AppShortcut.NEW_ADVENTURE -> {
+                adventureViewModel.refreshQuota()
+                Destination.SETUP
+            }
+            AppShortcut.JOURNAL -> Destination.JOURNAL
+            // The adventure may have been finished or deleted since the launcher last updated.
+            AppShortcut.CONTINUE_ADVENTURE -> if (savedQuest?.isActive == true) Destination.QUEST else Destination.HOME
+        }
+        onShortcutHandled()
     }
 
     // A failed delete is reported only on the journal it happened in.

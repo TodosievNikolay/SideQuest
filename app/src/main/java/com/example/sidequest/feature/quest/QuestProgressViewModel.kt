@@ -5,6 +5,9 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sidequest.core.AppServices
+import com.example.sidequest.core.AppShortcuts
+import com.example.sidequest.core.ReviewPolicy
 import com.example.sidequest.data.ai.FirebaseChapterAdapter
 import com.example.sidequest.data.ai.FirebaseArtifactAnalyzer
 import com.example.sidequest.data.photo.ArtifactPhotoStore
@@ -17,6 +20,7 @@ import com.example.sidequest.domain.adventure.OnDeviceAvailability
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestProgress
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
@@ -24,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -109,8 +115,19 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private val mutableDeleteFailed = MutableStateFlow(false)
     val deleteFailed = mutableDeleteFailed.asStateFlow()
 
+    private val mutableReviewRequested = MutableStateFlow(false)
+    /** True right after an adventure is finished when it is time to ask for a Play rating ([ReviewPolicy]). */
+    val reviewRequested = mutableReviewRequested.asStateFlow()
+
     init {
         refreshAiStatus()
+        // The launcher's "Continue adventure" entry exists only while an adventure is in progress.
+        viewModelScope.launch(Dispatchers.IO) {
+            questState.filterIsInstance<QuestLoadState.Ready>()
+                .map { ready -> ready.quest?.isActive == true }
+                .distinctUntilChanged()
+                .collect { inProgress -> AppShortcuts.showContinue(application, inProgress) }
+        }
     }
 
     fun retryLoading() {
@@ -140,8 +157,31 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         }
         if (expectedCompletedChapters + 1 < AdventureResponseParser.CHAPTER_COUNT) {
             launchAdaptation(questId, expectedCompletedChapters + 1)
+        } else {
+            considerReviewPrompt()
         }
         QuestWriteState.IDLE
+    }
+
+    /** Called once the activity has asked Play for the rating prompt, so the cooldown starts. */
+    fun reviewPromptHandled() {
+        if (!mutableReviewRequested.value) return
+        mutableReviewRequested.value = false
+        AppServices.preferences.lastReviewPromptAt = System.currentTimeMillis()
+    }
+
+    private suspend fun considerReviewPrompt() {
+        // The adventure is already saved: a failure here must not report the chapter as unsaved.
+        try {
+            val completed = repository.journal.first().count(QuestProgress::isComplete)
+            if (ReviewPolicy.shouldAsk(completed, AppServices.preferences.lastReviewPromptAt, System.currentTimeMillis())) {
+                mutableReviewRequested.value = true
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w("PlayReview", "Could not check the rating prompt (${error.javaClass.simpleName})")
+        }
     }
 
     fun adaptStory(questId: String, expectedCompletedChapters: Int) {

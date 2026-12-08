@@ -47,6 +47,29 @@ class StoryNarratorTest {
         }
     }
 
+    @Test
+    fun russianStoriesAreReadOrTheMissingVoiceIsReported(): Unit = runBlocking {
+        val narrator = createNarrator()
+        val text = listOf("Найди самую старую скамейку на площади и запиши её цвет.")
+        try {
+            instrumentation.runOnMainSync { narrator.speak("quest:0", text, narrationLocale(text)) }
+            val outcome = withTimeout(15_000) {
+                narrator.state.first {
+                    it.status == NarrationStatus.SPEAKING || it.status == NarrationStatus.VOICE_MISSING ||
+                        it.status == NarrationStatus.ENGINE_UNAVAILABLE
+                }
+            }
+            android.util.Log.i("StoryNarratorTest", "Russian narration outcome: ${outcome.status}")
+            if (outcome.status == NarrationStatus.SPEAKING) {
+                withTimeout(30_000) { narrator.state.first { it.status == NarrationStatus.IDLE } }
+            } else {
+                assertEquals(NarrationState("quest:0", NarrationStatus.VOICE_MISSING), outcome)
+            }
+        } finally {
+            instrumentation.runOnMainSync { narrator.shutdown() }
+        }
+    }
+
     private fun createNarrator(): StoryNarrator {
         lateinit var narrator: StoryNarrator
         instrumentation.runOnMainSync { narrator = StoryNarrator(instrumentation.targetContext) }

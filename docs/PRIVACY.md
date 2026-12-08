@@ -24,11 +24,14 @@ Adventures, chapters, your discovery notes and story choices, photos you attach 
 | Selected city, nearby mapped places, your time, mood, companions, interests, app language | Google, via Firebase AI Logic (Gemini Developer API) | When you tap **Generate adventure**, to write the adventure. |
 | Adventure text, your discovery notes, and chosen story direction | Google, via Firebase AI Logic | When the next chapter is updated from your discovery. |
 | A photo you chose | Google, via Firebase AI Logic (or processed on your device if a local model is available) | Only when you tap **Analyze photo**. |
+| Chapter text you ask to hear | Your phone's text-to-speech engine; with Google's engine, Google only when no offline voice for the language is installed | Only when you tap **Read chapter aloud**. |
 | Device integrity attestation | Google, via Firebase App Check and Play Integrity | With each AI request, to block abuse of the service. |
 | Crash reports: stack trace, device model, Android version, app version, and a random installation identifier | Google, via Firebase Crashlytics | Only if **Send crash reports** is on. You can turn it off on the first screen or in **Explorer profile › Settings**. |
 | Subscription status and purchase token | Google Play | When you view or buy Premium. Payment details are handled by Google Play; we never see them. |
 
-**Read chapter aloud** passes the chapter text only to the text-to-speech engine installed on your phone (for example, Google's); SideQuest sends it nowhere else. That engine is provided under its own terms.
+**Read chapter aloud** passes the chapter text, which the AI wrote, to your phone's text-to-speech engine. SideQuest prefers a voice installed on the phone, which works offline and keeps the text on the device. If no voice for the story's language is installed yet, the engine may use an online voice; Google's engine then sends the text to Google to turn it into speech. SideQuest itself sends the text nowhere else. The engine is provided under its own terms.
+
+After you finish your second adventure, SideQuest may ask Google Play to show its rating prompt, at most once every 120 days. Google Play decides whether to show it and handles any rating or review under its own terms; SideQuest does not learn whether or how you rated it.
 
 Do not include personal information such as names, addresses, or phone numbers in interests or discovery notes, and do not photograph people. AI output can be inaccurate; the app does not verify locations or that a mission was completed.
 
@@ -78,11 +81,14 @@ SideQuest («приложение») — игра для Android, которая
 | Выбранный город, места рядом, время, настроение, компания, интересы, язык приложения | Google через Firebase AI Logic (Gemini Developer API) | При нажатии **«Создать приключение»** — чтобы написать приключение. |
 | Текст приключения, заметки о находках и выбранное направление | Google через Firebase AI Logic | При обновлении следующей главы по твоей находке. |
 | Выбранное фото | Google через Firebase AI Logic (или обработка на устройстве, если доступна локальная модель) | Только при нажатии **«Анализировать фото»**. |
+| Текст главы, который ты хочешь послушать | Синтезатор речи телефона; у синтезатора Google — Google, только если голос для языка не установлен на телефон | Только при нажатии **«Прочитать главу вслух»**. |
 | Подтверждение целостности устройства | Google через Firebase App Check и Play Integrity | С каждым запросом к ИИ — для защиты от злоупотреблений. |
 | Отчёты о сбоях: трассировка, модель устройства, версия Android и приложения, случайный идентификатор установки | Google через Firebase Crashlytics | Только если включено **«Отправлять отчёты о сбоях»**. Отключить можно на первом экране или в **Профиль исследователя › Настройки**. |
 | Статус подписки и токен покупки | Google Play | При просмотре или покупке Premium. Платёжные данные обрабатывает Google Play; мы их не видим. |
 
-**«Прочитать главу вслух»** передаёт текст главы только синтезатору речи, установленному на твоём телефоне (например, от Google); больше SideQuest его никуда не отправляет. Синтезатор работает по своим условиям.
+**«Прочитать главу вслух»** передаёт текст главы, написанный ИИ, синтезатору речи твоего телефона. SideQuest выбирает голос, установленный на телефоне: он работает без интернета, и текст остаётся на устройстве. Если голос для языка истории ещё не установлен, синтезатор может использовать онлайн-голос — тогда синтезатор Google отправляет текст в Google, чтобы озвучить его. Сам SideQuest больше никуда этот текст не отправляет. Синтезатор работает по своим условиям.
+
+После второго завершённого приключения SideQuest может попросить Google Play показать окно оценки — не чаще раза в 120 дней. Показывать ли его, решает Google Play, и оценку или отзыв обрабатывает он же по своим условиям; SideQuest не узнаёт, оценил ли ты приложение и как.
 
 Не указывай в интересах и заметках личные данные (имена, адреса, телефоны) и не фотографируй людей. Ответы ИИ могут быть неточными; приложение не проверяет местоположение и выполнение миссий.
 

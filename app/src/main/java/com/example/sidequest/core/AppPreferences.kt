@@ -41,6 +41,13 @@ class AppPreferences(context: Context) {
             .orEmpty()
         set(value) = prefs.edit { putString(KEY_GENERATIONS, value.joinToString(",")) }
 
+    /** When the app last asked Google Play for a rating prompt, or null if it never did. */
+    var lastReviewPromptAt: Long?
+        get() = prefs.getLong(KEY_LAST_REVIEW_PROMPT, 0L).takeIf { it > 0L }
+        set(value) = prefs.edit {
+            if (value == null) remove(KEY_LAST_REVIEW_PROMPT) else putLong(KEY_LAST_REVIEW_PROMPT, value)
+        }
+
     /** The settlement the player chose most recently, preselected for the next adventure. */
     var lastCity: QuestCity?
         get() = prefs.getString(KEY_LAST_CITY, null)?.let(SetupMemoryCodec::decodeCity)
@@ -62,5 +69,6 @@ class AppPreferences(context: Context) {
         const val KEY_CRASH_REPORTS = "crash_reports_enabled"
         const val KEY_CACHED_PREMIUM = "cached_premium"
         const val KEY_GENERATIONS = "generation_timestamps"
+        const val KEY_LAST_REVIEW_PROMPT = "last_review_prompt_at"
     }
 }
