@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,9 @@ fun QuestScreen(
     saveFailed: Boolean,
     adaptationState: QuestAdaptationState,
     photoState: PhotoUiState,
+    narrationState: NarrationState,
+    onToggleNarration: (QuestProgress, Int) -> Unit,
+    onStopNarration: () -> Unit,
     onCompleteMission: (String, Int, String, DiscoveryChoice?) -> Unit,
     onAdaptStory: (String, Int) -> Unit,
     onKeepOriginalChapter: (String, Int) -> Unit,
@@ -118,6 +122,9 @@ fun QuestScreen(
                         onPhotoSelected = onPhotoSelected,
                         onAnalyzePhoto = onAnalyzePhoto,
                         onRemovePhoto = onRemovePhoto,
+                        narrationState = narrationState,
+                        onToggleNarration = onToggleNarration,
+                        onStopNarration = onStopNarration,
                     )
                 }
                 if (quest?.isActive == true) {
@@ -139,7 +146,12 @@ private fun CurrentMission(
     onPhotoSelected: (String, Int, Uri) -> Unit,
     onAnalyzePhoto: (String, Int, String) -> Unit,
     onRemovePhoto: (String, Int, String) -> Unit,
+    narrationState: NarrationState,
+    onToggleNarration: (QuestProgress, Int) -> Unit,
+    onStopNarration: () -> Unit,
 ) {
+    // Reading stops once this chapter is done or the screen is left.
+    DisposableEffect(Unit) { onDispose { onStopNarration() } }
     var discoveryText by rememberSaveable(quest.adventure.id, quest.completedChapters) { mutableStateOf("") }
     var choice by rememberSaveable(quest.adventure.id, quest.completedChapters) {
         mutableStateOf<DiscoveryChoice?>(null)
@@ -163,6 +175,11 @@ private fun CurrentMission(
             quest.adventure.chapters.size,
         ),
         chapter = chapter,
+    )
+    NarrationControl(
+        state = narrationState,
+        narrationKey = narrationKey(quest.adventure.id, quest.completedChapters),
+        onToggle = { onToggleNarration(quest, quest.completedChapters) },
     )
     if (chapter.place != null) {
         MappedPlacesNotice()
@@ -684,6 +701,32 @@ private fun ExternalMapLink(label: String, uri: String) {
         if (openFailed) {
             Text(
                 text = stringResource(R.string.map_open_error),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+/** Reads the current chapter aloud with the phone's own voice, handy with the phone in a pocket. */
+@Composable
+private fun NarrationControl(state: NarrationState, narrationKey: String, onToggle: () -> Unit) {
+    val playing = state.isPlaying(narrationKey)
+    val problem = when {
+        state.key != narrationKey -> null
+        state.status == NarrationStatus.ENGINE_UNAVAILABLE -> R.string.narration_unavailable
+        state.status == NarrationStatus.VOICE_MISSING -> R.string.narration_voice_missing
+        else -> null
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = onToggle,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) { Text(stringResource(if (playing) R.string.narration_stop else R.string.narration_play)) }
+        if (problem != null) {
+            Text(
+                text = stringResource(problem),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,

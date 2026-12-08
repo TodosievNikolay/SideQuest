@@ -102,6 +102,9 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private val mutablePhotoState = MutableStateFlow(PhotoUiState())
     val photoState = mutablePhotoState.asStateFlow()
 
+    private val narrator = StoryNarrator(application)
+    val narrationState = narrator.state
+
     private var deleteJob: Job? = null
     private val mutableDeleteFailed = MutableStateFlow(false)
     val deleteFailed = mutableDeleteFailed.asStateFlow()
@@ -311,6 +314,26 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         write {
             if (repository.abandonQuest(questId, expectedCompletedChapters)) QuestWriteState.IDLE else QuestWriteState.FAILED
         }
+    }
+
+    /** Starts reading a chapter aloud, or stops if that chapter is already being read. */
+    fun toggleNarration(quest: QuestProgress, chapterIndex: Int) {
+        val key = narrationKey(quest.adventure.id, chapterIndex)
+        if (narrator.state.value.isPlaying(key)) {
+            narrator.stop()
+            return
+        }
+        val parts = chapterNarration(quest, chapterIndex)
+        narrator.speak(key, parts, narrationLocale(parts))
+    }
+
+    fun stopNarration() {
+        narrator.stop()
+    }
+
+    override fun onCleared() {
+        narrator.shutdown()
+        super.onCleared()
     }
 
     /** Deletes an adventure from the journal together with its photo files. */

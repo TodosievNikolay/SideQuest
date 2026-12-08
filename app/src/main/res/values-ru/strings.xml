@@ -47,6 +47,8 @@
     <string name="generate_adventure">Создать приключение</string>
     <string name="generating_adventure">Создаём приключение…</string>
     <string name="retry_generation">Попробовать снова</string>
+    <string name="generate_another">Другое приключение</string>
+    <string name="generate_another_free_note">Тратит одно бесплатное приключение · осталось %1$d из %2$d на этой неделе</string>
     <string name="generation_unavailable">Создание приключений сейчас недоступно.</string>
     <string name="generation_network_error">Нет соединения. Проверь интернет и попробуй снова.</string>
     <string name="generation_timeout_error">Создание заняло слишком много времени. Попробуй снова.</string>
@@ -97,6 +99,10 @@
     <string name="share_adventure_footer">SideQuest превращает прогулку по городу в квест из трёх глав.</string>
     <string name="discovery_chapter">Находка из главы %1$d</string>
     <string name="open_in_maps_app">Открыть в картах</string>
+    <string name="narration_play">Прочитать главу вслух</string>
+    <string name="narration_stop">Остановить чтение</string>
+    <string name="narration_unavailable">Чтение вслух недоступно на этом телефоне. Установи или включи синтезатор речи в настройках телефона.</string>
+    <string name="narration_voice_missing">Голос для языка этой истории не установлен. Добавь его в настройках синтеза речи телефона.</string>
     <string name="open_map">Посмотреть на OpenStreetMap</string>
     <string name="settlement_area_name">Окрестности: %1$s</string>
     <string name="settlement_area_note">Метка показывает район населённого пункта. Выбери рядом общедоступное место и выполни там все три задания.</string>
@@ -129,6 +135,7 @@
     <string name="profile_completed_missions">Выполнено миссий</string>
     <string name="profile_discoveries">Записано находок</string>
     <string name="profile_photos">Собрано фото</string>
+    <string name="profile_weekly_streak">Недель подряд</string>
     <string name="achievements">Достижения</string>
     <string name="achievement_unlocked">Получено</string>
     <string name="achievement_locked">Ещё впереди</string>
@@ -140,6 +147,14 @@
     <string name="achievement_five_discoveries_description">Запиши пять находок во время миссий.</string>
     <string name="achievement_first_photo">Первый артефакт</string>
     <string name="achievement_first_photo_description">Заверши миссию с фото находки.</string>
+    <string name="achievement_three_cities">Путешественник</string>
+    <string name="achievement_three_cities_description">Заверши приключения в трёх разных городах.</string>
+    <string name="achievement_three_week_streak">Постоянный исследователь</string>
+    <string name="achievement_three_week_streak_description">Завершай хотя бы одно приключение три недели подряд.</string>
+    <string name="achievement_five_photos">Хранитель артефактов</string>
+    <string name="achievement_five_photos_description">Заверши пять миссий с фото находки.</string>
+    <string name="achievement_ten_quests">Легенда города</string>
+    <string name="achievement_ten_quests_description">Заверши десять приключений.</string>
     <string name="artifact_photo">Фото находки</string>
     <string name="artifact_photo_description">Фото твоей находки</string>
     <string name="photo_optional_hint">Можешь приложить фото найденного предмета или детали.</string>

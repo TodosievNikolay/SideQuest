@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -110,6 +111,10 @@ private fun ProfileStatistics(profile: ExplorerProfile) {
             ProfileStat(stringResource(R.string.profile_completed_missions), profile.completedMissions.toString())
             ProfileStat(stringResource(R.string.profile_discoveries), profile.discoveries.toString())
             ProfileStat(stringResource(R.string.profile_photos), profile.artifacts.toString())
+            ProfileStat(
+                stringResource(R.string.profile_weekly_streak),
+                pluralStringResource(R.plurals.period_weeks, profile.weeklyStreak, profile.weeklyStreak),
+            )
         }
     }
 }
@@ -129,12 +134,20 @@ private fun AchievementCard(achievement: Achievement, unlocked: Boolean) {
         Achievement.THREE_QUESTS -> R.string.achievement_three_quests
         Achievement.FIVE_DISCOVERIES -> R.string.achievement_five_discoveries
         Achievement.FIRST_PHOTO -> R.string.achievement_first_photo
+        Achievement.THREE_CITIES -> R.string.achievement_three_cities
+        Achievement.THREE_WEEK_STREAK -> R.string.achievement_three_week_streak
+        Achievement.FIVE_PHOTOS -> R.string.achievement_five_photos
+        Achievement.TEN_QUESTS -> R.string.achievement_ten_quests
     }
     val description = when (achievement) {
         Achievement.FIRST_QUEST -> R.string.achievement_first_quest_description
         Achievement.THREE_QUESTS -> R.string.achievement_three_quests_description
         Achievement.FIVE_DISCOVERIES -> R.string.achievement_five_discoveries_description
         Achievement.FIRST_PHOTO -> R.string.achievement_first_photo_description
+        Achievement.THREE_CITIES -> R.string.achievement_three_cities_description
+        Achievement.THREE_WEEK_STREAK -> R.string.achievement_three_week_streak_description
+        Achievement.FIVE_PHOTOS -> R.string.achievement_five_photos_description
+        Achievement.TEN_QUESTS -> R.string.achievement_ten_quests_description
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
