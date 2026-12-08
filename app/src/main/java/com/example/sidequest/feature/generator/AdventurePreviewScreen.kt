@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
+import com.example.sidequest.data.billing.QuotaStatus
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.feature.quest.QuestChapterCard
 import com.example.sidequest.feature.quest.MappedPlacesNotice
@@ -36,6 +38,9 @@ fun AdventurePreviewScreen(
     onStartQuest: () -> Unit,
     startingQuest: Boolean,
     startFailed: Boolean,
+    quota: QuotaStatus,
+    /** Generates a new adventure from the same setup; null when there is no setup to repeat. */
+    onGenerateAnother: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -97,6 +102,21 @@ fun AdventurePreviewScreen(
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+            // Hidden once the limit is reached; the setup screen explains the limit and offers Premium.
+            if (onGenerateAnother != null && quota.canGenerate) {
+                OutlinedButton(
+                    onClick = onGenerateAnother,
+                    enabled = !startingQuest,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.generate_another)) }
+                if (!quota.unlimited && !quota.premium) {
+                    Text(
+                        text = stringResource(R.string.generate_another_free_note, quota.remaining, quota.limit),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
         adventure.chapters.forEachIndexed { index, chapter ->

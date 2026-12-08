@@ -28,6 +28,8 @@ Adventures, chapters, your discovery notes and story choices, photos you attach 
 | Crash reports: stack trace, device model, Android version, app version, and a random installation identifier | Google, via Firebase Crashlytics | Only if **Send crash reports** is on. You can turn it off on the first screen or in **Explorer profile › Settings**. |
 | Subscription status and purchase token | Google Play | When you view or buy Premium. Payment details are handled by Google Play; we never see them. |
 
+**Read chapter aloud** passes the chapter text only to the text-to-speech engine installed on your phone (for example, Google's); SideQuest sends it nowhere else. That engine is provided under its own terms.
+
 Do not include personal information such as names, addresses, or phone numbers in interests or discovery notes, and do not photograph people. AI output can be inaccurate; the app does not verify locations or that a mission was completed.
 
 Google processes data under the [Google Privacy Policy](https://policies.google.com/privacy), the [Firebase privacy information](https://firebase.google.com/support/privacy), and the [Gemini API terms](https://ai.google.dev/gemini-api/terms). Crashlytics keeps crash data for up to 90 days. Photon is described at [photon.komoot.io](https://photon.komoot.io); Nominatim follows the [OSMF privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
@@ -79,6 +81,8 @@ SideQuest («приложение») — игра для Android, которая
 | Подтверждение целостности устройства | Google через Firebase App Check и Play Integrity | С каждым запросом к ИИ — для защиты от злоупотреблений. |
 | Отчёты о сбоях: трассировка, модель устройства, версия Android и приложения, случайный идентификатор установки | Google через Firebase Crashlytics | Только если включено **«Отправлять отчёты о сбоях»**. Отключить можно на первом экране или в **Профиль исследователя › Настройки**. |
 | Статус подписки и токен покупки | Google Play | При просмотре или покупке Premium. Платёжные данные обрабатывает Google Play; мы их не видим. |
+
+**«Прочитать главу вслух»** передаёт текст главы только синтезатору речи, установленному на твоём телефоне (например, от Google); больше SideQuest его никуда не отправляет. Синтезатор работает по своим условиям.
 
 Не указывай в интересах и заметках личные данные (имена, адреса, телефоны) и не фотографируй людей. Ответы ИИ могут быть неточными; приложение не проверяет местоположение и выполнение миссий.
 

@@ -114,6 +114,7 @@ private fun SideQuestApp(
     val photoState by questViewModel.photoState.collectAsStateWithLifecycle()
     val journalState by questViewModel.journalState.collectAsStateWithLifecycle()
     val deleteFailed by questViewModel.deleteFailed.collectAsStateWithLifecycle()
+    val narrationState by questViewModel.narrationState.collectAsStateWithLifecycle()
     val preview = (generationState as? AdventureGenerationState.Ready)?.adventure
     val savedQuest = (questState as? QuestLoadState.Ready)?.quest
     val savingQuest = questWriteState == QuestWriteState.SAVING || questWriteState == QuestWriteState.STARTED
@@ -276,6 +277,9 @@ private fun SideQuestApp(
                         saveFailed = questWriteState == QuestWriteState.FAILED,
                         adaptationState = adaptationState,
                         photoState = photoState,
+                        narrationState = narrationState,
+                        onToggleNarration = questViewModel::toggleNarration,
+                        onStopNarration = questViewModel::stopNarration,
                         onCompleteMission = questViewModel::completeChapter,
                         onAdaptStory = questViewModel::adaptStory,
                         onKeepOriginalChapter = questViewModel::keepOriginalChapter,
@@ -294,6 +298,15 @@ private fun SideQuestApp(
                     onStartQuest = { questViewModel.startQuest(preview) },
                     startingQuest = savingQuest,
                     startFailed = questWriteState == QuestWriteState.FAILED,
+                    quota = quotaStatus,
+                    onGenerateAnother = if (adventureViewModel.canGenerateAnother) {
+                        {
+                            questViewModel.clearWriteResult()
+                            adventureViewModel.generateAnother()
+                        }
+                    } else {
+                        null
+                    },
                     modifier = contentModifier,
                 )
                 else -> saveableStateHolder.SaveableStateProvider("adventureSetup") {

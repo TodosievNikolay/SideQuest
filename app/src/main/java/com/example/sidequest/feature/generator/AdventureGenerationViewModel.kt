@@ -90,6 +90,7 @@ class AdventureGenerationViewModel(
     val state = mutableState.asStateFlow()
     private var generationJob: Job? = null
     private var citySearchJob: Job? = null
+    private var lastRequest: AdventureRequest? = null
     private val mutableCitySearchState = MutableStateFlow<CitySearchState>(CitySearchState.Idle)
     val citySearchState = mutableCitySearchState.asStateFlow()
     private val mutableSelectedCity = MutableStateFlow(preferences.lastCity)
@@ -202,6 +203,7 @@ class AdventureGenerationViewModel(
         }
 
         preferences.lastSetup = SavedSetup.from(request)
+        lastRequest = request
         mutableState.value = AdventureGenerationState.Loading
         generationJob = viewModelScope.launch {
             try {
@@ -219,6 +221,13 @@ class AdventureGenerationViewModel(
                 mutableState.value = AdventureGenerationState.Failed(failure)
             }
         }
+    }
+
+    /** True once a setup was submitted, so the preview can ask for another adventure from it. */
+    val canGenerateAnother: Boolean get() = lastRequest != null
+
+    fun generateAnother() {
+        lastRequest?.let(::generate)
     }
 
     fun reset() {

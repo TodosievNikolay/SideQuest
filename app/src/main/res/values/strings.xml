@@ -48,6 +48,8 @@
     <string name="generate_adventure">Generate adventure</string>
     <string name="generating_adventure">Generating adventure…</string>
     <string name="retry_generation">Try again</string>
+    <string name="generate_another">Generate another adventure</string>
+    <string name="generate_another_free_note">Uses one free adventure · %1$d of %2$d left this week</string>
     <string name="generation_unavailable">Adventure generation is unavailable right now.</string>
     <string name="generation_network_error">Couldn’t connect. Check your internet connection and try again.</string>
     <string name="generation_timeout_error">Generation took too long. Try again.</string>
@@ -98,6 +100,10 @@
     <string name="share_adventure_footer">SideQuest turns a walk around your city into a three-chapter quest.</string>
     <string name="discovery_chapter">Discovery from chapter %1$d</string>
     <string name="open_in_maps_app">Open in maps app</string>
+    <string name="narration_play">Read chapter aloud</string>
+    <string name="narration_stop">Stop reading</string>
+    <string name="narration_unavailable">Reading aloud isn’t available on this phone. Install or turn on a text-to-speech engine in the phone’s settings.</string>
+    <string name="narration_voice_missing">No voice for this story’s language is installed. Add one in the phone’s text-to-speech settings.</string>
     <string name="open_map">View on OpenStreetMap</string>
     <string name="settlement_area_name">Area near %1$s</string>
     <string name="settlement_area_note">The pin marks the settlement area. Choose a public spot nearby and do all three tasks there.</string>
@@ -130,6 +136,7 @@
     <string name="profile_completed_missions">Missions completed</string>
     <string name="profile_discoveries">Discoveries recorded</string>
     <string name="profile_photos">Photos collected</string>
+    <string name="profile_weekly_streak">Weekly streak</string>
     <string name="achievements">Achievements</string>
     <string name="achievement_unlocked">Unlocked</string>
     <string name="achievement_locked">Still to discover</string>
@@ -141,6 +148,14 @@
     <string name="achievement_five_discoveries_description">Record five discoveries during your missions.</string>
     <string name="achievement_first_photo">First artifact</string>
     <string name="achievement_first_photo_description">Complete a mission with a collected photo.</string>
+    <string name="achievement_three_cities">Globetrotter</string>
+    <string name="achievement_three_cities_description">Complete adventures in three different cities.</string>
+    <string name="achievement_three_week_streak">Steady explorer</string>
+    <string name="achievement_three_week_streak_description">Complete an adventure three weeks in a row.</string>
+    <string name="achievement_five_photos">Artifact archivist</string>
+    <string name="achievement_five_photos_description">Complete five missions with a collected photo.</string>
+    <string name="achievement_ten_quests">City legend</string>
+    <string name="achievement_ten_quests_description">Complete ten adventures.</string>
     <string name="artifact_photo">Photo discovery</string>
     <string name="artifact_photo_description">Your collected discovery photo</string>
     <string name="photo_optional_hint">Attach an optional photo of the object or detail you found.</string>

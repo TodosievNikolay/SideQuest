@@ -161,7 +161,11 @@ class QuestArtifactRepositoryTest {
             assertEquals(10, profile.discoveries)
             assertEquals(1, profile.artifacts)
             assertEquals(500L, profile.player.totalXp)
-            assertEquals(Achievement.entries.toSet(), profile.achievements)
+            assertEquals(
+                setOf(Achievement.FIRST_QUEST, Achievement.THREE_QUESTS, Achievement.FIVE_DISCOVERIES, Achievement.FIRST_PHOTO),
+                profile.achievements,
+            )
+            assertEquals(1, profile.weeklyStreak)
             assertEquals(listOf("active", "stopped", "completed-3", "completed-2", "completed-1"), repository.journal.first().map { it.adventure.id })
         }
     }

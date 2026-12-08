@@ -2,7 +2,7 @@
 
 SideQuest is a native Android game that turns everyday urban exploration into three-chapter adventures. Find a city, select the matching country and region, choose the time, mood, companions, and interests, then generate an adventure with Firebase AI Logic. The preview shows the goal, mapped locations, estimated time, and each chapter's brief story context, action, and completion criteria.
 
-Tap **Start quest** to save it to Room and open its first chapter. **Complete mission** advances one chapter at a time. After restarting the app, **Continue adventure** resumes the saved chapter, including offline. SideQuest keeps one active quest at a time and retains completed quests in the database.
+**Generate another adventure** on the preview asks for a new one with the same setup (on the free plan it uses one of the week's adventures). Tap **Start quest** to save it to Room and open its first chapter. **Read chapter aloud** reads the current chapter (and the introduction before the first one) with the phone's own text-to-speech engine, in the story's language, so it can be followed with the phone in a pocket; it stops when the chapter is completed or the screen is left. **Complete mission** advances one chapter at a time. After restarting the app, **Continue adventure** resumes the saved chapter, including offline. SideQuest keeps one active quest at a time and retains completed quests in the database.
 
 After completion, **View last adventure** reopens the latest completed quest. **Adventure journal** opens all saved adventures, including their discoveries and photos. These records remain available after restarting offline.
 
@@ -24,7 +24,7 @@ Photos, reviewed notes, and quest progress are stored in the app's local storage
 
 Each completed chapter earns 50 XP. The player starts at level 1 and gains a level every 100 XP. The home screen shows progress based on all completed chapters saved in Room.
 
-**Explorer profile** shows adventure, mission, discovery, and photo totals. Four achievements are calculated by deterministic Kotlin logic: complete one adventure, complete three adventures, save five discoveries, and complete a mission with a photo. AI cannot award XP, unlock achievements, or advance progress. **End adventure** preserves earned XP and collected records in the journal and allows a new quest to start.
+**Explorer profile** shows adventure, mission, discovery, and photo totals, and the weekly streak: weeks in a row (Monday to Sunday, in the phone's time zone) with at least one completed adventure, kept alive through the current week. Eight achievements are calculated by deterministic Kotlin logic: complete one, three, and ten adventures; save five discoveries; complete one and five missions with a photo; complete adventures in three different cities; and complete an adventure three weeks in a row. AI cannot award XP, unlock achievements, or advance progress. **End adventure** preserves earned XP and collected records in the journal and allows a new quest to start.
 
 
 ## Languages, Premium, and privacy (1.0.0)
