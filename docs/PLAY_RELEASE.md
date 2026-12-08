@@ -1,0 +1,67 @@
+# Google Play release checklist (1.0.0)
+
+Everything in the code is ready for a Play release. The steps below need your accounts and cannot be done from the repository. Work through them in order.
+
+## 1. Firebase for the new application ID
+
+The application ID changed from `com.example.sidequest` (rejected by Play) to `io.github.todosievnikolay.sidequest`. Until Firebase knows the new ID, builds succeed but AI and crash reporting are disabled, and Gradle prints a warning.
+
+1. Firebase Console › **Project settings › Your apps › Add app › Android**. Package name `io.github.todosievnikolay.sidequest`.
+2. Download the new `google-services.json` into `app/` (it lists both apps; that is fine). Keep it out of Git as before.
+3. **Upgrade the project to the Blaze plan.** The Gemini Developer API free tier has low rate limits, is unavailable in some regions, and Google may use free-tier data to improve its products, which the privacy policy does not allow for. Set a budget alert in Cloud Billing.
+4. **App Check › Apps**: register the new app with Play Integrity. Add the SHA-256 of the **Play app signing key** (Play Console › Test and release › App integrity) and of your upload key. Keep Firebase AI Logic enforcement on. Register a new debug token for the emulator, because the debug app now has a different ID.
+5. **Crashlytics**: open the dashboard once; the first crash from a build with the plugin activates it. Release builds upload R8 mapping files automatically.
+
+## 2. Play Console app
+
+1. Create the app: default language English (US), app, free (with in-app purchases).
+2. Upload a signed bundle:
+   ```powershell
+   $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+   .\gradlew.bat :app:bundleRelease --no-configuration-cache
+   ```
+   The bundle is `app/build/outputs/bundle/release/app-release.aab`. Use Play App Signing; the existing PKCS12 key becomes the upload key (the four `SIDEQUEST_SIGNING_*` variables).
+3. **New personal developer accounts** must run a closed test with at least 12 testers for 14 continuous days before applying for production access.
+
+## 3. Premium subscription
+
+Play Console › **Monetize with Play › Products › Subscriptions**:
+
+| Field | Value (must match the code) |
+| --- | --- |
+| Product ID | `sidequest_premium` |
+| Base plan 1 | `monthly`, auto-renewing, 1 month |
+| Base plan 2 | `yearly`, auto-renewing, 1 year |
+| Optional offer | Free trial (e.g. 7 days) for new customers on either base plan |
+
+The paywall shows whatever prices and trials Play returns; nothing is hard-coded. A payments profile (merchant account) is required. Add license testers (Setup › License testing) to buy with test cards.
+
+Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 20 per rolling day. Change the constants and the `premium_free_plan` text together.
+
+## 4. Store listing and policy forms
+
+- **Privacy policy URL**: `https://github.com/TodosievNikolay/SideQuest/blob/main/docs/PRIVACY.md` (the in-app links point to the same file on `main`, so merge this branch before release). A GitHub Pages URL is nicer; if you move it, update `ExternalLinks.kt`.
+- **Support email**: Play requires one; use a dedicated address, not a personal one.
+- **App access**: all features are available without login.
+- **Ads**: no.
+- **Content rating**: questionnaire — no violence, no user-to-user communication, no location sharing; AI-generated text is constrained to outdoor observation tasks.
+- **Target audience**: 13+ (the privacy policy is written for this).
+- **Data safety** (answers for this build):
+
+  | Data type | Collected | Shared | Purpose | Optional |
+  | --- | --- | --- | --- | --- |
+  | Other user-generated content (typed city search, interests, discovery notes) | Yes, processed ephemerally by service providers | No | App functionality | No |
+  | Photos | Yes, ephemeral, only on Analyze photo | No | App functionality | Yes |
+  | Crash logs, diagnostics | Yes | No | Analytics (crash reporting) | Yes (toggle) |
+  | Device or other IDs (Crashlytics installation ID) | Yes | No | Analytics (crash reporting) | Yes (toggle) |
+  | Purchase history | Yes (Google Play) | No | App functionality | Yes |
+
+  The app never reads device location (no location permission); the city is typed by the player. Data is encrypted in transit; there is no account, so no account deletion URL is needed. Users delete data by clearing storage or uninstalling.
+- **Graphics**: 512×512 icon, 1024×500 feature graphic, at least 2 phone screenshots per language (onboarding, setup, a chapter with map, journal, paywall). Localized listing text for `ru-RU`.
+
+## 5. Things to watch after launch
+
+- **Photon** (photon.komoot.io) is a free public service without an SLA and asks for moderate use. With real traffic, self-host Photon or switch to a paid geocoder, then change `PhotonPlacesService.ENDPOINT`.
+- **Entitlement is checked on the device** from Google Play's purchase records; there is no backend validating purchase tokens, and the free limit is stored locally (clearing app data resets it). This is acceptable for launch; add server-side verification with Real-time Developer Notifications if fraud or cost becomes a problem.
+- **Gemini models**: `gemini-3.5-flash-lite` with fallback `gemini-3.1-flash-lite`. Watch model deprecation notices.
+- Nano 4 on-device photo analysis is still unverified on real hardware; do not advertise it in the listing.

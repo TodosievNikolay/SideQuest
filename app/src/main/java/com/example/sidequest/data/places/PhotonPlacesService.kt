@@ -1,5 +1,6 @@
 package com.example.sidequest.data.places
 
+import com.example.sidequest.BuildConfig
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
 import java.io.ByteArrayOutputStream
@@ -145,7 +146,7 @@ class PhotonPlacesService internal constructor(
                     connection.readTimeout = 8_000
                     connection.instanceFollowRedirects = false
                     connection.setRequestProperty("Accept", "application/json")
-                    connection.setRequestProperty("User-Agent", "SideQuest/0.1 (https://github.com/TodosievNikolay/SideQuest)")
+                    connection.setRequestProperty("User-Agent", "SideQuest/${BuildConfig.VERSION_NAME} (https://github.com/TodosievNikolay/SideQuest)")
                     if (connection.responseCode != HttpsURLConnection.HTTP_OK ||
                         connection.contentLengthLong > MAX_RESPONSE_BYTES
                     ) {

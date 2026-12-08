@@ -1,0 +1,99 @@
+# SideQuest Privacy Policy
+
+**Effective date:** 8 December 2026 · [Русская версия ниже](#политика-конфиденциальности-sidequest)
+
+SideQuest ("the app") is an Android game that turns walks into short AI-written adventures. This policy explains what data the app handles, why, and the choices you have. The app is published by the SideQuest developer ("we"). Contact: [SideQuest support](https://github.com/TodosievNikolay/SideQuest/issues).
+
+## Summary
+
+- No account, no ads, no advertising ID, no analytics, and we never sell data.
+- Your adventures, notes, photos, and progress are stored **only on your device**.
+- To write stories, the text you enter is sent to Google's Gemini AI through Firebase. Photos are sent only when you tap **Analyze photo**.
+- Crash reports are optional and can be turned off at any time.
+
+## Data stored on your device
+
+Adventures, chapters, your discovery notes and story choices, photos you attach (saved as a resized copy without the original metadata), XP, achievements, and app settings. This data is excluded from Android cloud backup and device transfer. It is deleted when you clear the app's storage or uninstall the app. We have no copy of it.
+
+## Data sent to service providers
+
+| What | Sent to | When and why |
+| --- | --- | --- |
+| Text you type into city search | Photon by komoot (photon.komoot.io), using OpenStreetMap data | When you tap **Find city**, to find the settlement and nearby parks and squares. The provider also receives your IP address. |
+| Selected city, nearby mapped places, your time, mood, companions, interests, app language | Google, via Firebase AI Logic (Gemini Developer API) | When you tap **Generate adventure**, to write the adventure. |
+| Adventure text, your discovery notes, and chosen story direction | Google, via Firebase AI Logic | When the next chapter is updated from your discovery. |
+| A photo you chose | Google, via Firebase AI Logic (or processed on your device if a local model is available) | Only when you tap **Analyze photo**. |
+| Device integrity attestation | Google, via Firebase App Check and Play Integrity | With each AI request, to block abuse of the service. |
+| Crash reports: stack trace, device model, Android version, app version, and a random installation identifier | Google, via Firebase Crashlytics | Only if **Send crash reports** is on. You can turn it off on the first screen or in **Explorer profile › Settings**. |
+| Subscription status and purchase token | Google Play | When you view or buy Premium. Payment details are handled by Google Play; we never see them. |
+
+Do not include personal information such as names, addresses, or phone numbers in interests or discovery notes, and do not photograph people. AI output can be inaccurate; the app does not verify locations or that a mission was completed.
+
+Google processes data under the [Google Privacy Policy](https://policies.google.com/privacy), the [Firebase privacy information](https://firebase.google.com/support/privacy), and the [Gemini API terms](https://ai.google.dev/gemini-api/terms). Crashlytics keeps crash data for up to 90 days. Photon is described at [photon.komoot.io](https://photon.komoot.io).
+
+## Legal bases (EEA/UK)
+
+Performance of the service you request (city search, AI stories, photo analysis, subscriptions); legitimate interests in preventing abuse (App Check); consent for crash reports, which you can withdraw at any time.
+
+## Your choices and rights
+
+You can use the app without photos, turn off crash reports, and remove all local data by clearing the app's storage or uninstalling the app. Depending on where you live, you may have rights to access, correct, delete, or object to processing of personal data, and to complain to a data protection authority. Because we hold no account or cloud copy of your data, most requests are fulfilled by the controls above; for anything else, contact us via the support link.
+
+## Children
+
+SideQuest is not directed to children under 13 and should be used by younger players only with a parent or guardian.
+
+## Changes
+
+We will update this page and its effective date when practices change. Material changes will be announced in the app's release notes.
+
+---
+
+# Политика конфиденциальности SideQuest
+
+**Дата вступления в силу:** 8 декабря 2026 г.
+
+SideQuest («приложение») — игра для Android, которая превращает прогулки в короткие приключения, написанные ИИ. Здесь описано, какие данные обрабатывает приложение, зачем и как ими управлять. Издатель — разработчик SideQuest («мы»). Связь: [поддержка SideQuest](https://github.com/TodosievNikolay/SideQuest/issues).
+
+## Коротко
+
+- Нет аккаунта, рекламы, рекламного идентификатора и аналитики; мы никогда не продаём данные.
+- Приключения, заметки, фото и прогресс хранятся **только на твоём устройстве**.
+- Чтобы написать историю, введённый текст отправляется в Google Gemini через Firebase. Фото отправляется, только если нажать **«Анализировать фото»**.
+- Отчёты о сбоях необязательны и отключаются в любой момент.
+
+## Данные на устройстве
+
+Приключения, главы, заметки о находках и выбор направления истории, приложенные фото (уменьшенная копия без исходных метаданных), опыт, достижения и настройки. Эти данные не попадают в облачные резервные копии Android и перенос на другое устройство. Они удаляются при очистке хранилища приложения или его удалении. У нас нет их копии.
+
+## Данные, передаваемые поставщикам услуг
+
+| Что | Кому | Когда и зачем |
+| --- | --- | --- |
+| Текст поиска города | Photon от komoot (photon.komoot.io), данные OpenStreetMap | При нажатии **«Найти город»** — чтобы найти населённый пункт, парки и площади рядом. Поставщик также получает твой IP-адрес. |
+| Выбранный город, места рядом, время, настроение, компания, интересы, язык приложения | Google через Firebase AI Logic (Gemini Developer API) | При нажатии **«Создать приключение»** — чтобы написать приключение. |
+| Текст приключения, заметки о находках и выбранное направление | Google через Firebase AI Logic | При обновлении следующей главы по твоей находке. |
+| Выбранное фото | Google через Firebase AI Logic (или обработка на устройстве, если доступна локальная модель) | Только при нажатии **«Анализировать фото»**. |
+| Подтверждение целостности устройства | Google через Firebase App Check и Play Integrity | С каждым запросом к ИИ — для защиты от злоупотреблений. |
+| Отчёты о сбоях: трассировка, модель устройства, версия Android и приложения, случайный идентификатор установки | Google через Firebase Crashlytics | Только если включено **«Отправлять отчёты о сбоях»**. Отключить можно на первом экране или в **Профиль исследователя › Настройки**. |
+| Статус подписки и токен покупки | Google Play | При просмотре или покупке Premium. Платёжные данные обрабатывает Google Play; мы их не видим. |
+
+Не указывай в интересах и заметках личные данные (имена, адреса, телефоны) и не фотографируй людей. Ответы ИИ могут быть неточными; приложение не проверяет местоположение и выполнение миссий.
+
+Google обрабатывает данные согласно [Политике конфиденциальности Google](https://policies.google.com/privacy), [информации о конфиденциальности Firebase](https://firebase.google.com/support/privacy) и [условиям Gemini API](https://ai.google.dev/gemini-api/terms). Crashlytics хранит данные о сбоях до 90 дней.
+
+## Правовые основания (ЕЭЗ/Великобритания)
+
+Исполнение запрошенной услуги (поиск, истории ИИ, анализ фото, подписка); законный интерес в защите от злоупотреблений (App Check); согласие на отчёты о сбоях, которое можно отозвать в любой момент.
+
+## Твои права
+
+Можно не использовать фото, отключить отчёты о сбоях, очистить хранилище приложения или удалить его, чтобы стереть все локальные данные. В зависимости от страны у тебя могут быть права на доступ, исправление, удаление данных, возражение против обработки и жалобу в надзорный орган. Поскольку у нас нет аккаунтов и облачных копий, большинство запросов выполняется описанными выше способами; по остальным вопросам пиши в поддержку.
+
+## Дети
+
+SideQuest не предназначен для детей младше 13 лет; младшие игроки должны играть вместе с родителем или опекуном.
+
+## Изменения
+
+При изменении практики мы обновим эту страницу и дату вступления в силу и сообщим о существенных изменениях в примечаниях к выпуску.
