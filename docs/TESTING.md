@@ -11,14 +11,13 @@ On the computer:
 
 On a new Pixel_10_Pro_XL emulator (Android 17, Google Play image), debug build:
 
-- 24 emulator tests passed and none failed: photos, drafts, Room storage and migrations, narration, model availability, and the live worldwide city search. The 6 tests that call Gemini or need a physical phone, and 2 test-data helpers, were skipped.
+- 24 emulator tests passed and none failed: photos, drafts, Room storage and migrations, narration, model availability, and the live worldwide city search. The test that needs a physical phone and 2 test-data helpers were skipped; the 5 cloud tests ran separately, see below.
 - **Report AI text** was present on the current chapter, a photo description and a saved story. With no registered App Check token, sending ended with "The report wasn't sent" and kept the reason and comment, also after rotating the screen. In landscape that message was below the visible part of the dialog; the dialog now scrolls to it.
 - While the report dialog was open and idle, Android drew 0 frames in 5 seconds. The endless layout that Robolectric shows for a dialog with a text field at some screen sizes does not happen on Android.
 
-Still to check:
+With the emulator's App Check debug token registered, all 5 tests that call Gemini passed with the new safety settings: a new adventure for Odesa (it also checks the App Check token), Warsaw and a small settlement, a chapter update from a discovery, and a photo description. Separately, an adventure for Gdańsk was created through the app's screens in 8 seconds, and **Report AI text** was present on its preview.
 
-1. A report arrives in `aiReports` with App Check enforcement on (needs the database from [PLAY_RELEASE.md](PLAY_RELEASE.md), section 1). The local Firestore emulator does not check App Check tokens.
-2. Generation, chapter updates and photo analysis with the new safety settings, and **Report AI text** on the preview (needs this emulator's App Check debug token registered).
+Still to check: a report arrives in `aiReports` with App Check enforcement on. This needs the database from [PLAY_RELEASE.md](PLAY_RELEASE.md), section 1; the local Firestore emulator does not check App Check tokens.
 
 ## 1.0.8 test build · 15 December 2026
 
