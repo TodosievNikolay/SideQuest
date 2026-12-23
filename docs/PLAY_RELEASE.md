@@ -1,4 +1,4 @@
-# Google Play release checklist (1.0.9)
+# Google Play release checklist (1.0.10)
 
 The steps below need your accounts and cannot be done from the repository.
 
@@ -9,8 +9,8 @@ A personal developer account created after 13 November 2023 needs a [closed test
 | Latest date | What |
 | --- | --- |
 | 26 December | Register the Play developer account and start [identity verification](https://support.google.com/googleplay/android-developer/answer/10841920?hl=en) (it can take a few days). A personal account must also [confirm access to a real Android phone](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en). Ask 15–20 people to be testers, so that a few can drop out. |
-| 28 December | Firebase: Blaze plan (section 1). The Firestore database for reports was set up on 23 December. |
-| 30 December | Upload the bundle, fill in the listing and forms (sections 2–4), send the closed test for review. |
+| 28 December | Payments profile and trader status in Play Console (section 2). Firebase: Blaze plan (section 1). The Firestore database for reports was set up on 23 December. |
+| 30 December | Upload the bundle, create the subscription, fill in the listing and forms (sections 2–4), send the closed test for review. |
 | 3 January | At least 12 testers have opted in. The 14 days start here. |
 | 17 January | Apply for production access. |
 | 20 January | A build installed from the closed test creates a story with App Check enforced (section 1, step 4). |
@@ -35,6 +35,15 @@ The application ID changed from `com.example.sidequest` (rejected by Play) to `i
 
 ## 2. Play Console app
 
+The first release sells Premium (decided 23 December 2026), so the account must be able to sell:
+
+- Check that your country is on Google's list for [merchant registration](https://support.google.com/googleplay/android-developer/answer/9306917?hl=en), then create the [payments profile](https://support.google.com/googleplay/android-developer/answer/7161426?hl=en). Its country cannot be changed later, a PO box is not accepted as the address, and the bank account must be in the same country. Add and verify the bank account early: [verification can take up to five days](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en).
+- **What becomes public.** A personal account shows your legal name, country and developer email address. An account that sells also shows [your full address](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en).
+- **Trader status.** Play Console asks whether you are a trader under EEA and UK law. Intending to earn from the app, for example with a subscription, is one of the listed criteria. A trader with a personal account must also publish a phone number, confirm the status for the app and give a link to its terms (`https://github.com/TodosievNikolay/SideQuest/blob/main/docs/TERMS.md`). Read [Google's page](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en); the declaration is yours, and Google suggests a lawyer if you are unsure.
+- Put the public support email into `PRIVACY.md` and `TERMS.md` as well. Both now point only to GitHub issues, where a player would have to write in public.
+
+Then:
+
 1. Create the app: default language English (US), app, free (with in-app purchases).
 2. Upload a signed bundle, built with:
    ```powershell
@@ -57,7 +66,9 @@ Play Console › **Monetize with Play › Products › Subscriptions**:
 | Prices (decided 8 Dec 2026) | `monthly` US$2.99, `yearly` US$19.99; let Play convert other countries |
 | Offer | 7-day free trial for new customers on both base plans (eligibility: never had this subscription) |
 
-The paywall shows whatever prices and trials Play returns; nothing is hard-coded. A payments profile (merchant account) is required. Add license testers (Setup › License testing) to buy with test cards.
+The paywall shows whatever prices and trials Play returns; nothing is hard-coded. A payments profile (merchant account) is required. Activate the subscription and both base plans before the closed test starts, or the paywall says that subscriptions aren't available.
+
+Add every closed-test tester as a [license tester](https://support.google.com/googleplay/android-developer/answer/6062777?hl=en) too (Manage account › Play apps settings › Monetization settings › License testing). License testers can subscribe without being charged; other testers would pay for real.
 
 Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 20 per rolling day. Change the constants and the `premium_free_plan` text together.
 
