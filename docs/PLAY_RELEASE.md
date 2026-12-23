@@ -10,7 +10,7 @@ A personal developer account created after 13 November 2023 needs a [closed test
 | --- | --- |
 | 26 December | Register the Play developer account and start [identity verification](https://support.google.com/googleplay/android-developer/answer/10841920?hl=en) (it can take a few days). A personal account must also [confirm access to a real Android phone](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en). Ask 15–20 people to be testers, so that a few can drop out. |
 | 28 December | Firebase: Blaze plan (section 1). The Firestore database for reports was set up on 23 December. |
-| 30 December | `sidequest.unlimitedGenerations=false`, upload the bundle, fill in the listing and forms (sections 2–4), send the closed test for review. |
+| 30 December | Upload the bundle, fill in the listing and forms (sections 2–4), send the closed test for review. |
 | 3 January | At least 12 testers have opted in. The 14 days start here. |
 | 17 January | Apply for production access. |
 | 20 January | A build installed from the closed test creates a story with App Check enforced (section 1, step 4). |
@@ -36,12 +36,11 @@ The application ID changed from `com.example.sidequest` (rejected by Play) to `i
 ## 2. Play Console app
 
 1. Create the app: default language English (US), app, free (with in-app purchases).
-2. Upload a signed bundle. First set `sidequest.unlimitedGenerations=false` in `gradle.properties`: while the testing switch is on, the adventure limits are off and `bundleRelease` stops with an error.
+2. Upload a signed bundle, built with:
    ```powershell
-   $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-   .\gradlew.bat :app:bundleRelease --no-configuration-cache
+   .\scripts\build-signed-apk.ps1 -Bundle
    ```
-   The bundle is `app/build/outputs/bundle/release/app-release.aab`. Use Play App Signing; the existing PKCS12 key becomes the upload key (the four `SIDEQUEST_SIGNING_*` variables).
+   The bundle is `dist/SideQuest-<version>.aab`. Every upload needs a higher `versionCode` in `app/build.gradle.kts`. The build stops with an error while `sidequest.unlimitedGenerations` is `true`, because that turns the adventure limits off. Use Play App Signing; the existing PKCS12 key becomes the upload key. Keep a private backup of the key.
    The bundle keeps English and Russian together (`bundle.language.enableSplit = false`), so the per-app language setting and the launcher shortcuts always find both.
    The in-app rating prompt shows only for a build installed from Play: check it on the internal or closed testing track by finishing two adventures with a tester account that has not reviewed the app.
 3. **New personal developer accounts** must run a closed test with at least 12 testers for 14 continuous days before applying for production access.
