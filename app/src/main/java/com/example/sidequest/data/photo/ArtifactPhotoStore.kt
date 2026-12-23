@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import androidx.core.content.FileProvider
 import androidx.core.graphics.scale
 import com.example.sidequest.domain.adventure.QuestArtifact
 import java.io.ByteArrayInputStream
@@ -24,10 +25,25 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-/** Owns bounded, metadata-free copies of photos explicitly selected by the player. */
+/** Owns bounded, metadata-free copies of photos explicitly selected or taken by the player. */
 class ArtifactPhotoStore(context: Context) {
     private val application = context.applicationContext
     private val directory = File(application.filesDir, "artifacts")
+    private val captures = File(application.cacheDir, "camera")
+    private val captureAuthority = "${application.packageName}.photos"
+
+    /** Where the camera app may write one full-size photo. Removes any earlier one that was never attached. */
+    fun newCapture(): Uri {
+        captures.deleteRecursively()
+        if (!captures.mkdirs()) throw IOException("Could not prepare a file for the camera.")
+        return FileProvider.getUriForFile(application, captureAuthority, File(captures, "${UUID.randomUUID()}.jpg"))
+    }
+
+    /** Deletes a photo from [newCapture]; leaves anything picked from the gallery alone. */
+    suspend fun discardCapture(uri: Uri) {
+        if (uri.authority != captureAuthority) return
+        withContext(Dispatchers.IO) { application.contentResolver.delete(uri, null, null) }
+    }
 
     suspend fun prepare(uri: Uri, chapterIndex: Int): QuestArtifact {
         var createdPath: String? = null

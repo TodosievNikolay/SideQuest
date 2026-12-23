@@ -16,11 +16,18 @@ class SetupMemoryCodecTest {
         latitude = 54.3482907,
         longitude = 18.6540233,
         sourceUrl = "https://www.openstreetmap.org/relation/1553098",
+        countryCode = "PL",
     )
 
     @Test
     fun cityRoundTrips() {
         assertEquals(city, SetupMemoryCodec.decodeCity(SetupMemoryCodec.encodeCity(city)))
+    }
+
+    @Test
+    fun aCitySavedBeforeCountryCodesStillLoads() {
+        val saved = SetupMemoryCodec.encodeCity(city).replace(",\"countryCode\":\"PL\"", "")
+        assertEquals(city.copy(countryCode = ""), SetupMemoryCodec.decodeCity(saved))
     }
 
     @Test

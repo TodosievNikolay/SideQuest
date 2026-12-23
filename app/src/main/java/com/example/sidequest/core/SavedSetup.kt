@@ -40,6 +40,7 @@ internal object SetupMemoryCodec {
         put("latitude", city.latitude)
         put("longitude", city.longitude)
         put("sourceUrl", city.sourceUrl)
+        put("countryCode", city.countryCode)
     }.toString()
 
     fun decodeCity(json: String): QuestCity? {
@@ -58,6 +59,7 @@ internal object SetupMemoryCodec {
             latitude = latitude,
             longitude = longitude,
             sourceUrl = sourceUrl,
+            countryCode = root.text("countryCode").orEmpty(),
         )
     }
 

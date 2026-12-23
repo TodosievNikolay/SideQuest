@@ -23,6 +23,22 @@ class PlaceLinksTest {
     }
 
     @Test
+    fun walkingRouteGoesFromTheFirstStopToTheLastInOrder() {
+        val second = park.copy(latitude = 54.42, longitude = 18.57)
+        val third = park.copy(latitude = 54.43, longitude = 18.58)
+        assertEquals(
+            "https://www.google.com/maps/dir/?api=1&travelmode=walking" +
+                "&origin=54.410800%2C18.559400&waypoints=54.420000%2C18.570000&destination=54.430000%2C18.580000",
+            PlaceLinks.walkingRoute(listOf(park, second, third)),
+        )
+        assertEquals(
+            "https://www.google.com/maps/dir/?api=1&travelmode=walking" +
+                "&origin=54.410800%2C18.559400&destination=54.430000%2C18.580000",
+            PlaceLinks.walkingRoute(listOf(park, third)),
+        )
+    }
+
+    @Test
     fun linksUseFixedNotationNearZero() {
         val nearNullIsland = park.copy(latitude = 0.0005, longitude = -0.00002)
         assertEquals("geo:0.000500,-0.000020?q=0.000500,-0.000020(Spot)", PlaceLinks.mapsApp(nearNullIsland, "Spot"))

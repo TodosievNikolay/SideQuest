@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- One photo at a time from the phone's camera app, deleted once its resized copy is saved. -->
+    <cache-path name="camera" path="camera/" />
+</paths>

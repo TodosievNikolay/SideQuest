@@ -39,8 +39,8 @@
     <string name="mood_discovery">Открытия</string>
     <string name="mood_social">Общение</string>
     <string name="companions">Компания</string>
-    <string name="play_solo">Один</string>
-    <string name="play_in_group">Группа</string>
+    <string name="play_solo">В одиночку</string>
+    <string name="play_in_group">Группой</string>
     <string name="optional_interests">Интересы (необязательно)</string>
     <string name="generate_adventure">Создать приключение</string>
     <string name="generating_adventure">Создаём приключение…</string>
@@ -64,7 +64,7 @@
     <string name="adventure_chapter_number">Глава %1$d</string>
     <string name="quest_chapter_progress">Глава %1$d из %2$d</string>
     <string name="chapter_task">Твоё задание</string>
-    <string name="completion_criteria">Как выполнить</string>
+    <string name="completion_criteria">Готово, если</string>
     <string name="mission_xp_reward">Награда за миссию · %1$d XP</string>
     <string name="complete_mission">Миссия выполнена</string>
     <string name="quest_saving_progress">Сохраняем прогресс…</string>
@@ -73,14 +73,13 @@
     <string name="quest_completed_chapters">Все главы пройдены: %1$d.</string>
     <string name="quest_xp_earned">+%1$d XP</string>
     <string name="your_discovery">Твоя находка</string>
-    <string name="discovery_story_hint">Опиши, что ты нашёл. Заметка и выбранное направление отправятся ИИ, чтобы изменить следующую главу.</string>
+    <string name="discovery_story_hint">Опиши свою находку. Заметка и выбранное направление отправятся ИИ, чтобы изменить следующую главу.</string>
     <string name="discovery_final_hint">Запиши результат последней миссии, чтобы сохранить его вместе с приключением.</string>
     <string name="discovery_character_count">%1$d / %2$d</string>
     <string name="discovery_choose_direction">Выбери, куда пойдёт история</string>
     <string name="discovery_choice_examine">Присмотреться</string>
     <string name="discovery_choice_connect">Связать улики</string>
     <string name="discovery_direction">Направление истории · %1$s</string>
-    <string name="previous_discovery">Твоя предыдущая находка</string>
     <string name="discovery_saved">Находка и прогресс сохранены</string>
     <string name="adaptation_title">Измени следующую главу</string>
     <string name="adaptation_updating">Вплетаем твою находку в следующую главу…</string>
@@ -108,7 +107,7 @@
     <string name="shortcut_journal_long">Журнал приключений</string>
     <string name="shortcut_continue_short">Продолжить</string>
     <string name="shortcut_continue_long">Продолжить приключение</string>
-    <string name="open_map">Посмотреть на OpenStreetMap</string>
+    <string name="open_map">OpenStreetMap</string>
     <string name="settlement_area_name">Окрестности: %1$s</string>
     <string name="settlement_area_note">Метка показывает район населённого пункта. Выбери рядом общедоступное место и выполни там все три задания.</string>
     <string name="mapped_places_note">Места взяты из картографических данных. Перед выходом проверь доступ и пеший маршрут.</string>
@@ -140,7 +139,7 @@
     <string name="profile_completed_missions">Выполнено миссий</string>
     <string name="profile_discoveries">Записано находок</string>
     <string name="profile_photos">Собрано фото</string>
-    <string name="profile_weekly_streak">Недель подряд</string>
+    <string name="profile_weekly_streak">Серия</string>
     <string name="achievement_unlocked">Получено</string>
     <string name="achievement_locked">Ещё впереди</string>
     <string name="achievement_first_quest">Первое приключение</string>
@@ -168,7 +167,7 @@
     <string name="photo_importing">Сохраняем фото…</string>
     <string name="photo_analyzing">Ищем детали на фото…</string>
     <string name="photo_import_error">Не удалось открыть фото. Выбери другое изображение или опиши находку текстом.</string>
-    <string name="photo_analysis_error">Не удалось распознать фото. Попробуй снова или опиши находку сам.</string>
+    <string name="photo_analysis_error">Не удалось распознать фото. Попробуй снова или опиши находку текстом.</string>
     <string name="photo_analysis_notice">Для анализа фото может быть отправлено облачному ИИ. Проверь описание перед использованием.</string>
     <string name="analyze_photo">Анализировать фото</string>
     <string name="analyze_photo_again">Анализировать ещё раз</string>
@@ -189,11 +188,11 @@
     <string name="on_device_download_error">Модель не скачалась до конца. Попробуй снова или продолжай с облачным ИИ.</string>
     <string name="download_on_device_model">Скачать локальную модель</string>
     <string name="refresh_ai_status">Обновить статус ИИ</string>
-    <string name="end_adventure">Завершить приключение</string>
-    <string name="end_adventure_title">Завершить это приключение?</string>
+    <string name="end_adventure">Завершить досрочно</string>
+    <string name="end_adventure_title">Завершить это приключение досрочно?</string>
     <string name="end_adventure_description">Полученный опыт и находки останутся в журнале. Ты сможешь начать новое приключение.</string>
     <string name="keep_exploring">Продолжить исследование</string>
-    <string name="quest_ended">Приключение завершено</string>
+    <string name="quest_ended">Приключение завершено досрочно</string>
     <string name="quest_ended_note">Твой прогресс и находки сохранены в журнале.</string>
     <string name="link_open_error">Не удалось открыть ссылку. Установи или включи браузер и попробуй снова.</string>
 
@@ -213,7 +212,7 @@
     <string name="premium_free_plan">Бесплатный план · %1$d новых приключения в неделю</string>
     <string name="premium_manage">Управлять подпиской</string>
     <string name="premium_loading">Загружаем варианты подписки…</string>
-    <string name="premium_unavailable">Подписки сейчас недоступны. Убедись, что Google Play установлен и ты вошёл в аккаунт, затем попробуй снова.</string>
+    <string name="premium_unavailable">Подписки сейчас недоступны. Проверь, что Google Play установлен и в нём выполнен вход в аккаунт, затем попробуй снова.</string>
     <string name="premium_pending">Платёж обрабатывается. Premium включится, как только Google Play его подтвердит.</string>
     <string name="premium_failed">Покупка не прошла. Деньги не списаны. Попробуй снова.</string>
     <string name="premium_already_owned">На этом аккаунте Google уже есть Premium. Восстанавливаем…</string>

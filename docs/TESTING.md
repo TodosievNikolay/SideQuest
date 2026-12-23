@@ -2,7 +2,22 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.10 · 23 December 2026 · bundle for the closed test
+## 1.0.11 · 23 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.11.aab` (version code 17, SHA-256 `2b7f3a88c2494501ecd327a8433920eb451fede5125508e42d7e221c899bd302`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.10 bundle and has the same certificate. The adventure limits are on.
+
+- All 148 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build): 31 passed and none failed, including the 5 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped. The service checks compare English names and words, so set the app language to English before running them: with Russian, five of them fail.
+- **City search:** the Russian names of ten foreign cities (Берлин, Прага, Париж, Варшава and others) are all found. Before, Photon alone missed some of them or offered a village instead.
+- **Route:** **Show the whole route** opened a walking route in Google Maps through all three stops in Gdańsk without location access. Google's walk there was 2.1 km for a preview that said "At least 650 m between stops", because the river has few bridges. The preview therefore gives the straight-line minimum and has the route link next to it.
+- **Camera:** a photo taken with **Take photo** was attached to the chapter and `cache/camera` was empty afterwards, also when Android closed SideQuest while the camera was open.
+- **Russian stories:** 9 of 10 adventures for Moscow and Gdańsk were created with the final prompt; one ended with a timeout. Place names no longer appear in the wrong case. Occasional typos and slips such as "соберите" instead of "собери" remain.
+- The largest text size (200%) was checked on the setup, home, journal, profile, preview and chapter screens and in the dialog for ending an adventure.
+- **The bundle itself:** an APK made from it with bundletool (signed with the debug key so it could replace the debug build) played three chapters to the end on the emulator, with a camera photo and two chapters rewritten from discoveries, and no crash. It also refused a fourth adventure in the same week. City search and a new adventure were checked in a separate build of the same code, shrunk the same way but without the limit.
+
+Still to check: App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.10 · 23 December 2026
 
 The signed bundle is `dist/SideQuest-1.0.10.aab` (version code 16, SHA-256 `28fcb66f8a9b5d190a5f7cdecde961f6a24dad2a1dc69f767f2128417f3d99f9`), built with `scripts/build-signed-apk.ps1 -Bundle`. It carries the same certificate as earlier signed builds and Play Integrity, not the debug App Check provider. The adventure limits are on again.
 
@@ -11,8 +26,6 @@ The signed bundle is `dist/SideQuest-1.0.10.aab` (version code 16, SHA-256 `28fc
 - **Limits:** the counter went from 3 to 0 with three adventures. Then **Generate adventure** was disabled, the setup screen showed when the next one unlocks (English and Russian, also after restarting the app), and **Get Premium** opened the paywall. Without the subscription in Play Console it says that subscriptions aren't available.
 - **Failed adventures, fixed.** In 16 adventures requested before the fix, the main model's text was refused 6 times for the length of one field, which cost a second request. The lengths measured after the fix show why: about half of the English texts are slightly longer than asked. "Gemini Developer API is overloaded" ended with a general error without trying the backup model. The app now accepts fields up to 1.5 times the requested length and treats that message as busy. After the fix, 14 of 14 adventures (8 English, 6 Russian) in the shrunk release build succeeded with the main model in 5–10 seconds. Gemini did not report an overload during these runs, so that path is covered only by a JVM test.
 - **The bundle itself:** an APK made from it with bundletool (signed with the debug key so it could replace the debug build) ran a whole adventure on the emulator: generation, three chapters with discoveries, two chapters rewritten from them, completion and the journal, with no crash.
-
-Still to check: App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
 
 ## 1.0.9 · 23 December 2026
 
@@ -123,7 +136,7 @@ Read the runner output. An ADB process exit code by itself does not establish th
 
 ## Opt-in service checks
 
-Network and local-model checks require explicit runner arguments. They may consume the project's existing service quota. Run only the needed check and avoid repeated bulk lookups against the public Photon service.
+Network and local-model checks require explicit runner arguments and the app in English (`adb shell cmd locale set-app-locales io.github.todosievnikolay.sidequest --locales en`), because they compare English names. They may consume the project's existing service quota. Run only the needed check and avoid repeated bulk lookups against the public Photon service.
 
 | Test class | Enable argument | Purpose |
 | --- | --- | --- |
@@ -200,7 +213,9 @@ Never assume that a remote Pixel 9, a Pixel-named emulator, or an available mode
 | --- | --- |
 | New quest | Correct country/region, exactly three chapters, authoritative mapped locations, bounded duration/cost |
 | Text discovery | Nonblank note and an explicit direction for chapters 1/2; saved before adaptation |
+| Photo from the camera | The phone's camera app opens without a permission request; the picture is attached and `cache/camera` is empty afterwards |
 | Photo selection | System picker, bounded local preview, no automatic analysis request |
+| Whole route | Google Maps shows a walking route through the remaining stops, also without location access |
 | Photo analysis and correction | Explicit request, actual source/model badge, **Use description**, editable reviewed note |
 | Completed mission | One progress increment and 50 XP even after repeated taps |
 | Story failure/offline | Discovery retained; retry or continue original chapter |

@@ -3,6 +3,7 @@ package com.example.sidequest.store
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -119,7 +122,7 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
     fun firstChapter() = capture("3-chapter") { Quest(active.copy(completedChapters = 0, discoveries = emptyList()), it) }
 
     @Test
-    fun changedChapter() = capture("4-discovery") { Quest(active, it) }
+    fun changedChapter() = capture("4-discovery", scrollTo = R.string.report_ai_text) { Quest(active, it) }
 
     @Test
     fun journal() = capture("5-journal") {
@@ -165,12 +168,13 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
         onRetryLoading = {}, onBack = {}, modifier = modifier,
     )
 
-    private fun capture(name: String, screen: @Composable (Modifier) -> Unit) {
+    private fun capture(name: String, @StringRes scrollTo: Int? = null, screen: @Composable (Modifier) -> Unit) {
         compose.setContent {
             SideQuestTheme {
                 Surface(Modifier.fillMaxSize()) { screen(Modifier.padding(top = 12.dp)) }
             }
         }
+        scrollTo?.let { compose.onNodeWithText(compose.activity.getString(it)).performScrollTo() }
         save(name, 1080, 1920)
     }
 
@@ -291,7 +295,7 @@ private val russianSample = StoreScreenshots.Sample(
             "Записано хотя бы три звука.", saxonGarden,
         ),
         chapter(
-            "Колокол, который медлит", "Колокол, который ты слышал, опаздывает. Кто-то растягивает минуту здесь.",
+            "Колокол, который медлит", "Колокол из твоей заметки опаздывает. Кто-то растягивает минуту здесь.",
             "Медленно обойди колонну и посчитай шаги. Выбери деталь, которая кажется самой старой.",
             "Есть число шагов и одна старая деталь.", castleSquare,
         ),

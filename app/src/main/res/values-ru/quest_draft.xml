@@ -1,7 +1,7 @@
 <resources>
     <string name="end_adventure_discards_draft">Черновик этой главы будет удалён.</string>
     <string name="replace_discovery_title">Заменить заметку?</string>
-    <string name="replace_discovery_message">Описание фото заменит текст, который ты написал в этой главе.</string>
+    <string name="replace_discovery_message">Описание фото заменит твой текст в этой главе.</string>
     <string name="replace_discovery_confirm">Заменить</string>
     <string name="replace_discovery_cancel">Оставить заметку</string>
 </resources>

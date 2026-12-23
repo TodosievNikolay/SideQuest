@@ -2,7 +2,7 @@
     <string name="show_saved_story">Посмотреть главы и места</string>
     <string name="hide_saved_story">Скрыть главы и места</string>
     <string name="share_unavailable">Не нашлось приложения, чтобы поделиться приключением.</string>
-    <string name="finish_before_starting">Чтобы начать новое приключение, пройди или заверши «%1$s». Прогресс и находки останутся в журнале.</string>
+    <string name="finish_before_starting">Чтобы начать новое приключение, пройди до конца или заверши досрочно «%1$s». Прогресс и находки останутся в журнале.</string>
     <string name="home_profile">Профиль</string>
     <string name="home_level">Уровень %1$d</string>
     <string name="home_xp">%1$d XP</string>

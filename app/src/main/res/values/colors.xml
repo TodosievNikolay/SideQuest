@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The background of SideQuestTheme, so the launch screen turns into the app without a flash. -->
+    <color name="app_background">#FF101713</color>
     <!-- The dark forest green of the launcher icon, behind the amber glyphs of the launcher shortcuts. -->
     <color name="shortcut_icon_background">#FF1E3327</color>
 </resources>

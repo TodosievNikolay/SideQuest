@@ -252,8 +252,9 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
                 Log.w("QuestPhoto", "Could not import a photo (${error.javaClass.simpleName})")
                 mutablePhotoState.update { it.copy(operation = PhotoOperation.IDLE, error = PhotoError.IMPORT_FAILED) }
             } finally {
-                if (!attached && preparedPath != null) {
-                    withContext(NonCancellable) { photoStore.delete(preparedPath) }
+                withContext(NonCancellable) {
+                    if (!attached && preparedPath != null) photoStore.delete(preparedPath)
+                    photoStore.discardCapture(uri)
                 }
             }
         }

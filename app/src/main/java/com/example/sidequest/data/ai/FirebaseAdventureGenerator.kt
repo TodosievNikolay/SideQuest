@@ -37,7 +37,8 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             responseMimeType = "application/json"
             responseSchema = schema
             maxOutputTokens = 2_048
-            temperature = 1.15f
+            // Russian comes out with misspelled words at the higher value; the story seed already adds variety.
+            temperature = if (request.storyLanguage == "Russian") 0.85f else 1.15f
             topP = 0.95f
         }
         val seed = StorySeed.random()
@@ -67,7 +68,7 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             })
         }
         val prompt = "Create one playable adventure using this JSON as player preferences. " +
-            "Write every text field in ${request.storyLanguage}.${informalAddressHint(request.storyLanguage)}\n$preferences"
+            "Write every text field in ${request.storyLanguage}.${languageHint(request.storyLanguage)}\n$preferences"
 
         return requestAdventureWithFallback(prompt) { modelName, timeoutMillis, message ->
             if (modelName == BACKUP_ADVENTURE_MODEL) {
@@ -180,8 +181,16 @@ private val AdventureInstructions = """
 """.trimIndent()
 
 /** Only Russian requests see Cyrillic examples, so they cannot pull an English story into Russian. */
-internal fun informalAddressHint(storyLanguage: String): String =
-    if (storyLanguage.equals("Russian", ignoreCase = true)) " Address the player as \"ты\", never \"вы\"." else ""
+internal fun languageHint(storyLanguage: String): String =
+    if (storyLanguage.equals("Russian", ignoreCase = true)) {
+        " Address the player as \"ты\", never \"вы\". The player's gender is unknown: never describe the player with " +
+            "past-tense verbs, short adjectives or nouns that show gender (not \"ты нашёл\", \"ты должен\", \"герой\"). " +
+            "Use the present, the imperative or a noun instead (\"найди\", \"тебе нужно\", \"твоя находка\"). " +
+            "Do not write the names of the mapped places in any chapter field, because the app shows the name above " +
+            "each chapter: call the place \"здесь\", \"площадь\", \"сквер\" or \"парк\" in the right case."
+    } else {
+        ""
+    }
 
 internal data class StorySeed(val genre: String, val hook: String, val taskStyles: List<String>) {
     companion object {
