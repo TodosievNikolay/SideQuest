@@ -6,14 +6,14 @@ After each task, write down what you noticed. The next chapter picks up your dis
 MADE FOR WALKING
 • Works for cities, towns and villages found on OpenStreetMap
 • 30 minutes to 3 hours, alone or with friends
-• Open each place in your maps app
+• Open each place in your maps app, or see the whole walking route in Google Maps
 • Have the chapter read aloud and keep your phone in your pocket
 • An adventure you’ve started can be played offline
 
 KEEP WHAT YOU FIND
 • A journal with every adventure, note and photo, with search
 • Levels, achievements and a weekly streak
-• Add a photo to a chapter and, if you like, let AI describe it for your notes
+• Take or add a photo in a chapter and, if you like, let AI describe it for your notes
 
 YOUR DATA
 • No account and no ads

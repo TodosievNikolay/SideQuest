@@ -3,6 +3,7 @@ package com.example.sidequest.data.places
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.isSettlementArea
+import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -57,7 +58,7 @@ class PhotonPlacesServiceTest {
                 )
             } else {
                 collection(
-                    settlement(3, "Odessa", "village", "United States"),
+                    settlement(3, "Odessa", "village", "United States", latitude = 48.3),
                     settlement(4, "Odessa", "village", "Canada"),
                     settlement(1, "Odessa", "city", "United States"),
                 )
@@ -211,9 +212,9 @@ class PhotonPlacesServiceTest {
     @Test
     fun twoEmptySuccessfulGroupsRemainNotFound() {
         var requests = 0
-        val service = PhotonPlacesService { _, _ ->
+        val service = PhotonPlacesService { path, _ ->
             requests++
-            collection()
+            if (path.startsWith("nominatim/")) "[]" else collection()
         }
 
         val caught = assertThrows(PlaceLookupException::class.java) {
@@ -221,7 +222,81 @@ class PhotonPlacesServiceTest {
         }
 
         assertEquals(PlaceLookupError.NOT_FOUND, caught.reason)
-        assertEquals(2, requests)
+        assertEquals(3, requests)
+    }
+
+    @Test
+    fun asksNominatimWhenPhotonFindsNothing() = runBlocking {
+        val service = PhotonPlacesService { path, _ ->
+            if (path.startsWith("nominatim/")) "[${nominatimSettlement(1553098, "Gdańsk", "city")}]" else collection()
+        }
+
+        assertEquals(listOf("Gdańsk"), service.searchCities("Danzig").map { it.name })
+    }
+
+    @Test
+    fun aCyrillicNameIsSearchedInNominatimFirst() = runBlocking {
+        for (language in MapLanguage.entries) {
+            val paths = mutableListOf<String>()
+            val service = PhotonPlacesService({ language }) { path, parameters ->
+                paths += path
+                assertTrue(parameters.contains("accept-language" to language.nominatim))
+                "[${nominatimSettlement(1553098, "Гданьск", "city")}]"
+            }
+
+            val city = service.searchCities("Гданьск").single()
+
+            assertEquals(listOf("nominatim/search"), paths)
+            assertEquals("PL", city.countryCode)
+        }
+    }
+
+    @Test
+    fun aMisspelledCyrillicNameStillReachesPhoton() = runBlocking {
+        val service = PhotonPlacesService({ MapLanguage.RUSSIAN }) { path, _ ->
+            if (path.startsWith("nominatim/")) "[]" else collection(settlement(1, "Moscow", "city", "Russia"))
+        }
+
+        assertEquals(listOf("Moscow"), service.searchCities("Масква").map { it.name })
+    }
+
+    @Test
+    fun aFailedNominatimSearchIsNotReportedAsAMissingCity() {
+        val service = PhotonPlacesService({ MapLanguage.RUSSIAN }) { path, _ ->
+            if (path.startsWith("nominatim/")) throw PlaceLookupException(PlaceLookupError.NETWORK) else collection()
+        }
+
+        val caught = assertThrows(PlaceLookupException::class.java) {
+            runBlocking { service.searchCities("Прага") }
+        }
+
+        assertEquals(PlaceLookupError.NETWORK, caught.reason)
+    }
+
+    @Test
+    fun switchingTheLanguageDoesNotReuseNamesFromTheOtherOne() = runBlocking {
+        var language = MapLanguage.ENGLISH
+        val service = PhotonPlacesService({ language }) { path, _ ->
+            if (path.startsWith("nominatim/")) "[${nominatimSettlement(1, "Гданьск", "city")}]"
+            else collection(settlement(1, "Gdansk", "city", "Poland"))
+        }
+
+        assertEquals("Gdansk", service.searchCities("Gdansk").single().name)
+        language = MapLanguage.RUSSIAN
+        assertEquals("Гданьск", service.searchCities("Gdansk").single().name)
+    }
+
+    @Test
+    fun aSettlementMappedTwiceIsOfferedOnce() = runBlocking {
+        val service = PhotonPlacesService { _, parameters ->
+            if (parameters.contains("osm_tag" to "place:city")) {
+                collection(settlement(1, "Kurchatov", "city", "Kazakhstan"), settlement(2, "Kurchatov", "city", "Kazakhstan"))
+            } else {
+                collection(settlement(3, "Kurchatov", "village", "Kazakhstan", latitude = 44.0))
+            }
+        }
+
+        assertEquals(listOf("node:1", "node:3"), service.searchCities("Kurchatov").map { it.id })
     }
 
     @Test
@@ -297,6 +372,60 @@ class PhotonPlacesServiceTest {
         assertTrue(picks.all { trio -> trio.map { it.id }.toSet().size == 3 })
         assertTrue(picks.map { trio -> trio.map { it.id } }.toSet().size > 1)
         assertEquals(1, requests)
+    }
+
+    @Test
+    fun squaresWithTheSameNameCountAsOnePlace() = runBlocking {
+        val service = PhotonPlacesService { _, _ ->
+            collection(square(1, "Red Square"), square(2, "red square"), square(3, "Theatre Square"))
+        }
+
+        repeat(10) {
+            val names = service.chapterPlaces(village, 60).map { it.name }.toSet()
+            assertEquals(setOf("Red Square", "Theatre Square"), names)
+        }
+    }
+
+    @Test
+    fun placeNamesAreRussianWhereStreetsAreSignedInCyrillic() = runBlocking {
+        for ((countryCode, expected) in listOf("RU" to "default", "GE" to "en", "" to "en")) {
+            var requested: String? = null
+            val service = PhotonPlacesService({ MapLanguage.RUSSIAN }) { _, parameters ->
+                requested = parameters.first { it.first == "lang" }.second
+                collection(square(1, "Square"))
+            }
+
+            service.chapterPlaces(village.copy(countryCode = countryCode), 60)
+
+            assertEquals(expected, requested)
+        }
+    }
+
+    @Test
+    fun placesAcrossTheBorderAreRecognisedByCountryCodeInAnyLanguage() = runBlocking {
+        val service = PhotonPlacesService({ MapLanguage.RUSSIAN }) { _, _ ->
+            collection(
+                square(1, "Home", country = "Polska", countryCode = "PL"),
+                square(2, "Abroad", country = "Polska", countryCode = "DE"),
+            )
+        }
+
+        val places = service.chapterPlaces(village.copy(country = "Польша", countryCode = "PL"), 60)
+
+        assertEquals(setOf("Home"), places.map { it.name }.toSet())
+    }
+
+    @Test
+    fun stopsFitTheAvailableTime() {
+        // About 0.67 km between neighbours: a 30-minute walk has time for two of them, an hour for all three.
+        val row = (0..2).map { stop(it, latitude = village.latitude + it * 0.006) }
+        repeat(20) { seed ->
+            assertEquals(2, pickStops(village, row, 30, Random(seed)).size)
+            assertEquals(3, pickStops(village, row, 60, Random(seed)).size)
+        }
+        // Places more than a kilometre apart cannot share a 30-minute walk.
+        val apart = listOf(stop(1, village.latitude), stop(2, village.latitude + 0.01))
+        assertEquals(1, pickStops(village, apart, 30).size)
     }
 
     @Test
@@ -506,17 +635,37 @@ class PhotonPlacesServiceTest {
         {
             "osm_type":"relation","osm_id":$id,"lat":"54.3482907","lon":"18.6540233",
             "category":"boundary","type":"administrative","addresstype":"$addressType","name":"$name",
-            "address":{"state":"Pomeranian Voivodeship","country":"Poland"}
+            "address":{"state":"Pomeranian Voivodeship","country":"Poland","country_code":"pl"}
         }
     """.trimIndent()
 
     private fun collection(vararg features: String) = """{"features":[${features.joinToString()}]}"""
 
-    private fun settlement(id: Long, name: String, type: String, country: String) = """
+    private fun stop(id: Int, latitude: Double) = QuestPlace(
+        id = "node:$id", name = "Square $id", category = "Square",
+        latitude = latitude, longitude = village.longitude,
+        sourceUrl = "https://www.openstreetmap.org/node/$id",
+    )
+
+    private fun square(id: Int, name: String, country: String = "Poland", countryCode: String = "PL") = """
+        {
+            "properties":{"osm_type":"N","osm_id":$id,"name":"$name","osm_key":"place","osm_value":"square",
+                "country":"$country","countrycode":"$countryCode"},
+            "geometry":{"type":"Point","coordinates":[18.082,54.789]}
+        }
+    """.trimIndent()
+
+    private fun settlement(
+        id: Long,
+        name: String,
+        type: String,
+        country: String,
+        latitude: Double = 54.7887218,
+    ) = """
         {
             "properties":{"osm_type":"N","osm_id":$id,"name":"$name",
                 "osm_key":"place","osm_value":"$type","country":"$country"},
-            "geometry":{"type":"Point","coordinates":[18.0812105,54.7887218]}
+            "geometry":{"type":"Point","coordinates":[18.0812105,$latitude]}
         }
     """.trimIndent()
 }

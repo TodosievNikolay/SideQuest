@@ -65,7 +65,7 @@
     <string name="adventure_chapter_number">Chapter %1$d</string>
     <string name="quest_chapter_progress">Chapter %1$d of %2$d</string>
     <string name="chapter_task">Your task</string>
-    <string name="completion_criteria">How to complete</string>
+    <string name="completion_criteria">Done when</string>
     <string name="mission_xp_reward">Mission reward · %1$d XP</string>
     <string name="complete_mission">Complete mission</string>
     <string name="quest_saving_progress">Saving progress…</string>
@@ -81,7 +81,6 @@
     <string name="discovery_choice_examine">Look closer</string>
     <string name="discovery_choice_connect">Connect clues</string>
     <string name="discovery_direction">Story direction · %1$s</string>
-    <string name="previous_discovery">Your previous discovery</string>
     <string name="discovery_saved">Discovery and progress saved</string>
     <string name="adaptation_title">Shape the next chapter</string>
     <string name="adaptation_updating">Weaving your discovery into the next chapter…</string>
@@ -109,7 +108,7 @@
     <string name="shortcut_journal_long">Adventure journal</string>
     <string name="shortcut_continue_short">Continue</string>
     <string name="shortcut_continue_long">Continue adventure</string>
-    <string name="open_map">View on OpenStreetMap</string>
+    <string name="open_map">OpenStreetMap</string>
     <string name="settlement_area_name">Area near %1$s</string>
     <string name="settlement_area_note">The pin marks the settlement area. Choose a public spot nearby and do all three tasks there.</string>
     <string name="mapped_places_note">Places come from map data. Check public access and the walking route before setting off.</string>

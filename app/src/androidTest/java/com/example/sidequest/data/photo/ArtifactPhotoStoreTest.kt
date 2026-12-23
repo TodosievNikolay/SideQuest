@@ -52,6 +52,42 @@ class ArtifactPhotoStoreTest {
     }
 
     @Test
+    fun keepsOnlyTheResizedCopyOfAPhotoTakenWithTheCamera(): Unit = runBlocking {
+        val captures = File(context.cacheDir, "camera")
+        val abandoned = store.newCapture()
+        val capture = store.newCapture()
+        assertEquals(listOf(capture.lastPathSegment), writeCapture(capture).let { captures.list()!!.toList() })
+        assertFalse(abandoned == capture)
+
+        val artifact = store.prepare(capture, 1).also { artifactPaths += it.relativePath }
+        store.discardCapture(capture)
+
+        assertEquals(0, captures.list()!!.size)
+        assertNotNull(store.loadBitmap(artifact.relativePath))
+    }
+
+    @Test
+    fun discardingACaptureLeavesAGalleryPhotoAlone(): Unit = runBlocking {
+        val source = newSource()
+        writeCapture(source)
+
+        store.discardCapture(source)
+
+        resolver.openInputStream(source)!!.use { assertTrue(it.read() >= 0) }
+    }
+
+    private fun writeCapture(target: Uri) {
+        val bitmap = Bitmap.createBitmap(1_600, 1_200, Bitmap.Config.ARGB_8888)
+        try {
+            resolver.openOutputStream(target, "w")!!.use {
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it))
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun preparesOrientedBoundedJpegWithoutLocationMetadataAndReloadsIt(): Unit = runBlocking {
         val source = newSource()
         val bitmap = Bitmap.createBitmap(2_400, 1_200, Bitmap.Config.ARGB_8888)

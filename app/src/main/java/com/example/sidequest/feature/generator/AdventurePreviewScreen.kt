@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,9 +33,14 @@ import com.example.sidequest.data.billing.QuotaStatus
 import com.example.sidequest.data.report.AiReportSource
 import com.example.sidequest.data.report.reportText
 import com.example.sidequest.domain.adventure.Adventure
+import com.example.sidequest.domain.adventure.QuestPlace
+import com.example.sidequest.domain.adventure.routeKm
+import com.example.sidequest.domain.adventure.stops
 import com.example.sidequest.feature.quest.QuestChapterCard
 import com.example.sidequest.feature.quest.MappedPlacesNotice
+import com.example.sidequest.feature.quest.WholeRouteLink
 import com.example.sidequest.feature.report.AiReportControl
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -53,6 +59,7 @@ fun AdventurePreviewScreen(
     modifier: Modifier = Modifier,
 ) {
     BackHandler(enabled = regenerating, onBack = onCancelRegeneration)
+    val stops = remember(adventure) { adventure.chapters.stops }
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -88,7 +95,10 @@ fun AdventurePreviewScreen(
                 stringResource(R.string.estimated_cost_pln, adventure.estimatedCostPln)
             }
             Estimate(text = cost)
+            walkingDistance(stops)?.let { Estimate(text = it) }
         }
+        // Before starting: a river or a railway can make the real walk much longer than the straight line.
+        WholeRouteLink(stops)
         Text(
             text = adventure.introduction,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -159,6 +169,17 @@ fun AdventurePreviewScreen(
             MappedPlacesNotice()
         }
         AiReportControl(AiReportSource.PREVIEW, adventure.reportText())
+    }
+}
+
+/** Rounded down, because the straight line between stops is the least the player will walk. */
+@Composable
+private fun walkingDistance(stops: List<QuestPlace>): String? {
+    val metres = (routeKm(stops) * 1_000).toInt() / 50 * 50
+    return when {
+        metres == 0 -> null
+        metres < 1_000 -> stringResource(R.string.walk_at_least_m, metres)
+        else -> stringResource(R.string.walk_at_least_km, String.format(Locale.getDefault(), "%.1f", metres / 100 / 10.0))
     }
 }
 

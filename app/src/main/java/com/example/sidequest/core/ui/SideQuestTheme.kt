@@ -16,7 +16,12 @@ private val SideQuestColors = darkColorScheme(
     onBackground = Color(0xFFF2F4ED),
     surface = Color(0xFF101713),
     onSurface = Color(0xFFF2F4ED),
+    surfaceContainerLowest = Color(0xFF0B110D),
     surfaceContainerLow = Color(0xFF19241D),
+    // Menus, dialogs and switches: without these Material's violet defaults show through.
+    surfaceContainer = Color(0xFF1D2922),
+    surfaceContainerHigh = Color(0xFF24322A),
+    surfaceContainerHighest = Color(0xFF2C3B32),
     surfaceVariant = Color(0xFF29362D),
     onSurfaceVariant = Color(0xFFBBC9BC),
     outline = Color(0xFF819186),

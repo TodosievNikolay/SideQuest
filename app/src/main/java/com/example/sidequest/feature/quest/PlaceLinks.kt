@@ -21,6 +21,18 @@ internal object PlaceLinks {
         return "https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=$zoom/$latitude/$longitude"
     }
 
+    /**
+     * Google Maps walking directions from the first stop to the last, in the app or a browser. They start at a
+     * stop rather than at the player, because without location access Maps drops the whole route.
+     */
+    fun walkingRoute(stops: List<QuestPlace>): String {
+        val points = stops.map { encode("${coordinate(it.latitude)},${coordinate(it.longitude)}") }
+        val between = points.drop(1).dropLast(1)
+        return "https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${points.first()}" +
+            (if (between.isEmpty()) "" else "&waypoints=${between.joinToString("%7C")}") +
+            "&destination=${points.last()}"
+    }
+
     // Fixed notation: Double.toString would write small values such as 0.0005 as 5.0E-4.
     private fun coordinate(value: Double): String = String.format(Locale.ROOT, "%.6f", value)
 

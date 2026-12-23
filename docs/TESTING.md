@@ -200,7 +200,9 @@ Never assume that a remote Pixel 9, a Pixel-named emulator, or an available mode
 | --- | --- |
 | New quest | Correct country/region, exactly three chapters, authoritative mapped locations, bounded duration/cost |
 | Text discovery | Nonblank note and an explicit direction for chapters 1/2; saved before adaptation |
+| Photo from the camera | The phone's camera app opens without a permission request; the picture is attached and `cache/camera` is empty afterwards |
 | Photo selection | System picker, bounded local preview, no automatic analysis request |
+| Whole route | Google Maps shows a walking route through the remaining stops, also without location access |
 | Photo analysis and correction | Explicit request, actual source/model badge, **Use description**, editable reviewed note |
 | Completed mission | One progress increment and 50 XP even after repeated taps |
 | Story failure/offline | Discovery retained; retry or continue original chapter |

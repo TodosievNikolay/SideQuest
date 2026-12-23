@@ -37,7 +37,7 @@ class FirebaseChapterAdapter {
         val instructions = content { text(chapterInstructions) }
         val storyLanguage = quest.storyLanguage()
         val prompt = "Adapt the next chapter using this saved adventure and discovery data. " +
-            "Write every text field in $storyLanguage.${informalAddressHint(storyLanguage)}\n${quest.contextJson()}"
+            "Write every text field in $storyLanguage.${languageHint(storyLanguage)}\n${quest.contextJson()}"
 
         return requestAdventureWithFallback(prompt) { modelName, timeoutMillis, message ->
             val model = ai.generativeModel(

@@ -56,9 +56,11 @@ import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
 import com.example.sidequest.domain.adventure.isSettlementArea
 import com.example.sidequest.domain.adventure.PlayerProgress
+import com.example.sidequest.domain.adventure.QuestArtifact
 import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.stops
 import com.example.sidequest.feature.report.AiReportControl
 
 @Composable
@@ -181,14 +183,6 @@ private fun CurrentMission(
     val validDiscovery = discoveryText.isNotBlank() && (!hasNextChapter || choice != null)
 
     QuestIntroduction(quest)
-    quest.discoveries.lastOrNull { it.chapterIndex == quest.completedChapters - 1 }?.let { discovery ->
-        DiscoveryCard(
-            label = stringResource(R.string.previous_discovery),
-            discovery = discovery,
-            showAdaptationOutcome = true,
-        )
-        quest.artifacts.firstOrNull { it.chapterIndex == discovery.chapterIndex }?.let { SavedArtifactPhoto(it) }
-    }
     QuestChapterCard(
         label = stringResource(
             R.string.quest_chapter_progress,
@@ -202,9 +196,21 @@ private fun CurrentMission(
         narrationKey = narrationKey(quest.adventure.id, quest.completedChapters),
         onToggle = { onToggleNarration(quest, quest.completedChapters) },
     )
+    // Below the new chapter, so the task is what the player sees first. Later chapters build on every earlier note.
+    quest.discoveries.sortedByDescending(QuestDiscovery::chapterIndex).forEach { discovery ->
+        DiscoveryCard(
+            label = stringResource(R.string.discovery_chapter, discovery.chapterIndex + 1),
+            discovery = discovery,
+            showAdaptationOutcome = discovery.chapterIndex == quest.completedChapters - 1,
+            photo = quest.artifacts.firstOrNull { it.chapterIndex == discovery.chapterIndex },
+        )
+    }
     AiReportControl(AiReportSource.CHAPTER, quest.adventure.chapterReportText(quest.completedChapters))
     if (chapter.place != null) {
-        MappedPlacesNotice()
+        Column {
+            WholeRouteLink(quest.adventure.chapters.drop(quest.completedChapters).stops)
+            MappedPlacesNotice()
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ArtifactPhotoPanel(
@@ -399,7 +405,12 @@ private fun PendingDiscovery(
 }
 
 @Composable
-private fun DiscoveryCard(label: String, discovery: QuestDiscovery, showAdaptationOutcome: Boolean = false) {
+private fun DiscoveryCard(
+    label: String,
+    discovery: QuestDiscovery,
+    showAdaptationOutcome: Boolean = false,
+    photo: QuestArtifact? = null,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -414,6 +425,7 @@ private fun DiscoveryCard(label: String, discovery: QuestDiscovery, showAdaptati
                 style = MaterialTheme.typography.labelLarge,
             )
             Text(text = discovery.text, style = MaterialTheme.typography.bodyMedium)
+            photo?.let { ArtifactPhotoPreview(it, maxHeight = 120.dp) }
             discovery.choice?.let { choice ->
                 Text(
                     text = stringResource(R.string.discovery_direction, stringResource(choice.labelResource())),
@@ -703,6 +715,16 @@ internal fun MappedPlacesNotice() {
             uri = "https://www.openstreetmap.org/copyright",
         )
     }
+}
+
+/** Walking directions through these stops; nothing when there is only one place to go. */
+@Composable
+internal fun WholeRouteLink(stops: List<QuestPlace>) {
+    if (stops.size < 2) return
+    ExternalMapLink(
+        label = stringResource(R.string.open_whole_route),
+        uri = remember(stops) { PlaceLinks.walkingRoute(stops) },
+    )
 }
 
 /** Opens the place in the phone's maps app for directions, or on openstreetmap.org. */

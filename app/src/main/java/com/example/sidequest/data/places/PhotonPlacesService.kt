@@ -3,6 +3,7 @@ package com.example.sidequest.data.places
 import com.example.sidequest.BuildConfig
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
+import com.example.sidequest.domain.adventure.distanceKm
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -10,10 +11,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
-import kotlin.math.asin
 import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -45,128 +43,133 @@ private enum class PlaceSource(val endpoint: String, val testPrefix: String, val
 /**
  * Looks up settlements and nearby parks and squares in OpenStreetMap data.
  *
- * Photon is the primary source. When it fails or is too slow, the same lookup falls back to
- * Nominatim, and Photon is skipped for [PHOTON_COOLDOWN_NANOS] so later searches stay fast.
+ * Photon tolerates typos but barely knows Russian names; Nominatim knows names in every language but needs
+ * exact spelling. Each search starts with the source that suits it and asks the other one when the first
+ * fails or finds nothing. A source that failed is asked last for [COOLDOWN_NANOS] so later searches stay fast.
  */
 class PhotonPlacesService internal constructor(
+    private val language: () -> MapLanguage = { MapLanguage.ENGLISH },
     private val responseLoader: (suspend (String, List<Pair<String, String>>) -> String)?,
 ) {
-    constructor() : this(null)
+    constructor() : this({ MapLanguage.current() }, null)
 
     private val cityCache = LinkedHashMap<String, List<QuestCity>>()
     private val placeCache = LinkedHashMap<String, List<QuestPlace>>()
-    private var photonFailedAtNanos: Long? = null
+    private val failedAtNanos = mutableMapOf<PlaceSource, Long>()
 
     suspend fun searchCities(query: String): List<QuestCity> = searchCityResults(query).cities
 
     suspend fun searchCityResults(query: String): CitySearchResult {
         val trimmed = query.trim()
         if (trimmed.length !in 1..100) throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
-        val key = trimmed.lowercase(Locale.ROOT)
+        val language = language()
+        val key = "$language:${trimmed.lowercase(Locale.ROOT)}"
         return requestMutex.withLock {
             cityCache[key]?.let { return@withLock CitySearchResult(it, isPartial = false) }
-            val photonFailure = if (photonCoolingDown()) {
-                null
-            } else {
-                val photon = searchPhotonCities(trimmed)
-                if (photon.isNotEmpty() || photon.failure == null) {
-                    if (photon.isEmpty()) throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
-                    val result = CitySearchResult(photon.cities, isPartial = photon.failure != null)
-                    // A retry must be able to recover the group that failed instead of reusing an incomplete cache entry.
-                    if (!result.isPartial) cacheCities(key, photon.cities)
-                    return@withLock result
-                }
-                photonFailedAtNanos = System.nanoTime()
-                photon.failure
+            val cyrillic = trimmed.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.CYRILLIC }
+            val result = firstFound(
+                if (cyrillic || language == MapLanguage.RUSSIAN) PlaceSource.NOMINATIM else PlaceSource.PHOTON,
+            ) { source ->
+                when (source) {
+                    PlaceSource.PHOTON -> searchPhotonCities(trimmed, language)
+                    PlaceSource.NOMINATIM -> CitySearchResult(searchNominatimCities(trimmed, language), isPartial = false)
+                }.takeIf { it.cities.isNotEmpty() }
             }
-            val fallback = try {
-                NominatimResponseParser.cities(load(PlaceSource.NOMINATIM, "search", nominatimCitySearch(trimmed)))
-            } catch (error: CancellationException) {
-                throw error
+            // A retry must be able to recover the group that failed instead of reusing an incomplete cache entry.
+            if (!result.isPartial) cacheCities(key, result.cities)
+            result
+        }
+    }
+
+    /** Asks both sources in turn, [preferred] first, until one finds something. */
+    private suspend fun <T : Any> firstFound(preferred: PlaceSource, lookup: suspend (PlaceSource) -> T?): T {
+        var failure: PlaceLookupException? = null
+        var nominatimFoundNothing = false
+        for (source in PlaceSource.entries.sortedWith(compareBy({ coolingDown(it) }, { it != preferred }))) {
+            try {
+                lookup(source)?.let { return it }
+                if (source == PlaceSource.NOMINATIM) nominatimFoundNothing = true
             } catch (error: PlaceLookupException) {
                 currentCoroutineContext().ensureActive()
-                throw photonFailure ?: error
+                failedAtNanos[source] = System.nanoTime()
+                if (failure == null) failure = error
             }
-            if (fallback.isEmpty()) throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
-            cacheCities(key, fallback)
-            CitySearchResult(fallback, isPartial = false)
         }
+        // Nominatim searches the complete map, so its empty answer counts even when Photon failed.
+        throw failure?.takeUnless { nominatimFoundNothing } ?: PlaceLookupException(PlaceLookupError.NOT_FOUND)
     }
 
     /** The mapped settlement at or nearest to a position, for "Use my location". */
     suspend fun settlementAt(latitude: Double, longitude: Double): QuestCity = requestMutex.withLock {
-        var photonFailure: PlaceLookupException? = null
-        if (!photonCoolingDown()) {
-            try {
-                val response = load(
-                    PlaceSource.PHOTON,
-                    "reverse/",
-                    listOf(
-                        "lat" to latitude.toString(),
-                        "lon" to longitude.toString(),
-                        "radius" to "20",
-                        "limit" to "5",
-                        "lang" to "en",
-                    ) + SETTLEMENT_TAGS.map { "osm_tag" to it },
-                )
-                PhotonResponseParser.cities(response).firstOrNull()?.let { return@withLock it }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: PlaceLookupException) {
-                currentCoroutineContext().ensureActive()
-                photonFailedAtNanos = System.nanoTime()
-                photonFailure = error
+        val language = language()
+        firstFound(if (language == MapLanguage.RUSSIAN) PlaceSource.NOMINATIM else PlaceSource.PHOTON) { source ->
+            when (source) {
+                PlaceSource.PHOTON -> photonSettlementAt(latitude, longitude, language)
+                PlaceSource.NOMINATIM -> nominatimSettlementAt(latitude, longitude, language)
             }
         }
-        try {
-            val reverse = NominatimResponseParser.reverse(
-                load(
-                    PlaceSource.NOMINATIM,
-                    "reverse",
-                    listOf(
-                        "lat" to latitude.toString(),
-                        "lon" to longitude.toString(),
-                        "zoom" to "10",
-                        "format" to "jsonv2",
-                        "addressdetails" to "1",
-                        "accept-language" to "en",
-                    ),
+    }
+
+    private suspend fun photonSettlementAt(latitude: Double, longitude: Double, language: MapLanguage): QuestCity? =
+        PhotonResponseParser.cities(
+            load(
+                PlaceSource.PHOTON,
+                "reverse/",
+                listOf(
+                    "lat" to latitude.toString(),
+                    "lon" to longitude.toString(),
+                    "radius" to "20",
+                    "limit" to "5",
+                    "lang" to language.photon(countryCode = ""),
+                ) + SETTLEMENT_TAGS.map { "osm_tag" to it },
+            ),
+        ).firstOrNull()
+
+    private suspend fun nominatimSettlementAt(latitude: Double, longitude: Double, language: MapLanguage): QuestCity? {
+        val reverse = NominatimResponseParser.reverse(
+            load(
+                PlaceSource.NOMINATIM,
+                "reverse",
+                listOf(
+                    "lat" to latitude.toString(),
+                    "lon" to longitude.toString(),
+                    "zoom" to "10",
+                    "format" to "jsonv2",
+                    "addressdetails" to "1",
+                    "accept-language" to language.nominatim,
                 ),
-            ) ?: throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
-            reverse.city ?: reverse.settlementQuery?.let { query ->
-                NominatimResponseParser.cities(load(PlaceSource.NOMINATIM, "search", nominatimCitySearch(query)))
-                    .minByOrNull { distanceKm(latitude, longitude, it.latitude, it.longitude) }
-            } ?: throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: PlaceLookupException) {
-            currentCoroutineContext().ensureActive()
-            throw if (error.reason == PlaceLookupError.NOT_FOUND) error else photonFailure ?: error
+            ),
+        ) ?: return null
+        return reverse.city ?: reverse.settlementQuery?.let { query ->
+            searchNominatimCities(query, language)
+                .minByOrNull { distanceKm(latitude, longitude, it.latitude, it.longitude) }
         }
     }
 
-    private fun nominatimCitySearch(query: String) = listOf(
-        "q" to query,
-        "format" to "jsonv2",
-        "limit" to "10",
-        "addressdetails" to "1",
-        "accept-language" to "en",
-        "featureType" to "settlement",
-    )
+    private suspend fun searchNominatimCities(query: String, language: MapLanguage): List<QuestCity> =
+        NominatimResponseParser.cities(
+            load(
+                PlaceSource.NOMINATIM,
+                "search",
+                listOf(
+                    "q" to query,
+                    "format" to "jsonv2",
+                    "limit" to "10",
+                    "addressdetails" to "1",
+                    "accept-language" to language.nominatim,
+                    "featureType" to "settlement",
+                ),
+            ),
+        ).withoutTwins()
 
-    private class PhotonCitySearch(val cities: List<QuestCity>, val failure: PlaceLookupException?) {
-        fun isEmpty() = cities.isEmpty()
-        fun isNotEmpty() = cities.isNotEmpty()
-    }
-
-    private suspend fun searchPhotonCities(trimmed: String): PhotonCitySearch {
+    private suspend fun searchPhotonCities(trimmed: String, language: MapLanguage): CitySearchResult {
         var lookupFailure: PlaceLookupException? = null
         suspend fun matches(vararg tags: String): List<QuestCity> = try {
             PhotonResponseParser.cities(
                 load(
                     PlaceSource.PHOTON,
                     "api/",
-                    listOf("q" to trimmed, "limit" to "5", "lang" to "en") +
+                    listOf("q" to trimmed, "limit" to "5", "lang" to language.photon(countryCode = "")) +
                         tags.map { "osm_tag" to it },
                 ),
             )
@@ -179,7 +182,7 @@ class PhotonPlacesService internal constructor(
         }
         val cityMatches = matches("place:city")
         // A timeout means Photon is overloaded: waiting out a second request only delays the fallback.
-        if (lookupFailure?.cause is SocketTimeoutException) return PhotonCitySearch(cityMatches, lookupFailure)
+        lookupFailure?.takeIf { it.cause is SocketTimeoutException }?.let { throw it }
         val settlementMatches = matches("place:town", "place:village", "place:hamlet", "place:municipality")
         // Both groups stay visible: fuzzy cities must not hide a matching village,
         // and numerous namesakes must not hide a major city with an alternate spelling.
@@ -188,8 +191,9 @@ class PhotonPlacesService internal constructor(
                 cityMatches.getOrNull(index)?.let(::add)
                 settlementMatches.getOrNull(index)?.let(::add)
             }
-        }.distinctBy(QuestCity::id)
-        return PhotonCitySearch(cities, lookupFailure)
+        }.distinctBy(QuestCity::id).withoutTwins()
+        if (cities.isEmpty()) lookupFailure?.let { throw it }
+        return CitySearchResult(cities, isPartial = lookupFailure != null)
     }
 
     private fun cacheCities(key: String, cities: List<QuestCity>) {
@@ -197,9 +201,9 @@ class PhotonPlacesService internal constructor(
         cityCache[key] = cities
     }
 
-    private fun photonCoolingDown(): Boolean {
-        val failedAt = photonFailedAtNanos ?: return false
-        return System.nanoTime() - failedAt < PHOTON_COOLDOWN_NANOS
+    private fun coolingDown(source: PlaceSource): Boolean {
+        val failedAt = failedAtNanos[source] ?: return false
+        return System.nanoTime() - failedAt < COOLDOWN_NANOS
     }
 
     suspend fun chapterPlaces(city: QuestCity, durationMinutes: Int): List<QuestPlace> {
@@ -209,10 +213,11 @@ class PhotonPlacesService internal constructor(
             durationMinutes <= 90 -> 1.5
             else -> 2.0
         }
-        val key = "${city.id}:${city.latitude}:${city.longitude}:$radiusKm"
+        val language = language()
+        val key = "$language:${city.id}:${city.latitude}:${city.longitude}:$radiusKm"
         val nearby = requestMutex.withLock {
             placeCache[key]?.let { return@withLock it }
-            val result = mappedPlacesNearby(city, radiusKm)
+            val result = mappedPlacesNearby(city, radiusKm, language)
             val places = result.places.ifEmpty {
                 listOf(
                     QuestPlace(
@@ -232,14 +237,14 @@ class PhotonPlacesService internal constructor(
             places
         }
         // Vary the stops on repeat visits, but order them before the story is written.
-        return chapterOrder(city, nearby.shuffled().take(3))
+        return chapterOrder(city, pickStops(city, nearby, durationMinutes))
     }
 
     private data class NearbyPlaces(val places: List<QuestPlace>, val isPartial: Boolean = false)
 
-    private suspend fun mappedPlacesNearby(city: QuestCity, radiusKm: Double): NearbyPlaces {
+    private suspend fun mappedPlacesNearby(city: QuestCity, radiusKm: Double, language: MapLanguage): NearbyPlaces {
         var photonFailure: PlaceLookupException? = null
-        if (!photonCoolingDown()) {
+        if (!coolingDown(PlaceSource.PHOTON)) {
             try {
                 val response = load(
                     PlaceSource.PHOTON,
@@ -248,8 +253,8 @@ class PhotonPlacesService internal constructor(
                         "lat" to city.latitude.toString(),
                         "lon" to city.longitude.toString(),
                         "radius" to radiusKm.toString(),
-                        "limit" to "12",
-                        "lang" to "en",
+                        "limit" to "20",
+                        "lang" to language.photon(city.countryCode),
                         "osm_tag" to "leisure:park",
                         "osm_tag" to "place:square",
                     ),
@@ -259,7 +264,7 @@ class PhotonPlacesService internal constructor(
                 throw error
             } catch (error: PlaceLookupException) {
                 currentCoroutineContext().ensureActive()
-                photonFailedAtNanos = System.nanoTime()
+                failedAtNanos[PlaceSource.PHOTON] = System.nanoTime()
                 photonFailure = error
             }
         }
@@ -283,8 +288,8 @@ class PhotonPlacesService internal constructor(
                             "viewbox" to viewBox,
                             "bounded" to "1",
                             "format" to "jsonv2",
-                            "limit" to "12",
-                            "accept-language" to "en",
+                            "limit" to "20",
+                            "accept-language" to language.nominatimPlaces(city.countryCode),
                         ),
                     ),
                     city,
@@ -295,9 +300,7 @@ class PhotonPlacesService internal constructor(
                 if (fallbackFailure == null) fallbackFailure = error
                 emptyList()
             }
-        }.distinctBy(QuestPlace::id)
-            .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
-            .take(MAX_NEARBY_PLACES)
+        }.nearestTo(city)
         // Only a fully successful empty lookup may fall back to the settlement itself.
         if (places.isEmpty()) {
             fallbackFailure?.let { throw photonFailure ?: it }
@@ -363,7 +366,7 @@ class PhotonPlacesService internal constructor(
         private const val MAX_RESPONSE_BYTES = 1_048_576
         private val SETTLEMENT_TAGS =
             listOf("place:city", "place:town", "place:village", "place:hamlet", "place:municipality")
-        private const val PHOTON_COOLDOWN_NANOS = 3 * 60 * 1_000_000_000L
+        private const val COOLDOWN_NANOS = 3 * 60 * 1_000_000_000L
         private const val KM_PER_DEGREE = 111.32
         private const val CACHE_SIZE = 24
         private val requestMutex = Mutex()
@@ -391,6 +394,7 @@ internal object PhotonResponseParser {
             latitude = coordinates.first,
             longitude = coordinates.second,
             sourceUrl = source.second,
+            countryCode = properties.text("countrycode").uppercase(Locale.ROOT),
         )
     }.distinctBy(QuestCity::id)
 
@@ -402,12 +406,7 @@ internal object PhotonResponseParser {
                 "place" to "square" -> "Square"
                 else -> return@mapNotNull null
             }
-            val country = properties.text("country")
-            if (country.isNotBlank() && city.country.isNotBlank() &&
-                !country.equals(city.country, ignoreCase = true)
-            ) {
-                return@mapNotNull null
-            }
+            if (properties.isAbroadFrom(city)) return@mapNotNull null
             val coordinates = feature.coordinates() ?: return@mapNotNull null
             if (distanceKm(city.latitude, city.longitude, coordinates.first, coordinates.second) > radiusKm) {
                 return@mapNotNull null
@@ -422,9 +421,17 @@ internal object PhotonResponseParser {
                 longitude = coordinates.second,
                 sourceUrl = source.second,
             )
-        }.distinctBy(QuestPlace::id)
-            .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
-            .take(MAX_NEARBY_PLACES)
+        }.nearestTo(city)
+
+    /** Country names depend on the language, so they are compared only for a city saved without its code. */
+    private fun JsonObject.isAbroadFrom(city: QuestCity): Boolean {
+        val (here, there) = if (city.countryCode.isNotBlank()) {
+            city.countryCode to text("countrycode")
+        } else {
+            city.country to text("country")
+        }
+        return here.isNotBlank() && there.isNotBlank() && !here.equals(there, ignoreCase = true)
+    }
 
     private fun features(json: String): List<JsonObject> {
         val root = try {
@@ -513,6 +520,7 @@ internal object NominatimResponseParser {
             latitude = coordinates.first,
             longitude = coordinates.second,
             sourceUrl = source.second,
+            countryCode = address?.text("country_code").orEmpty().uppercase(Locale.ROOT),
         )
     }
 
@@ -569,36 +577,21 @@ internal object NominatimResponseParser {
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
 }
 
-private const val MAX_NEARBY_PLACES = 8
+private const val MAX_NEARBY_PLACES = 12
+private const val TWIN_DISTANCE_KM = 30.0
 
-/** Smallest straight-line total from the search point. Street access is up to the maps app. */
-internal fun chapterOrder(origin: QuestCity, stops: List<QuestPlace>): List<QuestPlace> {
-    require(stops.size in 1..3)
-    fun fromOrigin(place: QuestPlace) =
-        distanceKm(origin.latitude, origin.longitude, place.latitude, place.longitude)
-    fun between(a: QuestPlace, b: QuestPlace) =
-        distanceKm(a.latitude, a.longitude, b.latitude, b.longitude)
+/** The closest places first. Maps often split one square into several objects; those count as one place. */
+private fun List<QuestPlace>.nearestTo(city: QuestCity): List<QuestPlace> =
+    distinctBy(QuestPlace::id)
+        .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
+        .distinctBy { it.name.lowercase(Locale.ROOT) }
+        .take(MAX_NEARBY_PLACES)
 
-    if (stops.size == 1) return List(3) { stops.first() }
-    if (stops.size == 2) {
-        val ordered = stops.sortedBy(::fromOrigin)
-        // Keep the finale at the second stop rather than sending the player back to the first.
-        return ordered + ordered.last()
+/** Drops a repeat of the same settlement mapped as two objects, but keeps distant namesakes. */
+private fun List<QuestCity>.withoutTwins(): List<QuestCity> = fold(emptyList()) { kept, city ->
+    val isTwin = kept.any {
+        it.displayName.equals(city.displayName, ignoreCase = true) &&
+            distanceKm(it.latitude, it.longitude, city.latitude, city.longitude) < TWIN_DISTANCE_KM
     }
-    val (a, b, c) = stops
-    return listOf(
-        listOf(a, b, c), listOf(a, c, b), listOf(b, a, c),
-        listOf(b, c, a), listOf(c, a, b), listOf(c, b, a),
-    ).minBy { (first, second, third) ->
-        fromOrigin(first) + between(first, second) + between(second, third)
-    }
-}
-
-private fun distanceKm(latitude: Double, longitude: Double, otherLatitude: Double, otherLongitude: Double): Double {
-    val latitudeDelta = Math.toRadians(otherLatitude - latitude)
-    val longitudeDelta = Math.toRadians(otherLongitude - longitude)
-    val a = sin(latitudeDelta / 2) * sin(latitudeDelta / 2) +
-        cos(Math.toRadians(latitude)) * cos(Math.toRadians(otherLatitude)) *
-        sin(longitudeDelta / 2) * sin(longitudeDelta / 2)
-    return 6_371.0 * 2 * asin(sqrt(a.coerceIn(0.0, 1.0)))
+    if (isTwin) kept else kept + city
 }

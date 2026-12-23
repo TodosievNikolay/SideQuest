@@ -1,5 +1,7 @@
 package com.example.sidequest.feature.quest
 
+import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -36,6 +38,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
 import com.example.sidequest.data.photo.ArtifactPhotoStore
@@ -43,6 +46,7 @@ import com.example.sidequest.data.report.AiReportSource
 import com.example.sidequest.domain.adventure.AiInferenceSource
 import com.example.sidequest.domain.adventure.QuestArtifact
 import com.example.sidequest.feature.report.AiReportControl
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
 @Composable
@@ -68,6 +72,23 @@ internal fun ArtifactPhotoPanel(
             onPhotoSelected(selectedQuestId, selectedChapterIndex, uri)
         }
     }
+    val context = LocalContext.current
+    val store = remember(context) { ArtifactPhotoStore(context) }
+    val hasCamera = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    // Kept with the quest and chapter: Android may recreate the app while the camera is open.
+    var captureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var cameraMissing by remember { mutableStateOf(false) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val uri = captureUri
+        val selectedQuestId = pickerQuestId
+        val selectedChapterIndex = pickerChapterIndex
+        captureUri = null
+        pickerQuestId = null
+        pickerChapterIndex = -1
+        if (taken && uri != null && selectedQuestId != null && selectedChapterIndex >= 0) {
+            onPhotoSelected(selectedQuestId, selectedChapterIndex, uri)
+        }
+    }
     val busy = photoState.operation != PhotoOperation.IDLE
 
     Card(
@@ -89,6 +110,38 @@ internal fun ArtifactPhotoPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             artifact?.let { ArtifactPhotoPreview(it) }
+            if (hasCamera) {
+                OutlinedButton(
+                    onClick = {
+                        cameraMissing = try {
+                            val uri = store.newCapture()
+                            pickerQuestId = questId
+                            pickerChapterIndex = chapterIndex
+                            captureUri = uri
+                            camera.launch(uri)
+                            false
+                        } catch (_: ActivityNotFoundException) {
+                            true
+                        } catch (_: SecurityException) {
+                            true
+                        } catch (_: IOException) {
+                            true
+                        }
+                    },
+                    enabled = !saving && !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(if (artifact == null) R.string.take_photo else R.string.retake_photo))
+                }
+                if (cameraMissing) {
+                    Text(
+                        text = stringResource(R.string.camera_unavailable),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
             OutlinedButton(
                 onClick = {
                     pickerQuestId = questId
@@ -200,7 +253,7 @@ private fun PhotoInterpretation(artifact: QuestArtifact) {
 private data class PhotoPreviewState(val bitmap: Bitmap? = null, val loading: Boolean = true)
 
 @Composable
-private fun ArtifactPhotoPreview(artifact: QuestArtifact) {
+internal fun ArtifactPhotoPreview(artifact: QuestArtifact, maxHeight: Dp = 260.dp) {
     val context = LocalContext.current.applicationContext
     val store = remember(context) { ArtifactPhotoStore(context) }
     val preview by produceState(PhotoPreviewState(), artifact.id, artifact.relativePath) {
@@ -222,7 +275,7 @@ private fun ArtifactPhotoPreview(artifact: QuestArtifact) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
                 contentDescription = stringResource(R.string.artifact_photo_description),
-                modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight),
                 contentScale = ContentScale.Fit,
             )
         }
