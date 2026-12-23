@@ -92,7 +92,7 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
     mapOf(
         "title" to Schema.string("A distinctive title. At most ${AdventureResponseParser.MAX_TITLE_LENGTH} characters."),
         "introduction" to Schema.string(
-            "A clear premise and the specific result the player will make or discover. At most ${AdventureResponseParser.MAX_INTRODUCTION_LENGTH} characters.",
+            "A clear premise and the specific result the player will make or discover. At most ${AdventureResponseParser.ASKED_INTRODUCTION_LENGTH} characters.",
         ),
         "estimatedDurationMinutes" to Schema.integer(
             description = "Estimated total time, including movement, in whole minutes.",
@@ -111,13 +111,13 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
                         "A distinct chapter title. At most ${AdventureResponseParser.MAX_TITLE_LENGTH} characters.",
                     ),
                     "storyContext" to Schema.string(
-                        "Why this step matters to the story. At most ${AdventureResponseParser.MAX_STORY_CONTEXT_LENGTH} characters.",
+                        "Why this step matters to the story. At most ${AdventureResponseParser.ASKED_STORY_CONTEXT_LENGTH} characters.",
                     ),
                     "mission" to Schema.string(
-                        "One specific action in a public space. At most ${AdventureResponseParser.MAX_MISSION_LENGTH} characters.",
+                        "One specific action in a public space. At most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
                     ),
                     "completionCriteria" to Schema.string(
-                        "An observable result that marks the task done. At most ${AdventureResponseParser.MAX_COMPLETION_LENGTH} characters.",
+                        "An observable result that marks the task done. At most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
                     ),
                 ),
             ),
