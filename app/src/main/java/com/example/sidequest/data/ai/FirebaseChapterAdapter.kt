@@ -43,6 +43,7 @@ class FirebaseChapterAdapter {
             val model = ai.generativeModel(
                 modelName = modelName,
                 generationConfig = config,
+                safetySettings = StorySafetySettings,
                 systemInstruction = instructions,
                 requestOptions = RequestOptions(timeoutInMillis = timeoutMillis),
             )

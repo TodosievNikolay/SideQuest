@@ -29,9 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
 import com.example.sidequest.data.billing.QuotaStatus
+import com.example.sidequest.data.report.AiReportSource
+import com.example.sidequest.data.report.reportText
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.feature.quest.QuestChapterCard
 import com.example.sidequest.feature.quest.MappedPlacesNotice
+import com.example.sidequest.feature.report.AiReportControl
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -155,6 +158,7 @@ fun AdventurePreviewScreen(
         if (adventure.chapters.any { it.place != null }) {
             MappedPlacesNotice()
         }
+        AiReportControl(AiReportSource.PREVIEW, adventure.reportText())
     }
 }
 

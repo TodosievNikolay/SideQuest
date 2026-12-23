@@ -39,8 +39,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
 import com.example.sidequest.data.photo.ArtifactPhotoStore
+import com.example.sidequest.data.report.AiReportSource
 import com.example.sidequest.domain.adventure.AiInferenceSource
 import com.example.sidequest.domain.adventure.QuestArtifact
+import com.example.sidequest.feature.report.AiReportControl
 import kotlinx.coroutines.CancellationException
 
 @Composable
@@ -190,7 +192,9 @@ private fun PhotoInterpretation(artifact: QuestArtifact) {
             style = MaterialTheme.typography.bodySmall,
         )
     }
-    Text(text = artifact.analysis.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+    val description = artifact.analysis.orEmpty()
+    Text(text = description, style = MaterialTheme.typography.bodyMedium)
+    if (description.isNotBlank()) AiReportControl(AiReportSource.PHOTO, description)
 }
 
 private data class PhotoPreviewState(val bitmap: Bitmap? = null, val loading: Boolean = true)

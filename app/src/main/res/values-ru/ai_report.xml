@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_ai_text">Пожаловаться на текст ИИ</string>
+    <string name="report_title">Жалоба на текст ИИ</string>
+    <string name="report_question">Что с ним не так?</string>
+    <string name="report_reason_offensive">Оскорбительный или неприемлемый</string>
+    <string name="report_reason_unsafe">Предлагает что-то опасное</string>
+    <string name="report_reason_wrong">Ошибки или бессмыслица</string>
+    <string name="report_reason_other">Другое</string>
+    <string name="report_comment">Комментарий (необязательно)</string>
+    <string name="report_contents">Разработчик получит этот текст вместе с названиями мест, твой ответ и комментарий, язык и версию приложения. Имя, заметки и фото не добавляются.</string>
+    <string name="report_contents_photo">Разработчик получит это описание, твой ответ и комментарий, язык и версию приложения. Само фото не отправляется.</string>
+    <string name="report_send">Отправить</string>
+    <string name="report_sending">Отправляем…</string>
+    <string name="report_cancel">Отмена</string>
+    <string name="report_sent">Спасибо, жалоба отправлена.</string>
+    <string name="report_error">Жалоба не отправлена. Проверь интернет и попробуй ещё раз.</string>
+    <string name="generation_blocked_error">Фильтр безопасности остановил эту историю. Измени интересы или попробуй ещё раз.</string>
+</resources>

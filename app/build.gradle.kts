@@ -47,8 +47,8 @@ android {
         applicationId = sideQuestApplicationId
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "1.0.8"
+        versionCode = 15
+        versionName = "1.0.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "UNLIMITED_GENERATIONS", unlimitedGenerations.toString())
@@ -70,6 +70,19 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // Screen tests run on the computer with Robolectric, so they need no emulator.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // ./gradlew :app:testDebugUnitTest --tests "*StoreScreenshots*" -PstoreScreenshots=docs/store
+                providers.gradleProperty("storeScreenshots").orNull?.let { folder ->
+                    test.systemProperty("storeScreenshots", rootProject.file(folder).absolutePath)
+                }
+            }
+        }
     }
 
     signingConfigs {
@@ -138,6 +151,10 @@ dependencies {
     implementation(libs.play.review.ktx)
 
     testImplementation(libs.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.test.runner)

@@ -135,6 +135,7 @@ class FirebaseArtifactAnalyzer {
         return Firebase.ai(app = app, backend = GenerativeBackend.googleAI()).generativeModel(
             modelName = cloudModel,
             generationConfig = generationConfig { maxOutputTokens = 128 },
+            safetySettings = StorySafetySettings,
             requestOptions = RequestOptions(timeoutInMillis = timeoutMillis),
             onDeviceConfig = OnDeviceConfig(
                 mode = mode,

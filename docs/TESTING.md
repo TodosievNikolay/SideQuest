@@ -2,6 +2,20 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
+## 1.0.9 · 23 December 2026
+
+No emulator or phone was available: the checks below ran on the computer. **Nothing in 1.0.9 has run on Android yet.**
+
+- All 134 JVM tests passed. 25 are new: the report document and its sending, the report dialog (send, failure and retry, cancel), and every main screen drawn in English and Russian with Robolectric. Debug lint reported 0 errors, 20 warnings and 1 hint. The emulator tests compile; they were not run.
+- `firestore.rules` passed 15 checks in Google's local Firestore emulator through the same REST call the app makes: valid reports are stored, including 6,000 Cyrillic characters; reports with missing, extra, too long or unknown values are refused, and so is reading, changing or deleting a report or writing to another collection.
+
+Check on Android before the closed test:
+
+1. **Report AI text** on the preview, the current chapter, a saved story and a photo description. The report arrives in `aiReports` with App Check enforcement on (needs the database from [PLAY_RELEASE.md](PLAY_RELEASE.md), section 1). The local emulator does not check App Check tokens, so this is the first real test of that step.
+2. The report dialog stays responsive while it is open and while typing. In Robolectric any Compose dialog with a text field, even an empty library one, keeps laying itself out at common phone sizes. That points to the test environment, but it has not been ruled out on a phone.
+3. Generation, chapter updates and photo analysis still work with the safety settings.
+4. The 27 emulator tests listed under 1.0.8.
+
 ## 1.0.8 test build · 15 December 2026
 
 The signed APK is `dist/SideQuest-1.0.8.apk` (version code 14, SHA-256 `ba3ad0393e146ed8ce45674b0ce8247befb0d39168f4a91eb45eea0fee6cba76`). APK Signature Scheme v2 verified with the same certificate as 1.0.7. The test switch disables generation limits. Device checks below used the debug build on the Pixel_10_Pro_XL emulator. Release Play Integrity and physical-device Nano inference remain unverified for this build.

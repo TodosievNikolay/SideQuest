@@ -320,6 +320,7 @@ internal fun AdventureGenerationError.messageResource(): Int = when (this) {
     AdventureGenerationError.BUSY -> R.string.generation_busy_error
     AdventureGenerationError.QUOTA -> R.string.generation_quota_error
     AdventureGenerationError.INVALID_RESPONSE -> R.string.generation_invalid_response
+    AdventureGenerationError.BLOCKED -> R.string.generation_blocked_error
     AdventureGenerationError.CITY_NOT_FOUND -> R.string.city_places_not_found
     AdventureGenerationError.CITY_NETWORK -> R.string.city_places_network_error
     AdventureGenerationError.CITY_UNAVAILABLE -> R.string.city_unavailable

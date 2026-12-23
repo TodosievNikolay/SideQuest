@@ -14,6 +14,7 @@ import com.example.sidequest.data.location.DeviceLocator
 import com.example.sidequest.data.ai.FirebaseAdventureGenerator
 import com.example.sidequest.data.ai.isAdventureGenerationTimeout
 import com.example.sidequest.data.ai.isAdventureServiceBusy
+import com.example.sidequest.data.ai.isBlockedBySafetyFilter
 import com.example.sidequest.data.places.PhotonPlacesService
 import com.example.sidequest.data.places.PlaceLookupError
 import com.example.sidequest.data.places.PlaceLookupException
@@ -57,6 +58,7 @@ enum class AdventureGenerationError {
     BUSY,
     QUOTA,
     INVALID_RESPONSE,
+    BLOCKED,
     CITY_NOT_FOUND,
     CITY_NETWORK,
     CITY_UNAVAILABLE,
@@ -292,7 +294,9 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
     }
 }
 
-private fun Exception.toGenerationError(): AdventureGenerationError = when (this) {
+private fun Exception.toGenerationError(): AdventureGenerationError = if (isBlockedBySafetyFilter()) {
+    AdventureGenerationError.BLOCKED
+} else when (this) {
     is PlaceLookupException -> when (reason) {
         PlaceLookupError.NOT_FOUND -> AdventureGenerationError.CITY_NOT_FOUND
         PlaceLookupError.NETWORK -> AdventureGenerationError.CITY_NETWORK

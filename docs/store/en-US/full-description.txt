@@ -1,0 +1,30 @@
+SideQuest turns an ordinary walk into a small adventure. Choose a city, how much time you have and the mood you’re in, and AI writes a story in three chapters. Each chapter takes you to a real park or square on the map and gives you something to do there: listen, count, sketch, look closer.
+
+YOUR DISCOVERIES CHANGE THE STORY
+After each task, write down what you noticed. The next chapter picks up your discovery, so two people on the same walk end up with different stories.
+
+MADE FOR WALKING
+• Works for cities, towns and villages found on OpenStreetMap
+• 30 minutes to 3 hours, alone or with friends
+• Open each place in your maps app
+• Have the chapter read aloud and keep your phone in your pocket
+• An adventure you’ve started can be played offline
+
+KEEP WHAT YOU FIND
+• A journal with every adventure, note and photo, with search
+• Levels, achievements and a weekly streak
+• Add a photo to a chapter and, if you like, let AI describe it for your notes
+
+YOUR DATA
+• No account and no ads
+• Adventures, notes and photos are kept on your phone
+• A photo is sent to AI only when you tap Analyze photo
+• Approximate location is optional: you can type the city instead
+
+FREE AND PREMIUM
+The free plan includes 3 new adventures a week. SideQuest Premium is an auto-renewing subscription that raises this to 20 a day. The journal, photos and story updates are the same on both plans.
+
+GOOD TO KNOW
+Stories are written by AI (Google Gemini) and can contain mistakes. If a text is wrong or inappropriate, report it right in the app. SideQuest can’t check whether a place is open or safe: stay on public paths, watch the traffic and skip any task that doesn’t feel right. Creating an adventure needs an internet connection.
+
+The app is in English and Russian.

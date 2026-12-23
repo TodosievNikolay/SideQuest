@@ -48,6 +48,9 @@ import androidx.core.net.toUri
 import com.example.sidequest.R
 import com.example.sidequest.data.quest.DiscoveryDraft
 import com.example.sidequest.data.quest.DiscoveryDraftStore
+import com.example.sidequest.data.report.AiReportSource
+import com.example.sidequest.data.report.chapterReportText
+import com.example.sidequest.data.report.reportText
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
@@ -56,6 +59,7 @@ import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.feature.report.AiReportControl
 
 @Composable
 fun QuestScreen(
@@ -198,6 +202,7 @@ private fun CurrentMission(
         narrationKey = narrationKey(quest.adventure.id, quest.completedChapters),
         onToggle = { onToggleNarration(quest, quest.completedChapters) },
     )
+    AiReportControl(AiReportSource.CHAPTER, quest.adventure.chapterReportText(quest.completedChapters))
     if (chapter.place != null) {
         MappedPlacesNotice()
     }
@@ -533,6 +538,7 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
                 QuestChapterCard(stringResource(R.string.adventure_chapter_number, index + 1), chapter)
             }
             if (quest.adventure.chapters.any { it.place != null }) MappedPlacesNotice()
+            AiReportControl(AiReportSource.SAVED_STORY, quest.adventure.reportText())
         }
     }
     if (quest.discoveries.isNotEmpty()) {

@@ -45,7 +45,9 @@ For testing, `sidequest.unlimitedGenerations=true` in `gradle.properties` turns 
 
 On first launch, an onboarding screen explains play, outdoor safety, and data use, links to the [privacy policy](docs/PRIVACY.md) and [terms of use](docs/TERMS.md), and lets the player choose whether to send Firebase Crashlytics crash reports. The choice can be changed in **Explorer profile › Settings**. Crash collection stays off until onboarding is completed.
 
-See the [Google Play release checklist](docs/PLAY_RELEASE.md) for Firebase, subscription, and store setup.
+**Report AI text** on the preview, the current chapter, a saved story and a photo description sends the text, a reason and an optional comment to the developer without leaving the app. Reports go to the `aiReports` collection in Cloud Firestore through its REST API; [`firestore.rules`](firestore.rules) lets the app add reports and nothing else. All cloud AI requests use the same Gemini safety settings (`StorySafety.kt`), and a blocked story is explained on the setup screen.
+
+See the [Google Play release checklist](docs/PLAY_RELEASE.md) for the January 2027 timeline and the Firebase, subscription, and store setup.
 
 ## Real places
 
@@ -67,7 +69,7 @@ The build uses Android SDK 37, a minimum API level of 26, AGP 9.5.1, and Kotlin/
 2. Open **Tools > Device Manager** and start a virtual device. The app requires Android 8.0 (API 26) or higher.
 3. Select the `app` configuration and the emulator, then click **Run**. Open **Start new adventure**, choose your preferences, and tap **Generate adventure**. Use **Start quest** to begin playing.
 
-Build the debug APK and run the local unit tests in PowerShell.
+Build the debug APK and run the local tests in PowerShell. They include screen tests that run on the computer with Robolectric, so no emulator is needed.
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
