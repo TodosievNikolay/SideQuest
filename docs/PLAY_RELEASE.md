@@ -9,7 +9,7 @@ A personal developer account created after 13 November 2023 needs a [closed test
 | Latest date | What |
 | --- | --- |
 | 26 December | Register the Play developer account and start [identity verification](https://support.google.com/googleplay/android-developer/answer/10841920?hl=en) (it can take a few days). A personal account must also [confirm access to a real Android phone](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en). Ask 15–20 people to be testers, so that a few can drop out. |
-| 28 December | Firebase: Blaze plan, Firestore for reports (section 1). |
+| 28 December | Firebase: Blaze plan (section 1). The Firestore database for reports was set up on 23 December. |
 | 30 December | `sidequest.unlimitedGenerations=false`, upload the bundle, fill in the listing and forms (sections 2–4), send the closed test for review. |
 | 3 January | At least 12 testers have opted in. The 14 days start here. |
 | 17 January | Apply for production access. |
@@ -26,7 +26,7 @@ The application ID changed from `com.example.sidequest` (rejected by Play) to `i
 3. **Upgrade the project to the Blaze plan.** The Gemini Developer API free tier has low rate limits, is unavailable in some regions, and Google may use free-tier data to improve its products, which the privacy policy does not allow for. Set a budget alert in Cloud Billing.
 4. **App Check › Apps**: register the new app with Play Integrity. Add the SHA-256 of the **Play app signing key** (Play Console › Test and release › App integrity) and of your upload key. In **App Check › APIs**, make sure Firebase AI Logic is enforced. Google starts enforcing it by itself on 21 January 2027: from then on, a build that fails App Check cannot create stories. Register a new debug token for the emulator, because the debug app now has a different ID.
 5. **Crashlytics**: open the dashboard once; the first crash from a build with the plugin activates it. Release builds upload R8 mapping files automatically.
-6. **Firestore for reports about AI text.** Play [requires AI apps](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en) to let players report offensive text without leaving the app. Until this database exists, **Report AI text** always ends with "The report wasn't sent", so don't submit the app without it.
+6. **Firestore for reports about AI text.** Play [requires AI apps](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en) to let players report offensive text without leaving the app. Without this database **Report AI text** always ends with "The report wasn't sent". Steps 1–3 and the debug build in step 4 were done on 23 December 2026, with the database in Warsaw (`europe-central2`).
    1. Create a **Firestore Database** with the ID `(default)`, in production mode, in a European location. The location cannot be changed later.
    2. Replace the text in its **Rules** tab with [`firestore.rules`](../firestore.rules) and publish. The app can add reports; it cannot read, change or delete them.
    3. **App Check › APIs › Cloud Firestore**: turn enforcement on. Without it anyone who knows the project ID could add reports.

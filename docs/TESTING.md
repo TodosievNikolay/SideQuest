@@ -17,7 +17,12 @@ On a new Pixel_10_Pro_XL emulator (Android 17, Google Play image), debug build:
 
 With the emulator's App Check debug token registered, all 5 tests that call Gemini passed with the new safety settings: a new adventure for Odesa (it also checks the App Check token), Warsaw and a small settlement, a chapter update from a discovery, and a photo description. Separately, an adventure for Gdańsk was created through the app's screens in 8 seconds, and **Report AI text** was present on its preview.
 
-Still to check: a report arrives in `aiReports` with App Check enforcement on. This needs the database from [PLAY_RELEASE.md](PLAY_RELEASE.md), section 1; the local Firestore emulator does not check App Check tokens.
+In the project's own Firestore database, with `firestore.rules` published and App Check enforced for Firestore:
+
+- A report sent from the preview of a new Gdańsk adventure ended with "Thanks, the report was sent" and appeared in `aiReports` with the seven expected fields and nothing else.
+- Well-formed reports sent from the computer with no App Check token and with a made-up one were refused with 403. So was an attempt to read the reports.
+
+Still to check: the same report from a build installed from Google Play, which uses Play Integrity instead of a debug token.
 
 ## 1.0.8 test build · 15 December 2026
 
