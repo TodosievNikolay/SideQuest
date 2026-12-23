@@ -2,6 +2,18 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
+## 1.0.10 · 23 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.10.aab` (version code 16, SHA-256 `28fcb66f8a9b5d190a5f7cdecde961f6a24dad2a1dc69f767f2128417f3d99f9`), built with `scripts/build-signed-apk.ps1 -Bundle`. It carries the same certificate as earlier signed builds and Play Integrity, not the debug App Check provider. The adventure limits are on again.
+
+- All 136 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build): 29 passed and none failed, including the 5 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped.
+- **Limits:** the counter went from 3 to 0 with three adventures. Then **Generate adventure** was disabled, the setup screen showed when the next one unlocks (English and Russian, also after restarting the app), and **Get Premium** opened the paywall. Without the subscription in Play Console it says that subscriptions aren't available.
+- **Failed adventures, fixed.** In 16 adventures requested before the fix, the main model's text was refused 6 times for the length of one field, which cost a second request. The lengths measured after the fix show why: about half of the English texts are slightly longer than asked. "Gemini Developer API is overloaded" ended with a general error without trying the backup model. The app now accepts fields up to 1.5 times the requested length and treats that message as busy. After the fix, 14 of 14 adventures (8 English, 6 Russian) in the shrunk release build succeeded with the main model in 5–10 seconds. Gemini did not report an overload during these runs, so that path is covered only by a JVM test.
+- **The bundle itself:** an APK made from it with bundletool (signed with the debug key so it could replace the debug build) ran a whole adventure on the emulator: generation, three chapters with discoveries, two chapters rewritten from them, completion and the journal, with no crash.
+
+Still to check: App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
+
 ## 1.0.9 · 23 December 2026
 
 On the computer:

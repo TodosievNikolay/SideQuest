@@ -68,7 +68,7 @@ object ChapterAdaptationParser {
         }
         val text = value.content.trim()
         if (text.isEmpty() || text.length > maxLength) {
-            throw InvalidAdventureResponseException("$key is empty or too long.")
+            throw InvalidAdventureResponseException("$key has ${text.length} characters, expected 1 to $maxLength.")
         }
         return text
     }

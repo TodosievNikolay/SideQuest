@@ -101,13 +101,13 @@ private val chapterSchema = Schema.obj(
     mapOf(
         "title" to Schema.string("A distinct title, at most ${AdventureResponseParser.MAX_TITLE_LENGTH} characters."),
         "storyContext" to Schema.string(
-            "How a specific recorded observation affects this step, at most ${AdventureResponseParser.MAX_STORY_CONTEXT_LENGTH} characters.",
+            "How a specific recorded observation affects this step, at most ${AdventureResponseParser.ASKED_STORY_CONTEXT_LENGTH} characters.",
         ),
         "mission" to Schema.string(
-            "One concrete action at the original location, at most ${AdventureResponseParser.MAX_MISSION_LENGTH} characters.",
+            "One concrete action at the original location, at most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
         ),
         "completionCriteria" to Schema.string(
-            "An observable result, at most ${AdventureResponseParser.MAX_COMPLETION_LENGTH} characters.",
+            "An observable result, at most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
         ),
     ),
 )

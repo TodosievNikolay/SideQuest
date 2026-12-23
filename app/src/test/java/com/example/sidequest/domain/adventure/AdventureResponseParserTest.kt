@@ -94,6 +94,16 @@ class AdventureResponseParserTest {
     }
 
     @Test
+    fun acceptsTextsSomewhatLongerThanTheModelWasAskedFor() {
+        val mission = "a".repeat(AdventureResponseParser.ASKED_MISSION_LENGTH + 40)
+        val parsed = AdventureResponseParser.parse(response().replace("Find architectural detail 1.", mission), request)
+        assertEquals(mission, parsed.chapters.first().mission)
+        assertInvalid(
+            response().replace("Find architectural detail 1.", "a".repeat(AdventureResponseParser.MAX_MISSION_LENGTH + 1)),
+        )
+    }
+
+    @Test
     fun rejectsRepeatedTitlesAndMissions() {
         assertInvalid(response().replace("\"Chapter 2\"", "\"chapter 1\""))
         assertInvalid(response().replace("Find architectural detail 2.", "Find architectural detail 1."))

@@ -12,6 +12,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -106,6 +107,14 @@ class AdventureGenerationAttemptsTest {
         assertEquals(PROMPT, attempts[0].second)
         assertTrue(attempts[1].second.startsWith("$PROMPT\n"))
         assertTrue(attempts[1].second.length > PROMPT.length + 1)
+    }
+
+    @Test
+    fun recognizesBothOverloadMessages() {
+        assertTrue(isBusyMessage("This model is currently experiencing high demand. Spikes in demand are usually temporary."))
+        assertTrue(isBusyMessage("Gemini Developer API is overloaded. Please try again later."))
+        assertFalse(isBusyMessage("API key not valid. Please pass a valid API key."))
+        assertFalse(isBusyMessage(null))
     }
 
     private val adventure = Adventure(

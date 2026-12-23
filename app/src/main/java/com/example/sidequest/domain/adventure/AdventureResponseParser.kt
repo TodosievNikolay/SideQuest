@@ -14,10 +14,17 @@ class InvalidAdventureResponseException(message: String, cause: Throwable? = nul
 object AdventureResponseParser {
     const val CHAPTER_COUNT = 3
     const val MAX_TITLE_LENGTH = 64
-    const val MAX_INTRODUCTION_LENGTH = 220
-    const val MAX_STORY_CONTEXT_LENGTH = 120
-    const val MAX_MISSION_LENGTH = 200
-    const val MAX_COMPLETION_LENGTH = 100
+
+    // The model is asked for these lengths but often writes a few words more. Refusing such a text costs the
+    // player a second request or the whole adventure, so the app accepts up to half as much again.
+    const val ASKED_INTRODUCTION_LENGTH = 220
+    const val ASKED_STORY_CONTEXT_LENGTH = 120
+    const val ASKED_MISSION_LENGTH = 200
+    const val ASKED_COMPLETION_LENGTH = 100
+    const val MAX_INTRODUCTION_LENGTH = ASKED_INTRODUCTION_LENGTH * 3 / 2
+    const val MAX_STORY_CONTEXT_LENGTH = ASKED_STORY_CONTEXT_LENGTH * 3 / 2
+    const val MAX_MISSION_LENGTH = ASKED_MISSION_LENGTH * 3 / 2
+    const val MAX_COMPLETION_LENGTH = ASKED_COMPLETION_LENGTH * 3 / 2
 
     fun parse(
         json: String,
@@ -80,7 +87,7 @@ object AdventureResponseParser {
         }
         val trimmed = value.content.trim()
         if (trimmed.isEmpty() || trimmed.length > maxLength) {
-            throw InvalidAdventureResponseException("$key is empty or too long.")
+            throw InvalidAdventureResponseException("$key has ${trimmed.length} characters, expected 1 to $maxLength.")
         }
         return trimmed
     }

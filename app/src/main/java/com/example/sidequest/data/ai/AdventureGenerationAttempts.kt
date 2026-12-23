@@ -19,9 +19,11 @@ internal fun Throwable.isAdventureGenerationTimeout(): Boolean =
         it is AdventureGenerationTimeoutException || it is RequestTimeoutException || it is SocketTimeoutException
     }
 
-internal fun Throwable.isAdventureServiceBusy(): Boolean =
-    this is ServerException &&
-        message?.startsWith("This model is currently experiencing high demand", ignoreCase = true) == true
+internal fun Throwable.isAdventureServiceBusy(): Boolean = this is ServerException && isBusyMessage(message)
+
+/** Google words a temporary overload differently for one model and for the whole Gemini Developer API. */
+internal fun isBusyMessage(message: String?): Boolean =
+    message != null && listOf("experiencing high demand", "is overloaded").any { message.contains(it, ignoreCase = true) }
 
 internal suspend fun <T : Any> requestAdventureWithFallback(
     prompt: String,
