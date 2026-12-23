@@ -4,17 +4,21 @@ Use the exact source revision and APK being submitted. A test's existence is not
 
 ## 1.0.9 · 23 December 2026
 
-No emulator or phone was available: the checks below ran on the computer. **Nothing in 1.0.9 has run on Android yet.**
+On the computer:
 
-- All 134 JVM tests passed. 25 are new: the report document and its sending, the report dialog (send, failure and retry, cancel), and every main screen drawn in English and Russian with Robolectric. Debug lint reported 0 errors, 20 warnings and 1 hint. The emulator tests compile; they were not run.
+- All 134 JVM tests passed. 25 are new: the report document and its sending, the report dialog (send, failure and retry, cancel), and every main screen drawn in English and Russian with Robolectric. Debug lint reported 0 errors, 20 warnings and 1 hint.
 - `firestore.rules` passed 15 checks in Google's local Firestore emulator through the same REST call the app makes: valid reports are stored, including 6,000 Cyrillic characters; reports with missing, extra, too long or unknown values are refused, and so is reading, changing or deleting a report or writing to another collection.
 
-Check on Android before the closed test:
+On a new Pixel_10_Pro_XL emulator (Android 17, Google Play image), debug build:
 
-1. **Report AI text** on the preview, the current chapter, a saved story and a photo description. The report arrives in `aiReports` with App Check enforcement on (needs the database from [PLAY_RELEASE.md](PLAY_RELEASE.md), section 1). The local emulator does not check App Check tokens, so this is the first real test of that step.
-2. The report dialog stays responsive while it is open and while typing. In Robolectric any Compose dialog with a text field, even an empty library one, keeps laying itself out at common phone sizes. That points to the test environment, but it has not been ruled out on a phone.
-3. Generation, chapter updates and photo analysis still work with the safety settings.
-4. The 27 emulator tests listed under 1.0.8.
+- 24 emulator tests passed and none failed: photos, drafts, Room storage and migrations, narration, model availability, and the live worldwide city search. The 6 tests that call Gemini or need a physical phone, and 2 test-data helpers, were skipped.
+- **Report AI text** was present on the current chapter, a photo description and a saved story. With no registered App Check token, sending ended with "The report wasn't sent" and kept the reason and comment, also after rotating the screen. In landscape that message was below the visible part of the dialog; the dialog now scrolls to it.
+- While the report dialog was open and idle, Android drew 0 frames in 5 seconds. The endless layout that Robolectric shows for a dialog with a text field at some screen sizes does not happen on Android.
+
+Still to check:
+
+1. A report arrives in `aiReports` with App Check enforcement on (needs the database from [PLAY_RELEASE.md](PLAY_RELEASE.md), section 1). The local Firestore emulator does not check App Check tokens.
+2. Generation, chapter updates and photo analysis with the new safety settings, and **Report AI text** on the preview (needs this emulator's App Check debug token registered).
 
 ## 1.0.8 test build · 15 December 2026
 
