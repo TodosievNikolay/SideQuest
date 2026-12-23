@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// The app only adds reports about AI-written text. Nobody can read, change or delete them from an app;
+// the developer reads them in the Firebase console. Everything else in the database stays closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /aiReports/{reportId} {
+      allow create: if isReport(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    function isReport(report) {
+      let fields = ['source', 'reason', 'text', 'comment', 'language', 'appVersion', 'createdAt'];
+      return report.keys().hasOnly(fields)
+        && report.keys().hasAll(fields)
+        && report.source in ['PREVIEW', 'CHAPTER', 'SAVED_STORY', 'PHOTO']
+        && report.reason in ['OFFENSIVE', 'UNSAFE', 'WRONG', 'OTHER']
+        && isText(report.text, 1, 6000)
+        && isText(report.comment, 0, 500)
+        && isText(report.language, 1, 20)
+        && isText(report.appVersion, 1, 20)
+        && report.createdAt is timestamp;
+    }
+
+    function isText(value, shortest, longest) {
+      return value is string && value.size() >= shortest && value.size() <= longest;
+    }
+  }
+}

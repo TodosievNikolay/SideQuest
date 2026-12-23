@@ -76,6 +76,7 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             val model = ai.generativeModel(
                 modelName = modelName,
                 generationConfig = config,
+                safetySettings = StorySafetySettings,
                 systemInstruction = instructions,
                 requestOptions = RequestOptions(timeoutInMillis = timeoutMillis),
             )
@@ -132,7 +133,8 @@ private val AdventureInstructions = """
     by the language field, whatever the city, its country, or the place names; keep supplied place
     names as given. Address the player informally and consistently. Write vivid, specific, playful prose with a distinct voice and a character
     or narrator who fits the story; avoid generic phrases like "mysterious secrets" or "hidden
-    symbols", and avoid clichés.
+    symbols", and avoid clichés. Proofread every field for natural wording, complete sentences,
+    and stray characters from other alphabets inside words. Preserve the exact mapped names.
 
     storySeed is random and different on every request: build the whole story around its genre and
     hook, and base each chapter's action on the matching entry of chapterTaskStyles, adapted to the
@@ -167,6 +169,8 @@ private val AdventureInstructions = """
     feature is absent at the supplied place. Keep players on accessible public paths
     away from traffic and hazardous or restricted places. Tasks may involve looking, listening,
     counting, timing, walking a short loop, sketching, writing, choosing, or acting something out quietly.
+    Use a short fixed interval or the player's own steps for timed tasks. Never make progress depend
+    on passersby, passing vehicles, or another unpredictable event.
     Limit optional photos to public objects or scenery without people. Exclude stunts, disruption,
     and interactions with strangers. Avoid specific addresses, schedules, businesses, routes, and
     claims about current prices or access. Observe each mapped place from publicly accessible areas.

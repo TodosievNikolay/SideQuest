@@ -52,6 +52,22 @@ class GenerationQuotaTest {
     }
 
     @Test
+    fun freeAllowanceAfterPremiumReturnsOnlyWhenEnoughGenerationsExpire() {
+        val first = now
+        repeat(FREE_LIMIT + 2) {
+            quota.recordGeneration()
+            now += DAY_MILLIS
+        }
+        val opensAt = first + 2 * DAY_MILLIS + WEEK_MILLIS
+        assertTrue(quota.status(premium = true).canGenerate)
+        assertEquals(opensAt, quota.status(premium = false).nextResetAtMillis)
+        now = opensAt - 1
+        assertFalse(quota.status(premium = false).canGenerate)
+        now = opensAt
+        assertEquals(1, quota.status(premium = false).remaining)
+    }
+
+    @Test
     fun storageKeepsOnlyTimestampsInsideTheWeeklyWindow() {
         stored = listOf(now - WEEK_MILLIS - 1, now - WEEK_MILLIS, now - 1, now + DAY_MILLIS)
 

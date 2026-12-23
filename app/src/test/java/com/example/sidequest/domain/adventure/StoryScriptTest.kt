@@ -37,6 +37,38 @@ class StoryScriptTest {
     }
 
     @Test
+    fun rejectsDamagedWordsAndReplacementCharactersEvenInShortFields() {
+        for (text in listOf(
+            "Ночью кто-ق местами два архитектурных фрагмента Варшавы!",
+            "кто‐ق", "кто‑ق", "кл\u0061д", "m\u0430p", "слоقво", "След\uFFFD",
+        )) {
+            assertThrows(text, InvalidAdventureResponseException::class.java) {
+                StoryScript.require(listOf(text), StoryScript.Script.CYRILLIC)
+            }
+        }
+    }
+
+    @Test
+    fun acceptsBilingualSignsCompoundsAndForeignNamesWithoutChangingTheirSpelling() {
+        StoryScript.require(
+            listOf(
+                "Найди знак Wi-Fi, IT-парк и надпись «Вход / Entrance». Сравни буквы.",
+                "Вспомни X-фактор и названия 東京タワー, القاهرة и Gdan\u0301sk.",
+            ),
+            StoryScript.Script.CYRILLIC,
+        )
+    }
+
+    @Test
+    fun explicitlyMappedMixedNamesAreExemptOnlyAsWholeWords() {
+        val names = listOf("ARTпарк", "улица 東京Station")
+        StoryScript.require(listOf("Найди ARTпарк и 東京Station."), StoryScript.Script.CYRILLIC, names)
+        assertThrows(InvalidAdventureResponseException::class.java) {
+            StoryScript.require(listOf("ARTпаркx"), StoryScript.Script.CYRILLIC, names)
+        }
+    }
+
+    @Test
     fun tooLittleTextIsNotJudged() {
         assertNull(StoryScript.dominant(listOf("OK", "Да")))
     }

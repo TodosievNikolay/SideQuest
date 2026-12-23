@@ -43,6 +43,7 @@ class FirebaseChapterAdapter {
             val model = ai.generativeModel(
                 modelName = modelName,
                 generationConfig = config,
+                safetySettings = StorySafetySettings,
                 systemInstruction = instructions,
                 requestOptions = RequestOptions(timeoutInMillis = timeoutMillis),
             )
@@ -53,7 +54,7 @@ class FirebaseChapterAdapter {
 
 /** Saved quests don't store their language, so read it from the text the adventure was written in. */
 private fun QuestProgress.storyLanguage(): String =
-    when (StoryScript.dominant(listOf(adventure.introduction) + adventure.chapters.map { it.mission })) {
+    when (StoryScript.dominant(adventure)) {
         StoryScript.Script.CYRILLIC -> "Russian"
         else -> "English"
     }

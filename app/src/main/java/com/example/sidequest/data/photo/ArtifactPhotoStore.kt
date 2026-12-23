@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import androidx.core.graphics.scale
 import com.example.sidequest.domain.adventure.QuestArtifact
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -35,7 +36,7 @@ class ArtifactPhotoStore(context: Context) {
                 require(chapterIndex in 0..2)
                 require(uri.scheme == "content") { "Select a photo through the system picker." }
                 val bytes = application.contentResolver.openInputStream(uri)?.use { input ->
-                    val output = ByteArrayOutputStream()
+                    val output = PhotoBuffer()
                     val buffer = ByteArray(16_384)
                     while (true) {
                         currentCoroutineContext().ensureActive()
@@ -44,7 +45,7 @@ class ArtifactPhotoStore(context: Context) {
                         if (output.size() + count > MAX_INPUT_BYTES) throw IOException("Photo is too large.")
                         output.write(buffer, 0, count)
                     }
-                    output.toByteArray()
+                    output.view()
                 } ?: throw IOException("Could not read the selected photo.")
                 currentCoroutineContext().ensureActive()
                 val bitmap = decodePhoto(bytes)
@@ -93,9 +94,14 @@ class ArtifactPhotoStore(context: Context) {
         return file
     }
 
-    private fun decodePhoto(bytes: ByteArray): Bitmap {
+    // Avoid copying up to 16 MiB just before allocating the decoded bitmap on a low-memory phone.
+    private class PhotoBuffer : ByteArrayOutputStream(16_384) {
+        fun view(): ByteBuffer = ByteBuffer.wrap(buf, 0, count)
+    }
+
+    private fun decodePhoto(bytes: ByteBuffer): Bitmap {
         val bitmap = if (Build.VERSION.SDK_INT >= 28) {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(bytes)) { decoder, info, _ ->
                 checkDimensions(info.size.width, info.size.height)
                 val scale = minOf(1.0, MAX_SIDE.toDouble() / max(info.size.width, info.size.height))
                 decoder.setTargetSize(
@@ -105,32 +111,31 @@ class ArtifactPhotoStore(context: Context) {
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         } else {
-            decodeLegacyPhoto(bytes)
+            decodeLegacyPhoto(bytes.array(), bytes.remaining())
         }
         if (bitmap.width <= MAX_SIDE && bitmap.height <= MAX_SIDE) return bitmap
         val scale = MAX_SIDE.toDouble() / max(bitmap.width, bitmap.height)
-        return Bitmap.createScaledBitmap(
-            bitmap,
+        return bitmap.scale(
             (bitmap.width * scale).roundToInt().coerceAtLeast(1),
             (bitmap.height * scale).roundToInt().coerceAtLeast(1),
             true,
         ).also { if (it !== bitmap) bitmap.recycle() }
     }
 
-    private fun decodeLegacyPhoto(bytes: ByteArray): Bitmap {
+    private fun decodeLegacyPhoto(bytes: ByteArray, length: Int): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        BitmapFactory.decodeByteArray(bytes, 0, length, bounds)
         checkDimensions(bounds.outWidth, bounds.outHeight)
         var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / sample > MAX_SIDE * 2) sample *= 2
+        while (max(bounds.outWidth, bounds.outHeight) / sample >= MAX_SIDE * 2) sample *= 2
         val options = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, length, options)
             ?: throw IOException("The selected file is not a supported photo.")
         val orientation = try {
-            ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(
+            ExifInterface(ByteArrayInputStream(bytes, 0, length)).getAttributeInt(
                 ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL,
             )
         } catch (_: IOException) {

@@ -6,6 +6,10 @@ SideQuest is a native Android game that turns everyday urban exploration into th
 
 After completion, **View last adventure** reopens the latest completed quest. **Adventure journal** opens all saved adventures, including their discoveries and photos. These records remain available after restarting offline.
 
+Search the journal by city, place, title or discovery, and filter by **Active**, **Completed** or **Ended early**. For example, searching for `Wroclaw` also finds `Wrocław`. Open a finished adventure and tap **View chapters and places** to revisit the story and map links.
+
+The app saves unfinished notes and story choices locally for the active chapter. Returning to the journal while a photo is being imported lets the import finish. Applying a photo description asks for confirmation before replacing an existing note. If you cancel a new generation or it fails, you can still start the adventure from the previous preview.
+
 Record a short **Your discovery** note when completing each mission. For the first two chapters, choose **Look closer** or **Connect clues** to guide the story. SideQuest saves the note, choice, chapter progress, and XP before sending the discovery to Firebase AI Logic to adapt the next chapter. The update preserves the quest, completed missions, mapped locations, and rewards. Player notes describe the player's own observations; AI does not verify that a mission was completed or that an object was found at a particular location.
 
 The next chapter opens after the update is saved. If the update fails, use **Retry story update** or **Continue original chapter**. The original chapter remains playable offline, and the discovery stays saved. After an app restart, a pending update offers **Update next chapter** and the same original-chapter option. Completing the final chapter saves the last note and shows the collected discoveries.
@@ -31,9 +35,9 @@ Each completed chapter earns 50 XP. The player starts at level 1 and gains a lev
 Long-press the SideQuest icon for **New adventure**, **Adventure journal** and, while an adventure is in progress, **Continue adventure**; the labels follow the phone's language. After the player finishes their second adventure, the app asks Google Play for its in-app rating prompt, at most once every 120 days (`ReviewPolicy`); Play decides whether the sheet appears, and only for builds installed from Play.
 
 
-## Languages, Premium, and privacy (1.0.0)
+## Languages, Premium, and privacy
 
-The app is available in English and Russian and follows the phone's language (or the per-app language on Android 13+). AI-written adventures, chapter updates, and photo descriptions use the same language.
+The app is available in English and Russian. On Android 13 and later, use **Profile › Settings › App language** to override the phone's language. New adventures and photo descriptions use the app language. Chapter updates and narration follow the saved story, even when the map uses a different alphabet.
 
 The free plan includes 3 new adventures per rolling week. **SideQuest Premium**, an auto-renewing Google Play subscription (`sidequest_premium`, `monthly` and `yearly` base plans), raises this to a fair-use limit of 20 per day. Chapter updates, photo discoveries, the journal, and achievements are available on both plans. The paywall shows prices and trials from Google Play and offers restore and subscription management.
 
@@ -41,7 +45,9 @@ For testing, `sidequest.unlimitedGenerations=true` in `gradle.properties` turns 
 
 On first launch, an onboarding screen explains play, outdoor safety, and data use, links to the [privacy policy](docs/PRIVACY.md) and [terms of use](docs/TERMS.md), and lets the player choose whether to send Firebase Crashlytics crash reports. The choice can be changed in **Explorer profile › Settings**. Crash collection stays off until onboarding is completed.
 
-See the [Google Play release checklist](docs/PLAY_RELEASE.md) for Firebase, subscription, and store setup.
+**Report AI text** on the preview, the current chapter, a saved story and a photo description sends the text, a reason and an optional comment to the developer without leaving the app. Reports go to the `aiReports` collection in Cloud Firestore through its REST API; [`firestore.rules`](firestore.rules) lets the app add reports and nothing else. All cloud AI requests use the same Gemini safety settings (`StorySafety.kt`), and a blocked story is explained on the setup screen.
+
+See the [Google Play release checklist](docs/PLAY_RELEASE.md) for the January 2027 timeline and the Firebase, subscription, and store setup.
 
 ## Real places
 
@@ -63,7 +69,7 @@ The build uses Android SDK 37, a minimum API level of 26, AGP 9.5.1, and Kotlin/
 2. Open **Tools > Device Manager** and start a virtual device. The app requires Android 8.0 (API 26) or higher.
 3. Select the `app` configuration and the emulator, then click **Run**. Open **Start new adventure**, choose your preferences, and tap **Generate adventure**. Use **Start quest** to begin playing.
 
-Build the debug APK and run the local unit tests in PowerShell.
+Build the debug APK and run the local tests in PowerShell. They include screen tests that run on the computer with Robolectric, so no emulator is needed.
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'

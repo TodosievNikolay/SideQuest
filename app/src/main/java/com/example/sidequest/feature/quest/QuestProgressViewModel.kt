@@ -11,6 +11,7 @@ import com.example.sidequest.core.ReviewPolicy
 import com.example.sidequest.data.ai.FirebaseChapterAdapter
 import com.example.sidequest.data.ai.FirebaseArtifactAnalyzer
 import com.example.sidequest.data.photo.ArtifactPhotoStore
+import com.example.sidequest.data.quest.DiscoveryDraftStore
 import com.example.sidequest.data.quest.QuestRepository
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureResponseParser
@@ -56,7 +57,9 @@ data class PhotoUiState(
     val availability: OnDeviceAvailability = OnDeviceAvailability.UNKNOWN,
     val modelDownloading: Boolean = false,
     val modelDownloadFailed: Boolean = false,
-)
+) {
+    val savingPhoto: Boolean get() = operation == PhotoOperation.IMPORTING
+}
 
 sealed interface QuestJournalState {
     data object Loading : QuestJournalState
@@ -66,6 +69,7 @@ sealed interface QuestJournalState {
 
 class QuestProgressViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = QuestRepository(application)
+    private val drafts = DiscoveryDraftStore(application)
     private val chapterAdapter = FirebaseChapterAdapter()
     private val photoStore = ArtifactPhotoStore(application)
     private val artifactAnalyzer = FirebaseArtifactAnalyzer()
@@ -151,10 +155,12 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         discovery: String,
         choice: DiscoveryChoice?,
     ) = write {
+        if (photoState.value.savingPhoto) return@write QuestWriteState.IDLE
         cancelPhotoOperation()
         if (!repository.completeChapter(questId, expectedCompletedChapters, discovery, choice)) {
             return@write QuestWriteState.FAILED
         }
+        drafts.discard(questId, expectedCompletedChapters)
         if (expectedCompletedChapters + 1 < AdventureResponseParser.CHAPTER_COUNT) {
             launchAdaptation(questId, expectedCompletedChapters + 1)
         } else {
@@ -213,7 +219,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun selectPhoto(questId: String, chapterIndex: Int, uri: Uri) {
-        if (mutableWriteState.value == QuestWriteState.SAVING) return
+        if (mutableWriteState.value == QuestWriteState.SAVING || photoState.value.savingPhoto) return
         val previousJob = photoJob
         previousJob?.cancel()
         mutablePhotoState.update { it.copy(operation = PhotoOperation.IMPORTING, error = null) }
@@ -290,7 +296,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun removePhoto(questId: String, chapterIndex: Int, artifactId: String) {
-        if (mutableWriteState.value == QuestWriteState.SAVING) return
+        if (mutableWriteState.value == QuestWriteState.SAVING || photoState.value.savingPhoto) return
         val previousJob = photoJob
         previousJob?.cancel()
         mutablePhotoState.update { it.copy(operation = PhotoOperation.IMPORTING, error = null) }
@@ -316,7 +322,12 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    fun cancelPhotoOperation() {
+    fun onLeaveQuest() {
+        // A local import or removal still belongs to the original quest and chapter after navigation.
+        if (!photoState.value.savingPhoto) cancelPhotoOperation()
+    }
+
+    private fun cancelPhotoOperation() {
         photoJob?.cancel()
         mutablePhotoState.update { it.copy(operation = PhotoOperation.IDLE, error = null) }
     }
@@ -347,12 +358,14 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun abandonQuest(questId: String, expectedCompletedChapters: Int) {
-        if (mutableWriteState.value == QuestWriteState.SAVING) return
+        if (mutableWriteState.value == QuestWriteState.SAVING || photoState.value.savingPhoto) return
         adaptationJob?.cancel()
         cancelPhotoOperation()
         mutableAdaptationState.value = QuestAdaptationState.IDLE
         write {
-            if (repository.abandonQuest(questId, expectedCompletedChapters)) QuestWriteState.IDLE else QuestWriteState.FAILED
+            if (!repository.abandonQuest(questId, expectedCompletedChapters)) return@write QuestWriteState.FAILED
+            drafts.discard(questId)
+            QuestWriteState.IDLE
         }
     }
 
@@ -364,7 +377,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
             return
         }
         val parts = chapterNarration(quest, chapterIndex)
-        narrator.speak(key, parts, narrationLocale(parts))
+        narrator.speak(key, parts, narrationLocale(parts, adventure = quest.adventure))
     }
 
     fun stopNarration() {
@@ -377,7 +390,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     }
 
     /** Deletes an adventure from the journal together with its photo files. */
-    fun deleteQuest(questId: String) {
+    fun deleteQuest(questId: String, onDeleted: () -> Unit = {}) {
         if (deleteJob?.isActive == true) return
         mutableDeleteFailed.value = false
         val isLatest = (questState.value as? QuestLoadState.Ready)?.quest?.adventure?.id == questId
@@ -391,6 +404,8 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
             val deleted = try {
                 withContext(NonCancellable) {
                     val photoPaths = repository.deleteQuest(questId) ?: return@withContext false
+                    drafts.discard(questId)
+                    onDeleted()
                     photoPaths.forEach { path ->
                         try {
                             photoStore.delete(path)

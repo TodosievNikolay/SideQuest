@@ -58,6 +58,12 @@ class StoryNarrationTextTest {
     }
 
     @Test
+    fun narrationDoesNotSwitchVoiceForAChapterDominatedByForeignNames() {
+        val chapter = listOf("Парк імені Тараса Шевченка", "Find a sign.")
+        assertEquals(Locale.UK, narrationLocale(chapter, Locale.UK, quest.adventure))
+    }
+
+    @Test
     fun narrationKeysAreUniquePerChapter() {
         assertEquals("quest:1", narrationKey("quest", 1))
     }

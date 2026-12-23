@@ -1,0 +1,25 @@
+<resources>
+    <string name="show_saved_story">Посмотреть главы и места</string>
+    <string name="hide_saved_story">Скрыть главы и места</string>
+    <string name="share_unavailable">Не нашлось приложения, чтобы поделиться приключением.</string>
+    <string name="finish_before_starting">Чтобы начать новое приключение, пройди или заверши «%1$s». Прогресс и находки останутся в журнале.</string>
+    <string name="home_profile">Профиль</string>
+    <string name="home_level">Уровень %1$d</string>
+    <string name="home_xp">%1$d XP</string>
+    <string name="journal_find">Поиск по журналу</string>
+    <string name="journal_search_hint">Название, город, место или находка</string>
+    <string name="journal_clear">Очистить поиск</string>
+    <string name="journal_all">Все</string>
+    <string name="journal_completed_filter">Пройденные</string>
+    <string name="journal_active_filter">Активные</string>
+    <string name="journal_ended_filter">Прерванные</string>
+    <string name="journal_reset">Сбросить фильтры</string>
+    <string name="journal_no_results">По этим условиям ничего не найдено.</string>
+    <string name="journal_no_matches">В этой категории пока нет приключений.</string>
+    <string name="profile_overview">Прогресс</string>
+    <string name="profile_achievements">Достижения · %1$d из %2$d</string>
+    <string name="profile_language">Язык приложения</string>
+    <string name="profile_language_system">Как на телефоне</string>
+    <string name="profile_language_english">English</string>
+    <string name="profile_language_russian">Русский</string>
+</resources>

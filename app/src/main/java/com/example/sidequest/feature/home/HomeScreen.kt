@@ -1,30 +1,36 @@
 package com.example.sidequest.feature.home
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -32,8 +38,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.sidequest.R
+import com.example.sidequest.core.ui.Brand
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.feature.quest.QuestLoadState
@@ -48,124 +54,159 @@ fun HomeScreen(
     onRetryLoading: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val readyState = questState as? QuestLoadState.Ready
-    val savedQuest = readyState?.quest
-    val activeQuest = savedQuest?.takeIf { it.isActive }
-
+    val ready = questState as? QuestLoadState.Ready
+    val active = ready?.quest?.takeIf { it.isActive }
+    val colors = MaterialTheme.colorScheme
     Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 2.sp,
-        )
-        AdventureCard(
-            questState = questState,
-            activeQuest = activeQuest,
-            onStartAdventure = onStartAdventure,
-            onContinueAdventure = onContinueAdventure,
-            onRetryLoading = onRetryLoading,
-        )
-        if (readyState != null) {
-            ExplorerProgress(readyState.player)
-            if (activeQuest == null) {
-                QuestSummary(savedQuest, onContinueAdventure)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Brand(Modifier.weight(1f))
+            TextButton(
+                onClick = onOpenProfile,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface),
+            ) {
+                Icon(painterResource(R.drawable.ic_profile), null, Modifier.size(20.dp))
+                Text(stringResource(R.string.home_profile), Modifier.padding(start = 8.dp))
             }
         }
-        OutlinedButton(
+        AdventureCard(questState, active, onStartAdventure, onContinueAdventure, onRetryLoading)
+        if (ready != null) ExplorerProgress(ready.player)
+        Surface(
             onClick = onOpenJournal,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.adventure_journal)) }
-        OutlinedButton(
-            onClick = onOpenProfile,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.explorer_profile)) }
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surfaceContainerLow,
+        ) {
+            Row(
+                Modifier.padding(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_journal), null, tint = colors.secondary)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.adventure_journal),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        stringResource(if (ready != null && ready.quest == null) R.string.journal_empty else R.string.journal_description),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Icon(painterResource(R.drawable.ic_next), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+            }
+        }
+        if (active == null && ready?.quest != null) {
+            Surface(
+                onClick = onContinueAdventure,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surfaceContainerLow,
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(R.string.last_adventure),
+                        color = colors.secondary,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Text(ready.quest.adventure.title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.view_last_adventure),
+                        color = colors.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun AdventureCard(
     questState: QuestLoadState,
-    activeQuest: QuestProgress?,
+    active: QuestProgress?,
     onStartAdventure: () -> Unit,
     onContinueAdventure: () -> Unit,
     onRetryLoading: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(24.dp)
     val colors = MaterialTheme.colorScheme
-    val accent = colors.secondary.copy(alpha = 0.18f)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF182D23), Color(0xFF274436))))
-            .border(1.dp, colors.outlineVariant, shape),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFF19342C),
+        contentColor = colors.onSurface,
     ) {
-        Canvas(Modifier.matchParentSize()) {
-            val center = Offset(size.width * 0.91f, size.height * 0.11f)
-            for (ring in 1..4) {
-                drawCircle(
-                    color = accent,
-                    radius = ring * size.width * 0.094f,
-                    center = center,
-                    style = Stroke(width = 1.dp.toPx()),
-                )
-            }
-            drawCircle(color = colors.primary, radius = 3.dp.toPx(), center = center)
-        }
-        Column(
-            modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = activeQuest?.adventure?.title ?: stringResource(R.string.home_headline),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Black,
+        Column {
+            Image(
+                painterResource(R.drawable.river_walk),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().aspectRatio(360f / 126f),
+                contentScale = ContentScale.FillWidth,
             )
-            when (questState) {
-                QuestLoadState.Loading -> QuestStatus(
-                    text = stringResource(R.string.quest_loading),
-                )
-                QuestLoadState.Failed -> {
-                    QuestStatus(
-                        text = stringResource(R.string.quest_load_error),
-                        color = colors.error,
-                    )
-                    OutlinedButton(
-                        onClick = onRetryLoading,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.retry_loading)) }
-                }
-                is QuestLoadState.Ready -> {
-                    QuestStatus(
-                        text = if (activeQuest == null) {
-                            stringResource(R.string.home_description)
-                        } else {
-                            stringResource(
-                                R.string.quest_chapter_progress,
-                                activeQuest.completedChapters + 1,
-                                activeQuest.adventure.chapters.size,
-                            )
-                        },
-                    )
-                    Button(
-                        onClick = if (activeQuest == null) onStartAdventure else onContinueAdventure,
-                        modifier = Modifier.heightIn(min = 48.dp),
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                if (active != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            stringResource(
-                                if (activeQuest == null) R.string.start_adventure
-                                else R.string.continue_adventure,
-                            ),
+                        Icon(painterResource(R.drawable.ic_city), null, Modifier.size(18.dp), tint = colors.secondary)
+                        val progress = stringResource(
+                            R.string.quest_chapter_progress,
+                            active.completedChapters + 1,
+                            active.adventure.chapters.size,
                         )
+                        Text(
+                            listOfNotNull(active.adventure.cityName, progress).joinToString("  ·  "),
+                            color = colors.secondary,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+                Text(
+                    text = active?.adventure?.title ?: stringResource(R.string.home_headline),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Black,
+                )
+                when (questState) {
+                    QuestLoadState.Loading -> Text(stringResource(R.string.quest_loading))
+                    QuestLoadState.Failed -> {
+                        Text(
+                            stringResource(R.string.quest_load_error),
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = colors.error,
+                        )
+                        OutlinedButton(onClick = onRetryLoading, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.retry_loading))
+                        }
+                    }
+                    is QuestLoadState.Ready -> {
+                        val subtitle = when {
+                            active == null -> stringResource(R.string.home_description)
+                            active.pendingDiscovery != null -> stringResource(R.string.discovery_saved)
+                            else -> active.currentChapter?.title
+                        }
+                        if (subtitle != null) {
+                            Text(subtitle, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+                        }
+                        Button(
+                            onClick = if (active == null) onStartAdventure else onContinueAdventure,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        ) {
+                            Text(
+                                stringResource(if (active == null) R.string.start_adventure else R.string.continue_adventure),
+                                modifier = Modifier.weight(1f, fill = false),
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Icon(painterResource(R.drawable.ic_arrow), null, Modifier.padding(start = 10.dp).size(20.dp))
+                        }
                     }
                 }
             }
@@ -174,101 +215,31 @@ private fun AdventureCard(
 }
 
 @Composable
-private fun QuestStatus(
-    text: String,
-    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-) {
-    Text(
-        text = text,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        color = color,
-        style = MaterialTheme.typography.bodyLarge,
-    )
-}
-
-@Composable
-private fun QuestSummary(completedQuest: QuestProgress?, onViewAdventure: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(
-                if (completedQuest == null) R.string.active_quest else R.string.last_adventure,
-            ),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Text(
-                text = completedQuest?.adventure?.title ?: stringResource(R.string.no_active_quest),
-                modifier = Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (completedQuest != null) {
-            OutlinedButton(
-                onClick = onViewAdventure,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.view_last_adventure))
-            }
-        }
-    }
-}
-
-@Composable
 private fun ExplorerProgress(player: PlayerProgress) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = stringResource(R.string.explorer_name),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProgressTile(
-                label = stringResource(R.string.player_level),
-                value = stringResource(R.string.player_stat_value, player.level),
-                modifier = Modifier.weight(1f),
-            )
-            ProgressTile(
-                label = stringResource(R.string.player_xp),
-                value = stringResource(R.string.player_stat_value, player.totalXp),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Text(
-            text = stringResource(R.string.xp_to_next_level, player.xpToNextLevel),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-}
-
-@Composable
-private fun ProgressTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+    val colors = MaterialTheme.colorScheme
+    val fraction = 1f - player.xpToNextLevel.toFloat() / PlayerProgress.XP_PER_LEVEL
+    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelLarge,
+                stringResource(R.string.home_level, player.level),
+                modifier = Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
             )
             Text(
-                text = value,
-                color = MaterialTheme.colorScheme.secondary,
-                style = MaterialTheme.typography.headlineSmall,
+                stringResource(R.string.home_xp, player.totalXp),
+                color = colors.secondary,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
         }
+        Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(colors.outlineVariant)) {
+            Box(Modifier.fillMaxWidth(fraction).height(7.dp).background(colors.secondary, CircleShape))
+        }
+        Text(
+            text = stringResource(R.string.xp_to_next_level, player.xpToNextLevel),
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_ai_text">Report AI text</string>
+    <string name="report_title">Report AI text</string>
+    <string name="report_question">What’s wrong with it?</string>
+    <string name="report_reason_offensive">Offensive or inappropriate</string>
+    <string name="report_reason_unsafe">Suggests something unsafe</string>
+    <string name="report_reason_wrong">Wrong or makes no sense</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_comment">Comment (optional)</string>
+    <string name="report_contents">The developer receives this text with its place names, your answer and comment, and the app’s language and version. Your name, notes and photos aren’t added.</string>
+    <string name="report_contents_photo">The developer receives this description, your answer and comment, and the app’s language and version. The photo isn’t sent.</string>
+    <string name="report_send">Send</string>
+    <string name="report_sending">Sending…</string>
+    <string name="report_cancel">Cancel</string>
+    <string name="report_sent">Thanks, the report was sent.</string>
+    <string name="report_error">The report wasn’t sent. Check your connection and try again.</string>
+    <string name="generation_blocked_error">The safety filter stopped this story. Change your interests or try again.</string>
+</resources>

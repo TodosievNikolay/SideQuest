@@ -1,6 +1,6 @@
 # SideQuest Privacy Policy
 
-**Effective date:** 8 December 2026 · [Русская версия ниже](#политика-конфиденциальности-sidequest)
+**Effective date:** 23 December 2026 · [Русская версия ниже](#политика-конфиденциальности-sidequest)
 
 SideQuest ("the app") is an Android game that turns walks into short AI-written adventures. This policy explains what data the app handles, why, and the choices you have. The app is published by the SideQuest developer ("we"). Contact: [SideQuest support](https://github.com/TodosievNikolay/SideQuest/issues).
 
@@ -9,11 +9,12 @@ SideQuest ("the app") is an Android game that turns walks into short AI-written 
 - No account, no ads, no advertising ID, no analytics, and we never sell data.
 - Your adventures, notes, photos, and progress are stored **only on your device**.
 - To write stories, the text you enter is sent to Google's Gemini AI through Firebase. Photos are sent only when you tap **Analyze photo**.
+- If you report an AI text, we receive that text and your comment, without your name or photos.
 - Crash reports are optional and can be turned off at any time.
 
 ## Data stored on your device
 
-Adventures, chapters, your discovery notes and story choices, photos you attach (saved as a resized copy without the original metadata), XP, achievements, and app settings, including the last city and options you chose (with **Use my location**, the approximate position it found). This data is excluded from Android cloud backup and device transfer. It is deleted when you clear the app's storage or uninstall the app. We have no copy of it.
+Adventures, chapters, your discovery notes and story choices, photos you attach (saved as a resized copy without the original metadata), XP, achievements, and app settings, including the last city and options you chose (with **Use my location**, the approximate position it found). This data is excluded from Android cloud backup and device transfer. It is deleted when you clear the app's storage or uninstall the app. We have no copy of it, except for AI text you choose to report to us.
 
 ## Data sent to service providers
 
@@ -25,11 +26,14 @@ Adventures, chapters, your discovery notes and story choices, photos you attach 
 | Adventure text, your discovery notes, and chosen story direction | Google, via Firebase AI Logic | When the next chapter is updated from your discovery. |
 | A photo you chose | Google, via Firebase AI Logic (or processed on your device if a local model is available) | Only when you tap **Analyze photo**. |
 | Chapter text you ask to hear | Your phone's text-to-speech engine; with Google's engine, Google only when no offline voice for the language is installed | Only when you tap **Read chapter aloud**. |
-| Device integrity attestation | Google, via Firebase App Check and Play Integrity | With each AI request, to block abuse of the service. |
+| The AI text you report (a story, a chapter or a photo description, with its place names), the reason you pick, your optional comment, the app's language and version, and the time | Us, in a Google Firebase database (Cloud Firestore) | Only when you tap **Report AI text** and then **Send**, so that we can find and fix harmful or wrong AI text. |
+| Device integrity attestation | Google, via Firebase App Check and Play Integrity | With each AI request and each report, to block abuse of the service. |
 | Crash reports: stack trace, device model, Android version, app version, and a random installation identifier | Google, via Firebase Crashlytics | Only if **Send crash reports** is on. You can turn it off on the first screen or in **Explorer profile › Settings**. |
 | Subscription status and purchase token | Google Play | When you view or buy Premium. Payment details are handled by Google Play; we never see them. |
 
 **Read chapter aloud** passes the chapter text, which the AI wrote, to your phone's text-to-speech engine. SideQuest prefers a voice installed on the phone, which works offline and keeps the text on the device. If no voice for the story's language is installed yet, the engine may use an online voice; Google's engine then sends the text to Google to turn it into speech. SideQuest itself sends the text nowhere else. The engine is provided under its own terms.
+
+**Report AI text** doesn't add your name, a device identifier, your photo or your saved notes to the report. A chapter that was updated from your discovery can repeat details from your note, so check the text before you send it. We read reports only to improve the safety and quality of AI text and delete them within 12 months.
 
 After you finish your second adventure, SideQuest may ask Google Play to show its rating prompt, at most once every 120 days. Google Play decides whether to show it and handles any rating or review under its own terms; SideQuest does not learn whether or how you rated it.
 
@@ -39,11 +43,11 @@ Google processes data under the [Google Privacy Policy](https://policies.google.
 
 ## Legal bases (EEA/UK)
 
-Performance of the service you request (city search, AI stories, photo analysis, subscriptions); legitimate interests in preventing abuse (App Check); consent for crash reports, which you can withdraw at any time.
+Performance of the service you request (city search, AI stories, photo analysis, subscriptions); legitimate interests in preventing abuse (App Check) and in fixing harmful AI text (reports you send); consent for crash reports, which you can withdraw at any time.
 
 ## Your choices and rights
 
-You can use the app without photos, turn off crash reports, delete a single adventure with its notes and photos from the journal, and remove all local data by clearing the app's storage or uninstalling the app. Depending on where you live, you may have rights to access, correct, delete, or object to processing of personal data, and to complain to a data protection authority. Because we hold no account or cloud copy of your data, most requests are fulfilled by the controls above; for anything else, contact us via the support link.
+You can use the app without photos, turn off crash reports, delete a single adventure with its notes and photos from the journal, and remove all local data by clearing the app's storage or uninstalling the app. Depending on where you live, you may have rights to access, correct, delete, or object to processing of personal data, and to complain to a data protection authority. Because we hold no account or cloud copy of your data, most requests are fulfilled by the controls above. Reports of AI text carry no name or account, so to have one deleted, tell us roughly when you sent it and what it was about. For anything else, contact us via the support link.
 
 ## Children
 
@@ -57,7 +61,7 @@ We will update this page and its effective date when practices change. Material 
 
 # Политика конфиденциальности SideQuest
 
-**Дата вступления в силу:** 8 декабря 2026 г.
+**Дата вступления в силу:** 23 декабря 2026 г.
 
 SideQuest («приложение») — игра для Android, которая превращает прогулки в короткие приключения, написанные ИИ. Здесь описано, какие данные обрабатывает приложение, зачем и как ими управлять. Издатель — разработчик SideQuest («мы»). Связь: [поддержка SideQuest](https://github.com/TodosievNikolay/SideQuest/issues).
 
@@ -66,11 +70,12 @@ SideQuest («приложение») — игра для Android, которая
 - Нет аккаунта, рекламы, рекламного идентификатора и аналитики; мы никогда не продаём данные.
 - Приключения, заметки, фото и прогресс хранятся **только на твоём устройстве**.
 - Чтобы написать историю, введённый текст отправляется в Google Gemini через Firebase. Фото отправляется, только если нажать **«Анализировать фото»**.
+- Если пожаловаться на текст ИИ, мы получим этот текст и твой комментарий, без имени и фото.
 - Отчёты о сбоях необязательны и отключаются в любой момент.
 
 ## Данные на устройстве
 
-Приключения, главы, заметки о находках и выбор направления истории, приложенные фото (уменьшенная копия без исходных метаданных), опыт, достижения и настройки, включая последний выбранный город и параметры (при **«Определить по геолокации»** — найденное примерное местоположение). Эти данные не попадают в облачные резервные копии Android и перенос на другое устройство. Они удаляются при очистке хранилища приложения или его удалении. У нас нет их копии.
+Приключения, главы, заметки о находках и выбор направления истории, приложенные фото (уменьшенная копия без исходных метаданных), опыт, достижения и настройки, включая последний выбранный город и параметры (при **«Определить по геолокации»** — найденное примерное местоположение). Эти данные не попадают в облачные резервные копии Android и перенос на другое устройство. Они удаляются при очистке хранилища приложения или его удалении. У нас нет их копии, кроме текста ИИ, на который ты решишь пожаловаться.
 
 ## Данные, передаваемые поставщикам услуг
 
@@ -82,11 +87,14 @@ SideQuest («приложение») — игра для Android, которая
 | Текст приключения, заметки о находках и выбранное направление | Google через Firebase AI Logic | При обновлении следующей главы по твоей находке. |
 | Выбранное фото | Google через Firebase AI Logic (или обработка на устройстве, если доступна локальная модель) | Только при нажатии **«Анализировать фото»**. |
 | Текст главы, который ты хочешь послушать | Синтезатор речи телефона; у синтезатора Google — Google, только если голос для языка не установлен на телефон | Только при нажатии **«Прочитать главу вслух»**. |
-| Подтверждение целостности устройства | Google через Firebase App Check и Play Integrity | С каждым запросом к ИИ — для защиты от злоупотреблений. |
+| Текст ИИ, на который ты жалуешься (история, глава или описание фото, с названиями мест), выбранная причина, комментарий по желанию, язык и версия приложения, время | Мы, в базе данных Google Firebase (Cloud Firestore) | Только если нажать **«Пожаловаться на текст ИИ»**, а затем **«Отправить»**, — чтобы находить и исправлять вредные или неверные тексты ИИ. |
+| Подтверждение целостности устройства | Google через Firebase App Check и Play Integrity | С каждым запросом к ИИ и каждой жалобой — для защиты от злоупотреблений. |
 | Отчёты о сбоях: трассировка, модель устройства, версия Android и приложения, случайный идентификатор установки | Google через Firebase Crashlytics | Только если включено **«Отправлять отчёты о сбоях»**. Отключить можно на первом экране или в **Профиль исследователя › Настройки**. |
 | Статус подписки и токен покупки | Google Play | При просмотре или покупке Premium. Платёжные данные обрабатывает Google Play; мы их не видим. |
 
 **«Прочитать главу вслух»** передаёт текст главы, написанный ИИ, синтезатору речи твоего телефона. SideQuest выбирает голос, установленный на телефоне: он работает без интернета, и текст остаётся на устройстве. Если голос для языка истории ещё не установлен, синтезатор может использовать онлайн-голос — тогда синтезатор Google отправляет текст в Google, чтобы озвучить его. Сам SideQuest больше никуда этот текст не отправляет. Синтезатор работает по своим условиям.
+
+**«Пожаловаться на текст ИИ»** не добавляет к жалобе имя, идентификатор устройства, фото и сохранённые заметки. Глава, обновлённая по твоей находке, может повторять детали из заметки, поэтому проверь текст перед отправкой. Мы читаем жалобы только для того, чтобы тексты ИИ становились безопаснее и лучше, и удаляем их в течение 12 месяцев.
 
 После второго завершённого приключения SideQuest может попросить Google Play показать окно оценки — не чаще раза в 120 дней. Показывать ли его, решает Google Play, и оценку или отзыв обрабатывает он же по своим условиям; SideQuest не узнаёт, оценил ли ты приложение и как.
 
@@ -96,11 +104,11 @@ Google обрабатывает данные согласно [Политике 
 
 ## Правовые основания (ЕЭЗ/Великобритания)
 
-Исполнение запрошенной услуги (поиск, истории ИИ, анализ фото, подписка); законный интерес в защите от злоупотреблений (App Check); согласие на отчёты о сбоях, которое можно отозвать в любой момент.
+Исполнение запрошенной услуги (поиск, истории ИИ, анализ фото, подписка); законный интерес в защите от злоупотреблений (App Check) и в исправлении вредных текстов ИИ (отправленные жалобы); согласие на отчёты о сбоях, которое можно отозвать в любой момент.
 
 ## Твои права
 
-Можно не использовать фото, отключить отчёты о сбоях, удалить отдельное приключение вместе с заметками и фото из журнала, а чтобы стереть все локальные данные — очистить хранилище приложения или удалить его. В зависимости от страны у тебя могут быть права на доступ, исправление, удаление данных, возражение против обработки и жалобу в надзорный орган. Поскольку у нас нет аккаунтов и облачных копий, большинство запросов выполняется описанными выше способами; по остальным вопросам пиши в поддержку.
+Можно не использовать фото, отключить отчёты о сбоях, удалить отдельное приключение вместе с заметками и фото из журнала, а чтобы стереть все локальные данные — очистить хранилище приложения или удалить его. В зависимости от страны у тебя могут быть права на доступ, исправление, удаление данных, возражение против обработки и жалобу в надзорный орган. Поскольку у нас нет аккаунтов и облачных копий, большинство запросов выполняется описанными выше способами. В жалобах на текст ИИ нет имени и аккаунта, поэтому, чтобы удалить свою, напиши, когда примерно она отправлена и о чём. По остальным вопросам тоже пиши в поддержку.
 
 ## Дети
 

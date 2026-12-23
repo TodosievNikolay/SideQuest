@@ -78,6 +78,52 @@ class ChapterAdaptationParserTest {
     }
 
     @Test
+    fun rejectsBrokenWordsInAdaptationsButKeepsOriginalMapNames() {
+        assertInvalid(response(title = "The Cres\u0441ent"))
+        assertInvalid(response(storyContext = "Broken-ق"))
+        assertInvalid(response(mission = "Look at the sign\uFFFD"))
+        assertInvalid(response(completionCriteria = "One s\u043Aetch."))
+
+        val mapped = quest.copy(
+            adventure = adventure.copy(
+                cityName = "Tokyo東京",
+                chapters = adventure.chapters.map { it.copy(place = place.copy(name = "ARTпарк")) },
+            ),
+        )
+        val json = response(title = "ARTпарк in Tokyo東京")
+        assertEquals("ARTпарк in Tokyo東京", ChapterAdaptationParser.parse(json, mapped).title)
+    }
+
+    @Test
+    fun polishMapLabelsDoNotSwitchARussianStoryToEnglish() {
+        val square = place.copy(name = "Skwer imienia Władysława Bartoszewskiego")
+        val saved = adventure.copy(
+            introduction = "Три следа.",
+            chapters = listOf("знак", "цвет", "тень").map { clue ->
+                AdventureChapter(
+                    title = clue,
+                    storyContext = "След ведёт к реке.",
+                    mission = "У ${square.name} найди $clue.",
+                    completionCriteria = "Запиши ответ.",
+                    place = square,
+                )
+            },
+        )
+        val pending = quest.copy(adventure = saved)
+        val update = response(
+            title = "Бирюзовый след",
+            storyContext = "Полумесяц указывает на воду.",
+            mission = "У ${square.name} сравни цвет знака с отражением.",
+            completionCriteria = "Назови два оттенка.",
+        )
+        assertEquals(StoryScript.Script.CYRILLIC, StoryScript.dominant(saved))
+        assertSame(square, ChapterAdaptationParser.parse(update, pending).place)
+        assertThrows(InvalidAdventureResponseException::class.java) {
+            ChapterAdaptationParser.parse(response(), pending)
+        }
+    }
+
+    @Test
     fun rejectsOverlongFields() {
         assertInvalid(response(title = "a".repeat(AdventureResponseParser.MAX_TITLE_LENGTH + 1)))
         assertInvalid(response(storyContext = "a".repeat(AdventureResponseParser.MAX_STORY_CONTEXT_LENGTH + 1)))

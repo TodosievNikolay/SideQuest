@@ -2,11 +2,9 @@
     <string name="home_headline">Твой город — это квест</string>
     <string name="home_description">Выбери, сколько у тебя времени и какое приключение хочется.</string>
     <string name="start_adventure">Новое приключение</string>
-    <string name="continue_adventure">Продолжить приключение</string>
-    <string name="explorer_name">Исследователь</string>
+    <string name="continue_adventure">Продолжить квест</string>
     <string name="player_level">Уровень</string>
     <string name="player_xp">Опыт</string>
-    <string name="player_stat_value">%1$d</string>
     <string name="xp_to_next_level">До следующего уровня: %1$d XP</string>
     <string name="active_quest">Текущий квест</string>
     <string name="no_active_quest">Сейчас нет активного приключения.</string>
@@ -119,7 +117,7 @@
     <string name="back">Назад</string>
     <string name="adventure_journal">Журнал приключений</string>
     <string name="explorer_profile">Профиль исследователя</string>
-    <string name="journal_description">Вспомни свои приключения, находки и собранные фото.</string>
+    <string name="journal_description">Здесь хранятся твои маршруты, заметки и фото.</string>
     <string name="journal_loading">Загружаем приключения…</string>
     <string name="journal_error">Не удалось загрузить журнал. Попробуй ещё раз.</string>
     <string name="retry_loading">Загрузить ещё раз</string>
@@ -143,7 +141,6 @@
     <string name="profile_discoveries">Записано находок</string>
     <string name="profile_photos">Собрано фото</string>
     <string name="profile_weekly_streak">Недель подряд</string>
-    <string name="achievements">Достижения</string>
     <string name="achievement_unlocked">Получено</string>
     <string name="achievement_locked">Ещё впереди</string>
     <string name="achievement_first_quest">Первое приключение</string>

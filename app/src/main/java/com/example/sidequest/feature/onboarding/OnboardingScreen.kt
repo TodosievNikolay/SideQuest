@@ -26,9 +26,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.sidequest.R
 import com.example.sidequest.core.ExternalLinks
+import com.example.sidequest.core.ui.Brand
 
 @Composable
 fun OnboardingScreen(
@@ -42,13 +42,7 @@ fun OnboardingScreen(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 2.sp,
-        )
+        Brand()
         Text(
             text = stringResource(R.string.onboarding_title),
             modifier = Modifier.semantics { heading() },
@@ -81,7 +75,7 @@ fun OnboardingScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column {
             TextButton(onClick = { ExternalLinks.open(context, ExternalLinks.TERMS_OF_USE) }) {
                 Text(stringResource(R.string.terms_of_use))
             }

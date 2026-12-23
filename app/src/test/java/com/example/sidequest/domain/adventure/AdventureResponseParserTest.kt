@@ -66,6 +66,26 @@ class AdventureResponseParserTest {
     }
 
     @Test
+    fun rejectsBrokenWordsInEveryStoryField() {
+        for (field in listOf(
+            "Hidden Details", "Look for repeating patterns as you walk.", "Chapter 2",
+            "Clue 1 points to an everyday pattern.", "Find architectural detail 3.", "Take a short note.",
+        )) {
+            assertInvalid(response().replace(field, "Broken-ق"))
+        }
+    }
+
+    @Test
+    fun trustsOnlyTheSuppliedCityAndPlaceNamesForMixedWords() {
+        val city = QuestCity("node:1", "Tokyo東京", "", "Japan", 35.68, 139.76, "https://www.openstreetmap.org/node/1")
+        val place = QuestPlace("way:2", "ARTпарк", "Park", 35.68, 139.76, "https://www.openstreetmap.org/way/2")
+        val json = response().replace("Hidden Details", "ARTпарк in Tokyo東京")
+        assertInvalid(json)
+        val parsed = AdventureResponseParser.parse(json, request.copy(city = city), List(3) { place })
+        assertEquals("ARTпарк in Tokyo東京", parsed.title)
+    }
+
+    @Test
     fun requiresShortStoryContextForNewChapters() {
         val context = "Clue 1 points to an everyday pattern."
         assertInvalid(response().replace("\"storyContext\": \"$context\",", ""))

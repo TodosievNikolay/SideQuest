@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,7 +73,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) shortcutRequest.value = AppShortcut.fromIntent(intent)
+        shortcutRequest.value = if (savedInstanceState == null) AppShortcut.fromIntent(intent)
+        else savedInstanceState.getString(PENDING_SHORTCUT)?.let { action ->
+            AppShortcut.entries.firstOrNull { it.action == action }
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 questViewModel.reviewRequested.filter { it }.collect {
@@ -112,7 +119,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val PENDING_SHORTCUT = "pendingShortcut"
         const val REVIEW_PROMPT_DELAY_MS = 1_500L
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(PENDING_SHORTCUT, shortcutRequest.value?.action)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -142,6 +155,7 @@ private fun SideQuestApp(
     var selectedQuestId by rememberSaveable { mutableStateOf<String?>(null) }
     var questReturnsToJournal by rememberSaveable { mutableStateOf(false) }
     var paywallReturn by rememberSaveable { mutableStateOf(Destination.HOME) }
+    var pendingActiveQuestId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val onboardingCompleted by AppServices.preferences.onboardingCompleted.collectAsStateWithLifecycle()
     val crashReportsEnabled by AppServices.preferences.crashReportsEnabled.collectAsStateWithLifecycle()
@@ -170,8 +184,17 @@ private fun SideQuestApp(
     val journalState by questViewModel.journalState.collectAsStateWithLifecycle()
     val deleteFailed by questViewModel.deleteFailed.collectAsStateWithLifecycle()
     val narrationState by questViewModel.narrationState.collectAsStateWithLifecycle()
-    val preview = (generationState as? AdventureGenerationState.Ready)?.adventure
+    val previewState = generationState as? AdventureGenerationState.Ready
+    val preview = previewState?.adventure
     val savedQuest = (questState as? QuestLoadState.Ready)?.quest
+    // Re-enable generation even if the player leaves setup open across a quota reset.
+    LaunchedEffect(quotaStatus, destination) {
+        val reset = quotaStatus.nextResetAtMillis ?: return@LaunchedEffect
+        if (destination == Destination.SETUP && !quotaStatus.unlimited) {
+            delay((reset - System.currentTimeMillis()).coerceAtLeast(1L))
+            adventureViewModel.refreshQuota()
+        }
+    }
     val savingQuest = questWriteState == QuestWriteState.SAVING || questWriteState == QuestWriteState.STARTED
     val displayedQuestState = if (selectedQuestId == null) questState else when (val journal = journalState) {
         QuestJournalState.Loading -> QuestLoadState.Loading
@@ -195,8 +218,10 @@ private fun SideQuestApp(
 
     val goHome = {
         clearFinishedQuestUiState()
+        if (destination == Destination.JOURNAL) saveableStateHolder.removeState("journal")
+        if (destination == Destination.PROFILE) saveableStateHolder.removeState("profile")
         questViewModel.clearWriteResult()
-        questViewModel.cancelPhotoOperation()
+        if (destination == Destination.QUEST) questViewModel.onLeaveQuest()
         adventureViewModel.reset()
         selectedQuestId = null
         questReturnsToJournal = false
@@ -206,7 +231,7 @@ private fun SideQuestApp(
         if (questReturnsToJournal) {
             clearFinishedQuestUiState()
             questViewModel.clearWriteResult()
-            questViewModel.cancelPhotoOperation()
+            questViewModel.onLeaveQuest()
             selectedQuestId = null
             destination = Destination.JOURNAL
         } else {
@@ -236,18 +261,50 @@ private fun SideQuestApp(
     LaunchedEffect(shortcut, onboardingCompleted, questState, savingQuest) {
         val request = shortcut ?: return@LaunchedEffect
         if (!onboardingCompleted || savingQuest || questState == QuestLoadState.Loading) return@LaunchedEffect
+        if (destination == Destination.QUEST) {
+            clearFinishedQuestUiState()
+            questViewModel.onLeaveQuest()
+        }
+        questViewModel.clearWriteResult()
         selectedQuestId = null
         questReturnsToJournal = false
+        pendingActiveQuestId = null
         destination = when (request) {
             AppShortcut.NEW_ADVENTURE -> {
-                adventureViewModel.refreshQuota()
-                Destination.SETUP
+                // Room only allows one active quest. Don't spend a generation the player can't start.
+                if (questState !is QuestLoadState.Ready || savedQuest?.isActive == true) {
+                    pendingActiveQuestId = savedQuest?.adventure?.id
+                    Destination.HOME
+                } else {
+                    adventureViewModel.refreshQuota()
+                    Destination.SETUP
+                }
             }
             AppShortcut.JOURNAL -> Destination.JOURNAL
             // The adventure may have been finished or deleted since the launcher last updated.
             AppShortcut.CONTINUE_ADVENTURE -> if (savedQuest?.isActive == true) Destination.QUEST else Destination.HOME
         }
+        if (destination != Destination.SETUP) adventureViewModel.reset()
         onShortcutHandled()
+    }
+
+    if (pendingActiveQuestId != null && pendingActiveQuestId == savedQuest?.adventure?.id &&
+        savedQuest?.isActive == true && destination == Destination.HOME
+    ) {
+        AlertDialog(
+            onDismissRequest = { pendingActiveQuestId = null },
+            title = { Text(stringResource(R.string.active_quest)) },
+            text = { Text(stringResource(R.string.finish_before_starting, savedQuest.adventure.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingActiveQuestId = null
+                    destination = Destination.QUEST
+                }) { Text(stringResource(R.string.continue_adventure)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingActiveQuestId = null }) { Text(stringResource(R.string.back)) }
+            },
+        )
     }
 
     // A failed delete is reported only on the journal it happened in.
@@ -255,10 +312,13 @@ private fun SideQuestApp(
         if (destination != Destination.JOURNAL) questViewModel.clearDeleteError()
     }
 
-    LaunchedEffect(questWriteState, questState) {
-        if (questWriteState == QuestWriteState.STARTED &&
+    LaunchedEffect(questWriteState, questState, destination, preview?.id) {
+        val started = questWriteState == QuestWriteState.STARTED &&
             (savedQuest?.isActive == true || questState == QuestLoadState.Failed)
-        ) {
+        // Android may restore setup just after the transaction succeeded but before navigation ran.
+        val resumedQuest = destination == Destination.SETUP && savedQuest?.isActive == true &&
+            questWriteState == QuestWriteState.IDLE
+        if (started || resumedQuest) {
             selectedQuestId = null
             questReturnsToJournal = false
             destination = Destination.QUEST
@@ -314,35 +374,40 @@ private fun SideQuestApp(
                     },
                     modifier = contentModifier,
                 )
-                destination == Destination.JOURNAL -> JournalScreen(
-                    journalState = journalState,
-                    onRetryLoading = questViewModel::retryLoading,
-                    onOpenQuest = {
-                        selectedQuestId = it
-                        questReturnsToJournal = true
-                        destination = Destination.QUEST
-                    },
-                    onDeleteQuest = { questId ->
-                        saveableStateHolder.removeState("quest:ready:$questId")
-                        questViewModel.deleteQuest(questId)
-                    },
-                    deleteFailed = deleteFailed,
-                    onBack = goHome,
-                    modifier = contentModifier,
-                )
-                destination == Destination.PROFILE -> ProfileScreen(
-                    journalState = journalState,
-                    onRetryLoading = questViewModel::retryLoading,
-                    photoState = photoState,
-                    onRefreshAiStatus = questViewModel::refreshAiStatus,
-                    onDownloadModel = questViewModel::downloadOnDeviceModel,
-                    premium = premium,
-                    crashReportsEnabled = crashReportsEnabled,
-                    onCrashReportsChange = setCrashReports,
-                    onOpenPremium = openPremium,
-                    onBack = goHome,
-                    modifier = contentModifier,
-                )
+                destination == Destination.JOURNAL -> saveableStateHolder.SaveableStateProvider("journal") {
+                    JournalScreen(
+                        journalState = journalState,
+                        onRetryLoading = questViewModel::retryLoading,
+                        onOpenQuest = {
+                            selectedQuestId = it
+                            questReturnsToJournal = true
+                            destination = Destination.QUEST
+                        },
+                        onDeleteQuest = { questId ->
+                            questViewModel.deleteQuest(questId) {
+                                saveableStateHolder.removeState("quest:ready:$questId")
+                            }
+                        },
+                        deleteFailed = deleteFailed,
+                        onBack = goHome,
+                        modifier = contentModifier,
+                    )
+                }
+                destination == Destination.PROFILE -> saveableStateHolder.SaveableStateProvider("profile") {
+                    ProfileScreen(
+                        journalState = journalState,
+                        onRetryLoading = questViewModel::retryLoading,
+                        photoState = photoState,
+                        onRefreshAiStatus = questViewModel::refreshAiStatus,
+                        onDownloadModel = questViewModel::downloadOnDeviceModel,
+                        premium = premium,
+                        crashReportsEnabled = crashReportsEnabled,
+                        onCrashReportsChange = setCrashReports,
+                        onOpenPremium = openPremium,
+                        onBack = goHome,
+                        modifier = contentModifier,
+                    )
+                }
                 destination == Destination.QUEST -> saveableStateHolder.SaveableStateProvider(questUiStateKey) {
                     QuestScreen(
                         questState = displayedQuestState,
@@ -365,23 +430,28 @@ private fun SideQuestApp(
                         modifier = contentModifier,
                     )
                 }
-                preview != null -> AdventurePreviewScreen(
-                    adventure = preview,
-                    onBack = editAdventure,
-                    onStartQuest = { questViewModel.startQuest(preview) },
-                    startingQuest = savingQuest,
-                    startFailed = questWriteState == QuestWriteState.FAILED,
-                    quota = quotaStatus,
-                    onGenerateAnother = if (adventureViewModel.canGenerateAnother) {
-                        {
-                            questViewModel.clearWriteResult()
-                            adventureViewModel.generateAnother()
-                        }
-                    } else {
-                        null
-                    },
-                    modifier = contentModifier,
-                )
+                preview != null -> androidx.compose.runtime.key(preview.id) {
+                    AdventurePreviewScreen(
+                        adventure = preview,
+                        onBack = editAdventure,
+                        onStartQuest = { questViewModel.startQuest(preview) },
+                        startingQuest = savingQuest,
+                        startFailed = questWriteState == QuestWriteState.FAILED,
+                        quota = quotaStatus,
+                        onGenerateAnother = if (adventureViewModel.canGenerateAnother) {
+                            {
+                                questViewModel.clearWriteResult()
+                                adventureViewModel.generateAnother()
+                            }
+                        } else {
+                            null
+                        },
+                        regenerating = previewState.regenerating,
+                        regenerationError = previewState.regenerationError,
+                        onCancelRegeneration = adventureViewModel::cancelRegeneration,
+                        modifier = contentModifier,
+                    )
+                }
                 else -> saveableStateHolder.SaveableStateProvider("adventureSetup") {
                     AdventureSetupScreen(
                         state = generationState,

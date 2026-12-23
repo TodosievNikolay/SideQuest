@@ -2,11 +2,40 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## Candidate verification record
+## 1.0.9 · 23 December 2026
 
-Debug, instrumentation, signed-release update installation, and the documented saved-adventure UI checks have completed with the results below. Physical Nano 4 execution remains unverified. Update this record only from actual check output.
+On the computer:
 
-| Check | Current candidate status |
+- All 134 JVM tests passed. 25 are new: the report document and its sending, the report dialog (send, failure and retry, cancel), and every main screen drawn in English and Russian with Robolectric. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- `firestore.rules` passed 15 checks in Google's local Firestore emulator through the same REST call the app makes: valid reports are stored, including 6,000 Cyrillic characters; reports with missing, extra, too long or unknown values are refused, and so is reading, changing or deleting a report or writing to another collection.
+
+On a new Pixel_10_Pro_XL emulator (Android 17, Google Play image), debug build:
+
+- 24 emulator tests passed and none failed: photos, drafts, Room storage and migrations, narration, model availability, and the live worldwide city search. The test that needs a physical phone and 2 test-data helpers were skipped; the 5 cloud tests ran separately, see below.
+- **Report AI text** was present on the current chapter, a photo description and a saved story. With no registered App Check token, sending ended with "The report wasn't sent" and kept the reason and comment, also after rotating the screen. In landscape that message was below the visible part of the dialog; the dialog now scrolls to it.
+- While the report dialog was open and idle, Android drew 0 frames in 5 seconds. The endless layout that Robolectric shows for a dialog with a text field at some screen sizes does not happen on Android.
+
+With the emulator's App Check debug token registered, all 5 tests that call Gemini passed with the new safety settings: a new adventure for Odesa (it also checks the App Check token), Warsaw and a small settlement, a chapter update from a discovery, and a photo description. Separately, an adventure for Gdańsk was created through the app's screens in 8 seconds, and **Report AI text** was present on its preview.
+
+In the project's own Firestore database, with `firestore.rules` published and App Check enforced for Firestore:
+
+- A report sent from the preview of a new Gdańsk adventure ended with "Thanks, the report was sent" and appeared in `aiReports` with the seven expected fields and nothing else.
+- Well-formed reports sent from the computer with no App Check token and with a made-up one were refused with 403. So was an attempt to read the reports.
+
+Still to check: the same report from a build installed from Google Play, which uses Play Integrity instead of a debug token.
+
+## 1.0.8 test build · 15 December 2026
+
+The signed APK is `dist/SideQuest-1.0.8.apk` (version code 14, SHA-256 `ba3ad0393e146ed8ce45674b0ce8247befb0d39168f4a91eb45eea0fee6cba76`). APK Signature Scheme v2 verified with the same certificate as 1.0.7. The test switch disables generation limits. Device checks below used the debug build on the Pixel_10_Pro_XL emulator. Release Play Integrity and physical-device Nano inference remain unverified for this build.
+
+- All 109 JVM tests passed, including foreign place names in narration and chapter adaptation. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- All 27 selected emulator tests passed across two runs. After registering this emulator in App Check for the Android application ID `io.github.todosievnikolay.sidequest`, the Odesa test obtained an App Check token and generated three mapped chapters within 30 minutes and 30 PLN of planned activity. The test ran in 7.038 seconds.
+- The other 26 tests covered the application ID, photos, drafts, Room storage and migrations, narration, model availability, cloud photo interpretation, chapter adaptation and a Warsaw quest requested in Russian.
+- In the journal, opening a completed adventure and expanding **View chapters and places** showed all three chapters and both map actions for each. In the active adventure, selecting a 5600 × 4400 test PNG and pressing Back immediately after **Done** left the photo attached on return. Removing the test photo and leaving again cleared the attachment. The active quest and 300 XP remained.
+
+## Earlier builds
+
+| Check | Historical result |
 | --- | --- |
 | Debug compilation, JVM tests, and lint | Passed; **92 JVM tests** (1.0.6), zero failures/errors; debug lint completed with no errors |
 | Offline voices, app icon, launcher shortcuts, and rating prompt (1.0.6) | `StoryNarratorTest` passed 3 of 3 on an emulator, including a Russian sentence: Google's engine logged the embedded voices `ru-ru-x-ruf-seanet-embedded` and `en-us-x-iog-seanet-embedded` (before this change Russian had defaulted to `ru-ru-x-dfc-server`, a network voice). The new adaptive icon was rendered on the device as the masked launcher icon and as the 512×512 store icon; the app drawer showed it. Long-pressing the icon listed **New adventure**, **Adventure journal**, and **Continue adventure** with the app's own language set to Russian and the phone in English (labels in English, matching the phone); each opened its screen (the quest in progress, the setup, the journal). `ReviewPolicyTest` covers when the rating prompt is asked for. **Not checked:** the rating sheet itself, which Play shows only to builds installed from Play, and a read failure without a connection |

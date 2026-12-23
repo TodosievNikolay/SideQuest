@@ -46,6 +46,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.example.sidequest.R
+import com.example.sidequest.data.quest.DiscoveryDraft
+import com.example.sidequest.data.quest.DiscoveryDraftStore
+import com.example.sidequest.data.report.AiReportSource
+import com.example.sidequest.data.report.chapterReportText
+import com.example.sidequest.data.report.reportText
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
@@ -54,6 +59,7 @@ import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.feature.report.AiReportControl
 
 @Composable
 fun QuestScreen(
@@ -128,7 +134,7 @@ fun QuestScreen(
                     )
                 }
                 if (quest?.isActive == true) {
-                    EndAdventureControl(quest, saving, onAbandonQuest)
+                    EndAdventureControl(quest, saving || photoState.savingPhoto, onAbandonQuest)
                 }
             }
         }
@@ -152,10 +158,25 @@ private fun CurrentMission(
 ) {
     // Reading stops once this chapter is done or the screen is left.
     DisposableEffect(Unit) { onDispose { onStopNarration() } }
-    var discoveryText by rememberSaveable(quest.adventure.id, quest.completedChapters) { mutableStateOf("") }
-    var choice by rememberSaveable(quest.adventure.id, quest.completedChapters) {
-        mutableStateOf<DiscoveryChoice?>(null)
+    val context = LocalContext.current
+    val drafts = remember(context) { DiscoveryDraftStore(context) }
+    val questId = quest.adventure.id
+    val chapterIndex = quest.completedChapters
+    var draft by remember(questId, chapterIndex) { mutableStateOf(drafts.read(questId, chapterIndex)) }
+    fun updateDraft(updated: DiscoveryDraft) {
+        if (updated == draft) return
+        draft = updated
+        drafts.save(questId, chapterIndex, updated)
     }
+    fun updateText(text: String) {
+        val bounded = text.take(QuestDiscovery.MAX_TEXT_LENGTH)
+        // Never save half of a supplementary character when a paste reaches the limit.
+        val safeText = if (bounded.lastOrNull()?.isHighSurrogate() == true) bounded.dropLast(1) else bounded
+        updateDraft(draft.copy(text = safeText))
+    }
+    val discoveryText = draft.text
+    val choice = draft.choice
+    var pendingDescription by rememberSaveable { mutableStateOf<String?>(null) }
     val hasNextChapter = quest.completedChapters + 1 < quest.adventure.chapters.size
     val validDiscovery = discoveryText.isNotBlank() && (!hasNextChapter || choice != null)
 
@@ -181,6 +202,7 @@ private fun CurrentMission(
         narrationKey = narrationKey(quest.adventure.id, quest.completedChapters),
         onToggle = { onToggleNarration(quest, quest.completedChapters) },
     )
+    AiReportControl(AiReportSource.CHAPTER, quest.adventure.chapterReportText(quest.completedChapters))
     if (chapter.place != null) {
         MappedPlacesNotice()
     }
@@ -194,11 +216,38 @@ private fun CurrentMission(
             onPhotoSelected = onPhotoSelected,
             onAnalyzePhoto = onAnalyzePhoto,
             onRemovePhoto = onRemovePhoto,
-            onUseDescription = { discoveryText = it.take(QuestDiscovery.MAX_TEXT_LENGTH) },
+            onUseDescription = { description ->
+                if (discoveryText.isBlank()) {
+                    updateText(description)
+                } else if (discoveryText != description) {
+                    pendingDescription = description
+                }
+            },
         )
+        pendingDescription?.let { description ->
+            AlertDialog(
+                onDismissRequest = { pendingDescription = null },
+                title = { Text(stringResource(R.string.replace_discovery_title)) },
+                text = { Text(stringResource(R.string.replace_discovery_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            updateText(description)
+                            pendingDescription = null
+                        },
+                        enabled = !saving,
+                    ) { Text(stringResource(R.string.replace_discovery_confirm)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDescription = null }) {
+                        Text(stringResource(R.string.replace_discovery_cancel))
+                    }
+                },
+            )
+        }
         OutlinedTextField(
             value = discoveryText,
-            onValueChange = { discoveryText = it.take(QuestDiscovery.MAX_TEXT_LENGTH) },
+            onValueChange = { updateText(it) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.your_discovery)) },
             supportingText = {
@@ -220,7 +269,7 @@ private fun CurrentMission(
                 DiscoveryChoice.entries.forEach { option ->
                     FilterChip(
                         selected = choice == option,
-                        onClick = { choice = option },
+                        onClick = { updateDraft(draft.copy(choice = option.takeUnless { it == choice })) },
                         label = { Text(stringResource(option.labelResource())) },
                         enabled = !saving,
                         modifier = Modifier.fillMaxWidth(),
@@ -457,6 +506,7 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
         val heading = stringResource(R.string.share_adventure_heading)
         val footer = stringResource(R.string.share_adventure_footer)
         val chooserTitle = stringResource(R.string.share_adventure)
+        var shareFailed by remember { mutableStateOf(false) }
         OutlinedButton(
             onClick = {
                 val send = Intent(Intent.ACTION_SEND).apply {
@@ -464,17 +514,31 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
                     putExtra(Intent.EXTRA_SUBJECT, quest.adventure.title)
                     putExtra(Intent.EXTRA_TEXT, adventureShareText(quest, heading, footer))
                 }
-                try {
-                    context.startActivity(Intent.createChooser(send, chooserTitle))
-                } catch (_: ActivityNotFoundException) {
-                    // No app can receive text; the button simply does nothing.
-                }
+                shareFailed = !openFirstAvailable({ context.startActivity(Intent.createChooser(send, chooserTitle)) })
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
         ) {
             Text(stringResource(R.string.share_adventure))
+        }
+        if (shareFailed) QuestStatus(R.string.share_unavailable, error = true)
+    }
+    if (quest.adventure.chapters.isNotEmpty()) {
+        var expanded by rememberSaveable(quest.adventure.id) { mutableStateOf(false) }
+        OutlinedButton(
+            onClick = { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(if (expanded) R.string.hide_saved_story else R.string.show_saved_story))
+        }
+        if (expanded) {
+            Text(quest.adventure.introduction, style = MaterialTheme.typography.bodyMedium)
+            quest.adventure.chapters.forEachIndexed { index, chapter ->
+                QuestChapterCard(stringResource(R.string.adventure_chapter_number, index + 1), chapter)
+            }
+            if (quest.adventure.chapters.any { it.place != null }) MappedPlacesNotice()
+            AiReportControl(AiReportSource.SAVED_STORY, quest.adventure.reportText())
         }
     }
     if (quest.discoveries.isNotEmpty()) {
@@ -507,10 +571,19 @@ private fun EndAdventureControl(
         Text(stringResource(R.string.end_adventure))
     }
     if (showConfirmation) {
+        val context = LocalContext.current
+        val hasDraft = remember(quest.adventure.id, quest.completedChapters) {
+            DiscoveryDraftStore(context).read(quest.adventure.id, quest.completedChapters) != DiscoveryDraft()
+        }
         AlertDialog(
             onDismissRequest = { showConfirmation = false },
             title = { Text(stringResource(R.string.end_adventure_title)) },
-            text = { Text(stringResource(R.string.end_adventure_description)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (hasDraft) Text(stringResource(R.string.end_adventure_discards_draft))
+                    Text(stringResource(R.string.end_adventure_description))
+                }
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -676,6 +749,8 @@ private fun openFirstAvailable(vararg attempts: () -> Unit): Boolean = attempts.
         false
     } catch (_: IllegalArgumentException) {
         false
+    } catch (_: SecurityException) {
+        false
     }
 }
 
@@ -685,16 +760,7 @@ private fun ExternalMapLink(label: String, uri: String) {
     var openFailed by remember(uri) { mutableStateOf(false) }
     Column {
         TextButton(
-            onClick = {
-                openFailed = try {
-                    uriHandler.openUri(uri)
-                    false
-                } catch (_: ActivityNotFoundException) {
-                    true
-                } catch (_: IllegalArgumentException) {
-                    true
-                }
-            },
+            onClick = { openFailed = !openFirstAvailable({ uriHandler.openUri(uri) }) },
         ) {
             Text(label)
         }

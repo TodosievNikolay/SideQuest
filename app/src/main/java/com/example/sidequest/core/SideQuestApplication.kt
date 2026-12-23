@@ -6,6 +6,7 @@ import com.example.sidequest.BuildConfig
 import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.data.location.DeviceLocator
+import com.example.sidequest.data.report.AiReportSender
 import com.google.firebase.FirebaseApp
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 
@@ -19,6 +20,7 @@ object AppServices {
         private set
     lateinit var locator: DeviceLocator
         private set
+    val reports: AiReportSender by lazy { AiReportSender() }
 
     @Volatile private var initialized = false
 
