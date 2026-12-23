@@ -5,6 +5,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import androidx.core.content.ContextCompat
+import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.domain.adventure.StoryScript
@@ -177,8 +178,13 @@ internal fun chapterNarration(quest: QuestProgress, chapterIndex: Int): List<Str
 }
 
 /** Adventures are written in English or Russian; prefer the phone's own variant of that language. */
-internal fun narrationLocale(texts: List<String>, deviceLocale: Locale = Locale.getDefault()): Locale {
-    val language = if (StoryScript.dominant(texts) == StoryScript.Script.CYRILLIC) "ru" else "en"
+internal fun narrationLocale(
+    texts: List<String>,
+    deviceLocale: Locale = Locale.getDefault(),
+    adventure: Adventure? = null,
+): Locale {
+    val script = adventure?.let { StoryScript.dominant(it) } ?: StoryScript.dominant(texts)
+    val language = if (script == StoryScript.Script.CYRILLIC) "ru" else "en"
     return if (deviceLocale.language == language) deviceLocale else Locale.forLanguageTag(language)
 }
 

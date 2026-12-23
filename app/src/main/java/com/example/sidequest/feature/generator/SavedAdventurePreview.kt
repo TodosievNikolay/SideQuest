@@ -1,0 +1,101 @@
+package com.example.sidequest.feature.generator
+
+import com.example.sidequest.core.SavedSetup
+import com.example.sidequest.core.SetupMemoryCodec
+import com.example.sidequest.domain.adventure.Adventure
+import com.example.sidequest.domain.adventure.AdventureRequest
+import com.example.sidequest.domain.adventure.AdventureResponseParser
+import com.example.sidequest.domain.adventure.QuestPlace
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+
+/** Only the last successful result and its inputs belong in the Android task's saved state. */
+internal data class SavedAdventurePreview(val adventure: Adventure, val request: AdventureRequest) {
+    fun encode(): String? {
+        val city = request.city ?: return null
+        if (adventure.chapters.any { it.place == null }) return null
+        return buildJsonObject {
+            put("city", SetupMemoryCodec.encodeCity(city))
+            put("setup", SetupMemoryCodec.encodeSetup(SavedSetup.from(request)))
+            put("maxBudgetPln", request.maxBudgetPln)
+            put("language", request.storyLanguage)
+            put("id", adventure.id)
+            put("title", adventure.title)
+            put("introduction", adventure.introduction)
+            put("estimatedDurationMinutes", adventure.estimatedDurationMinutes)
+            put("estimatedCostPln", adventure.estimatedCostPln)
+            putJsonArray("chapters") {
+                adventure.chapters.forEach { chapter ->
+                    val place = requireNotNull(chapter.place)
+                    addJsonObject {
+                        put("title", chapter.title)
+                        put("storyContext", chapter.storyContext)
+                        put("mission", chapter.mission)
+                        put("completionCriteria", chapter.completionCriteria)
+                        put("placeId", place.id)
+                        put("name", place.name)
+                        put("category", place.category)
+                        put("latitude", place.latitude)
+                        put("longitude", place.longitude)
+                        put("sourceUrl", place.sourceUrl)
+                    }
+                }
+            }
+        }.toString().takeIf { it.length <= MAX_CHARS }
+    }
+
+    companion object {
+        private const val MAX_CHARS = 16_384
+
+        fun decode(encoded: String): SavedAdventurePreview? {
+            if (encoded.length > MAX_CHARS) return null
+            return try {
+                val root = Json.parseToJsonElement(encoded).jsonObject
+                val city = SetupMemoryCodec.decodeCity(root.text("city")) ?: return null
+                val setup = SetupMemoryCodec.decodeSetup(root.text("setup")) ?: return null
+                val request = AdventureRequest(
+                    durationMinutes = setup.durationMinutes,
+                    mood = setup.mood,
+                    party = setup.party,
+                    maxBudgetPln = root.getValue("maxBudgetPln").jsonPrimitive.int,
+                    interests = setup.interests,
+                    city = city,
+                    storyLanguage = root.text("language"),
+                )
+                val places = root.getValue("chapters").jsonArray.map { chapter ->
+                    val item = chapter.jsonObject
+                    QuestPlace(
+                        id = item.text("placeId"),
+                        name = item.text("name"),
+                        category = item.text("category"),
+                        latitude = item.getValue("latitude").jsonPrimitive.double.also { require(it in -90.0..90.0) },
+                        longitude = item.getValue("longitude").jsonPrimitive.double.also { require(it in -180.0..180.0) },
+                        sourceUrl = item.text("sourceUrl").also { require(it.startsWith("https://www.openstreetmap.org/")) },
+                    )
+                }
+                // Recheck the same duration, cost, chapter and language constraints as a fresh response.
+                val adventure = AdventureResponseParser.parse(encoded, request, places).copy(id = root.text("id"))
+                SavedAdventurePreview(adventure, request)
+            } catch (_: Exception) {
+                // Discard damaged or incompatible saved state without preventing a new setup.
+                null
+            }
+        }
+
+        private fun JsonObject.text(name: String): String {
+            val value = getValue(name) as JsonPrimitive
+            require(value.isString && value.content.isNotBlank())
+            return value.content
+        }
+    }
+}

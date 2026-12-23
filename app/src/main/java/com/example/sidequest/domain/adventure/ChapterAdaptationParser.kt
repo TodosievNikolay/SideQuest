@@ -40,8 +40,13 @@ object ChapterAdaptationParser {
             place = quest.currentChapter?.place,
         )
         // The adapted chapter must stay in the language the adventure was written in.
-        StoryScript.dominant(listOf(quest.adventure.introduction) + quest.adventure.chapters.map { it.mission })
-            ?.let { StoryScript.require(listOf(chapter.storyContext.orEmpty(), chapter.mission), it) }
+        val adventure = quest.adventure
+        StoryScript.require(
+            listOf(chapter.storyContext.orEmpty(), chapter.mission),
+            StoryScript.dominant(adventure),
+            mappedNames = adventure.mappedNames,
+            otherFields = listOf(chapter.title, chapter.completionCriteria),
+        )
         if (chapter == quest.currentChapter) {
             throw InvalidAdventureResponseException("The next chapter must respond to the saved discovery.")
         }

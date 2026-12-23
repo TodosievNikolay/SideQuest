@@ -144,7 +144,7 @@ internal fun ArtifactPhotoPanel(
                 }
                 TextButton(
                     onClick = { onRemovePhoto(questId, chapterIndex, artifact.id) },
-                    enabled = !saving,
+                    enabled = !saving && !photoState.savingPhoto,
                 ) {
                     Text(stringResource(R.string.remove_photo))
                 }

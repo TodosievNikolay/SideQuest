@@ -5,7 +5,7 @@ data class QuotaStatus(
     val premium: Boolean,
     val remaining: Int,
     val limit: Int,
-    /** When the oldest counted generation leaves the window, or null when nothing is counted. */
+    /** When another slot actually opens, or null when nothing is counted. */
     val nextResetAtMillis: Long?,
     /** True in testing builds where the limit is switched off; nothing is counted. */
     val unlimited: Boolean = false,
@@ -38,7 +38,8 @@ class GenerationQuota(
             premium = premium,
             remaining = (limit - counted.size).coerceAtLeast(0),
             limit = limit,
-            nextResetAtMillis = counted.firstOrNull()?.plus(window),
+            // After Premium expires, more than the weekly allowance may still be in the window.
+            nextResetAtMillis = counted.getOrNull((counted.size - limit).coerceAtLeast(0))?.plus(window),
             unlimited = unlimited,
         )
     }

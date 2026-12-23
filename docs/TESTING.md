@@ -2,11 +2,18 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## Candidate verification record
+## 1.0.8 test build · 15 December 2026
 
-Debug, instrumentation, signed-release update installation, and the documented saved-adventure UI checks have completed with the results below. Physical Nano 4 execution remains unverified. Update this record only from actual check output.
+The signed APK is `dist/SideQuest-1.0.8.apk` (version code 14, SHA-256 `ba3ad0393e146ed8ce45674b0ce8247befb0d39168f4a91eb45eea0fee6cba76`). APK Signature Scheme v2 verified with the same certificate as 1.0.7. The test switch disables generation limits. Device checks below used the debug build on the Pixel_10_Pro_XL emulator. Release Play Integrity and physical-device Nano inference remain unverified for this build.
 
-| Check | Current candidate status |
+- All 109 JVM tests passed, including foreign place names in narration and chapter adaptation. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- All 27 selected emulator tests passed across two runs. After registering this emulator in App Check for the Android application ID `io.github.todosievnikolay.sidequest`, the Odesa test obtained an App Check token and generated three mapped chapters within 30 minutes and 30 PLN of planned activity. The test ran in 7.038 seconds.
+- The other 26 tests covered the application ID, photos, drafts, Room storage and migrations, narration, model availability, cloud photo interpretation, chapter adaptation and a Warsaw quest requested in Russian.
+- In the journal, opening a completed adventure and expanding **View chapters and places** showed all three chapters and both map actions for each. In the active adventure, selecting a 5600 × 4400 test PNG and pressing Back immediately after **Done** left the photo attached on return. Removing the test photo and leaving again cleared the attachment. The active quest and 300 XP remained.
+
+## Earlier builds
+
+| Check | Historical result |
 | --- | --- |
 | Debug compilation, JVM tests, and lint | Passed; **92 JVM tests** (1.0.6), zero failures/errors; debug lint completed with no errors |
 | Offline voices, app icon, launcher shortcuts, and rating prompt (1.0.6) | `StoryNarratorTest` passed 3 of 3 on an emulator, including a Russian sentence: Google's engine logged the embedded voices `ru-ru-x-ruf-seanet-embedded` and `en-us-x-iog-seanet-embedded` (before this change Russian had defaulted to `ru-ru-x-dfc-server`, a network voice). The new adaptive icon was rendered on the device as the masked launcher icon and as the 512×512 store icon; the app drawer showed it. Long-pressing the icon listed **New adventure**, **Adventure journal**, and **Continue adventure** with the app's own language set to Russian and the phone in English (labels in English, matching the phone); each opened its screen (the quest in progress, the setup, the journal). `ReviewPolicyTest` covers when the rating prompt is asked for. **Not checked:** the rating sheet itself, which Play shows only to builds installed from Play, and a read failure without a connection |

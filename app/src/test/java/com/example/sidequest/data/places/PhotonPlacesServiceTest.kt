@@ -264,6 +264,19 @@ class PhotonPlacesServiceTest {
     }
 
     @Test
+    fun usesTheShortestOrderFromTheSearchPointWithoutAnUnnecessaryReturnTrip() {
+        fun stop(id: Int) = QuestPlace(
+            id = "node:$id", name = "Square $id", category = "Square",
+            latitude = village.latitude + id * 0.001, longitude = village.longitude,
+            sourceUrl = "https://www.openstreetmap.org/node/$id",
+        )
+        val (near, middle, far) = listOf(stop(1), stop(2), stop(3))
+        assertEquals(listOf(near, middle, far), chapterOrder(village, listOf(far, near, middle)))
+        assertEquals(listOf(near, far, far), chapterOrder(village, listOf(far, near)))
+        assertEquals(listOf(near, near, near), chapterOrder(village, listOf(near)))
+    }
+
+    @Test
     fun picksThreeDistinctPlacesAndVariesThemBetweenAdventures() = runBlocking {
         var requests = 0
         val service = PhotonPlacesService { _, _ ->
@@ -379,6 +392,48 @@ class PhotonPlacesServiceTest {
         assertEquals(listOf("park", "square"), amenities)
         assertEquals(setOf("way:10", "node:20"), places.map { it.id }.toSet())
         assertEquals(setOf("Park", "Square"), places.map { it.category }.toSet())
+    }
+
+    @Test
+    fun usesVerifiedPlacesFromEitherFallbackRequestAndRetriesIncompleteLookups() = runBlocking {
+        for (failingAmenity in listOf("park", "square")) {
+            var requests = 0
+            val service = PhotonPlacesService { path, parameters ->
+                if (path == "reverse/") throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+                requests++
+                val amenity = parameters.first { it.first == "amenity" }.second
+                if (requests <= 2 && amenity == failingAmenity) throw PlaceLookupException(PlaceLookupError.NETWORK)
+                if (amenity == "park") {
+                    """[{"osm_type":"way","osm_id":10,"lat":"54.7890","lon":"18.0815","category":"leisure","type":"park","name":"Near Park"}]"""
+                } else {
+                    """[{"osm_type":"node","osm_id":20,"lat":"54.7885","lon":"18.0810","category":"place","type":"square","name":"Market Square"}]"""
+                }
+            }
+
+            val partial = service.chapterPlaces(village, 60)
+            val recovered = service.chapterPlaces(village, 60)
+            val cached = service.chapterPlaces(village, 60)
+
+            val remainingId = if (failingAmenity == "park") "node:20" else "way:10"
+            assertEquals(List(3) { remainingId }, partial.map { it.id })
+            assertEquals(setOf("way:10", "node:20"), recovered.map { it.id }.toSet())
+            assertEquals(recovered.toSet(), cached.toSet())
+            assertEquals(4, requests)
+        }
+    }
+
+    @Test
+    fun neverTreatsAPartialEmptyLookupAsAnUnmappedSettlement() {
+        val service = PhotonPlacesService { path, parameters ->
+            if (path == "reverse/" || parameters.contains("amenity" to "square")) {
+                throw PlaceLookupException(PlaceLookupError.NETWORK)
+            }
+            "[]"
+        }
+        val failure = assertThrows(PlaceLookupException::class.java) {
+            runBlocking { service.chapterPlaces(village, 60) }
+        }
+        assertEquals(PlaceLookupError.NETWORK, failure.reason)
     }
 
     @Test

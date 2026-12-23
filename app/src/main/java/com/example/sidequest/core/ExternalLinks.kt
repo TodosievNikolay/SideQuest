@@ -3,8 +3,8 @@ package com.example.sidequest.core
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
+import androidx.core.net.toUri
 import com.example.sidequest.BuildConfig
 import com.example.sidequest.R
 import com.example.sidequest.data.billing.BillingRepository
@@ -21,8 +21,10 @@ object ExternalLinks {
 
     fun open(context: Context, url: String) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.link_open_error, Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
             Toast.makeText(context, R.string.link_open_error, Toast.LENGTH_LONG).show()
         }
     }

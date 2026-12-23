@@ -1,0 +1,7 @@
+<resources>
+    <string name="end_adventure_discards_draft">The draft for this chapter will be discarded.</string>
+    <string name="replace_discovery_title">Replace your note?</string>
+    <string name="replace_discovery_message">The photo description will replace what you’ve written for this chapter.</string>
+    <string name="replace_discovery_confirm">Replace note</string>
+    <string name="replace_discovery_cancel">Keep my note</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.example.sidequest.feature.generator
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -7,9 +8,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -41,15 +44,19 @@ fun AdventurePreviewScreen(
     quota: QuotaStatus,
     /** Generates a new adventure from the same setup; null when there is no setup to repeat. */
     onGenerateAnother: (() -> Unit)?,
+    regenerating: Boolean,
+    regenerationError: AdventureGenerationError?,
+    onCancelRegeneration: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    BackHandler(enabled = regenerating, onBack = onCancelRegeneration)
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        TextButton(onClick = onBack, enabled = !startingQuest) {
+        TextButton(onClick = onBack, enabled = !startingQuest && !regenerating) {
             Text(stringResource(R.string.edit_adventure_options))
         }
         Text(
@@ -87,7 +94,7 @@ fun AdventurePreviewScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onStartQuest,
-                enabled = !startingQuest,
+                enabled = !startingQuest && !regenerating,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -103,8 +110,28 @@ fun AdventurePreviewScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            // Hidden once the limit is reached; the setup screen explains the limit and offers Premium.
-            if (onGenerateAnother != null && quota.canGenerate) {
+            if (regenerationError != null) {
+                val errorMessage = when (regenerationError) {
+                    AdventureGenerationError.LIMIT_REACHED -> R.string.generation_quota_error
+                    else -> regenerationError.messageResource()
+                }
+                Text(
+                    text = stringResource(errorMessage),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (regenerating) {
+                OutlinedButton(
+                    onClick = onCancelRegeneration,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp).size(18.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.cancel_regeneration))
+                }
+            } else if (onGenerateAnother != null && quota.canGenerate) {
                 OutlinedButton(
                     onClick = onGenerateAnother,
                     enabled = !startingQuest,

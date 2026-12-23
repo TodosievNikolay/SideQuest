@@ -4,10 +4,8 @@
     <string name="home_description">Choose how much time you have and what kind of adventure you want.</string>
     <string name="start_adventure">Start new adventure</string>
     <string name="continue_adventure">Continue adventure</string>
-    <string name="explorer_name">Explorer</string>
     <string name="player_level">Level</string>
     <string name="player_xp">XP</string>
-    <string name="player_stat_value">%1$d</string>
     <string name="xp_to_next_level">%1$d XP to the next level</string>
     <string name="active_quest">Active quest</string>
     <string name="no_active_quest">No adventure in progress.</string>
@@ -120,7 +118,7 @@
     <string name="back">Back</string>
     <string name="adventure_journal">Adventure journal</string>
     <string name="explorer_profile">Explorer profile</string>
-    <string name="journal_description">Revisit your adventures, discoveries, and collected photos.</string>
+    <string name="journal_description">Find past adventures, places, notes and photos.</string>
     <string name="journal_loading">Loading your adventures…</string>
     <string name="journal_error">Couldn’t load your journal. Try loading it again.</string>
     <string name="retry_loading">Try loading again</string>
@@ -144,7 +142,6 @@
     <string name="profile_discoveries">Discoveries recorded</string>
     <string name="profile_photos">Photos collected</string>
     <string name="profile_weekly_streak">Weekly streak</string>
-    <string name="achievements">Achievements</string>
     <string name="achievement_unlocked">Unlocked</string>
     <string name="achievement_locked">Still to discover</string>
     <string name="achievement_first_quest">First adventure</string>

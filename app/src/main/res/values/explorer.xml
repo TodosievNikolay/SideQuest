@@ -1,0 +1,25 @@
+<resources>
+    <string name="show_saved_story">View chapters and places</string>
+    <string name="hide_saved_story">Hide chapters and places</string>
+    <string name="share_unavailable">No app is available to share this adventure.</string>
+    <string name="finish_before_starting">Finish or end “%1$s” before starting another adventure. Your progress and discoveries will stay in the journal.</string>
+    <string name="home_profile">Profile</string>
+    <string name="home_level">Level %1$d</string>
+    <string name="home_xp">%1$d XP</string>
+    <string name="journal_find">Search the journal</string>
+    <string name="journal_search_hint">Title, city, place or discovery</string>
+    <string name="journal_clear">Clear search</string>
+    <string name="journal_all">All</string>
+    <string name="journal_completed_filter">Completed</string>
+    <string name="journal_active_filter">Active</string>
+    <string name="journal_ended_filter">Ended early</string>
+    <string name="journal_reset">Clear filters</string>
+    <string name="journal_no_results">No adventures match your search.</string>
+    <string name="journal_no_matches">No adventures in this category yet.</string>
+    <string name="profile_overview">Progress</string>
+    <string name="profile_achievements">Achievements · %1$d / %2$d</string>
+    <string name="profile_language">App language</string>
+    <string name="profile_language_system">Device default</string>
+    <string name="profile_language_english">English</string>
+    <string name="profile_language_russian">Русский</string>
+</resources>

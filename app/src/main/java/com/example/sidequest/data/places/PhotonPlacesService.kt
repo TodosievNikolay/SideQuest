@@ -212,7 +212,8 @@ class PhotonPlacesService internal constructor(
         val key = "${city.id}:${city.latitude}:${city.longitude}:$radiusKm"
         val nearby = requestMutex.withLock {
             placeCache[key]?.let { return@withLock it }
-            val places = mappedPlacesNearby(city, radiusKm).ifEmpty {
+            val result = mappedPlacesNearby(city, radiusKm)
+            val places = result.places.ifEmpty {
                 listOf(
                     QuestPlace(
                         id = city.id,
@@ -224,16 +225,19 @@ class PhotonPlacesService internal constructor(
                     ),
                 )
             }
-            if (placeCache.size >= CACHE_SIZE) placeCache.remove(placeCache.keys.first())
-            placeCache[key] = places
+            if (!result.isPartial) {
+                if (placeCache.size >= CACHE_SIZE) placeCache.remove(placeCache.keys.first())
+                placeCache[key] = places
+            }
             places
         }
-        // A fresh trio each time, so repeated adventures in one city visit different places.
-        val shuffled = nearby.shuffled()
-        return List(3) { shuffled[it % shuffled.size] }
+        // Vary the stops on repeat visits, but order them before the story is written.
+        return chapterOrder(city, nearby.shuffled().take(3))
     }
 
-    private suspend fun mappedPlacesNearby(city: QuestCity, radiusKm: Double): List<QuestPlace> {
+    private data class NearbyPlaces(val places: List<QuestPlace>, val isPartial: Boolean = false)
+
+    private suspend fun mappedPlacesNearby(city: QuestCity, radiusKm: Double): NearbyPlaces {
         var photonFailure: PlaceLookupException? = null
         if (!photonCoolingDown()) {
             try {
@@ -250,7 +254,7 @@ class PhotonPlacesService internal constructor(
                         "osm_tag" to "place:square",
                     ),
                 )
-                return PhotonResponseParser.places(response, city, radiusKm)
+                return NearbyPlaces(PhotonResponseParser.places(response, city, radiusKm))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: PlaceLookupException) {
@@ -267,8 +271,9 @@ class PhotonPlacesService internal constructor(
             city.longitude + longitudeDelta,
             city.latitude - latitudeDelta,
         ).joinToString(",")
-        return try {
-            listOf("park", "square").flatMap { amenity ->
+        var fallbackFailure: PlaceLookupException? = null
+        val places = listOf("park", "square").flatMap { amenity ->
+            try {
                 NominatimResponseParser.places(
                     load(
                         PlaceSource.NOMINATIM,
@@ -285,15 +290,19 @@ class PhotonPlacesService internal constructor(
                     city,
                     radiusKm,
                 )
-            }.distinctBy(QuestPlace::id)
-                .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
-                .take(MAX_NEARBY_PLACES)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: PlaceLookupException) {
-            currentCoroutineContext().ensureActive()
-            throw photonFailure ?: error
+            } catch (error: PlaceLookupException) {
+                currentCoroutineContext().ensureActive()
+                if (fallbackFailure == null) fallbackFailure = error
+                emptyList()
+            }
+        }.distinctBy(QuestPlace::id)
+            .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
+            .take(MAX_NEARBY_PLACES)
+        // Only a fully successful empty lookup may fall back to the settlement itself.
+        if (places.isEmpty()) {
+            fallbackFailure?.let { throw photonFailure ?: it }
         }
+        return NearbyPlaces(places, isPartial = fallbackFailure != null)
     }
 
     private suspend fun load(
@@ -561,6 +570,29 @@ internal object NominatimResponseParser {
 }
 
 private const val MAX_NEARBY_PLACES = 8
+
+/** Smallest straight-line total from the search point. Street access is up to the maps app. */
+internal fun chapterOrder(origin: QuestCity, stops: List<QuestPlace>): List<QuestPlace> {
+    require(stops.size in 1..3)
+    fun fromOrigin(place: QuestPlace) =
+        distanceKm(origin.latitude, origin.longitude, place.latitude, place.longitude)
+    fun between(a: QuestPlace, b: QuestPlace) =
+        distanceKm(a.latitude, a.longitude, b.latitude, b.longitude)
+
+    if (stops.size == 1) return List(3) { stops.first() }
+    if (stops.size == 2) {
+        val ordered = stops.sortedBy(::fromOrigin)
+        // Keep the finale at the second stop rather than sending the player back to the first.
+        return ordered + ordered.last()
+    }
+    val (a, b, c) = stops
+    return listOf(
+        listOf(a, b, c), listOf(a, c, b), listOf(b, a, c),
+        listOf(b, c, a), listOf(c, a, b), listOf(c, b, a),
+    ).minBy { (first, second, third) ->
+        fromOrigin(first) + between(first, second) + between(second, third)
+    }
+}
 
 private fun distanceKm(latitude: Double, longitude: Double, otherLatitude: Double, otherLongitude: Double): Double {
     val latitudeDelta = Math.toRadians(otherLatitude - latitude)

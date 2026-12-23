@@ -1,6 +1,7 @@
 package com.example.sidequest.feature.generator
 
 import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.sidequest.core.AppPreferences
@@ -42,7 +43,11 @@ sealed interface AdventureGenerationState {
     data object Idle : AdventureGenerationState
     data object Loading : AdventureGenerationState
     data class Failed(val error: AdventureGenerationError) : AdventureGenerationState
-    data class Ready(val adventure: Adventure) : AdventureGenerationState
+    data class Ready(
+        val adventure: Adventure,
+        val regenerating: Boolean = false,
+        val regenerationError: AdventureGenerationError? = null,
+    ) : AdventureGenerationState
 }
 
 enum class AdventureGenerationError {
@@ -76,7 +81,8 @@ enum class CitySearchError {
     LOCATION_NOT_FOUND,
 }
 
-class AdventureGenerationViewModel(
+class AdventureGenerationViewModel @JvmOverloads constructor(
+    private val savedState: SavedStateHandle,
     private val billing: BillingRepository = AppServices.billing,
     private val quota: GenerationQuota = AppServices.quota,
     private val preferences: AppPreferences = AppServices.preferences,
@@ -93,12 +99,21 @@ class AdventureGenerationViewModel(
     private var lastRequest: AdventureRequest? = null
     private val mutableCitySearchState = MutableStateFlow<CitySearchState>(CitySearchState.Idle)
     val citySearchState = mutableCitySearchState.asStateFlow()
-    private val mutableSelectedCity = MutableStateFlow(preferences.lastCity)
+    // On process recreation the setup restores its draft query. A previously confirmed city
+    // must not overwrite that query or enable generation for a different location.
+    private val mutableSelectedCity = MutableStateFlow(
+        if (savedState.get<Boolean>(CITY_SELECTION_CLEARED) == true) null else preferences.lastCity,
+    )
     val selectedCity = mutableSelectedCity.asStateFlow()
     private val mutableQuotaStatus = MutableStateFlow(quota.status(billing.premium.value))
     val quotaStatus = mutableQuotaStatus.asStateFlow()
 
     init {
+        savedState.get<String>(PREVIEW)?.let { SavedAdventurePreview.decode(it) }?.let { restored ->
+            lastRequest = restored.request
+            mutableSelectedCity.value = restored.request.city
+            mutableState.value = AdventureGenerationState.Ready(restored.adventure)
+        }
         viewModelScope.launch { billing.premium.collect { refreshQuota() } }
     }
 
@@ -107,7 +122,7 @@ class AdventureGenerationViewModel(
     }
 
     fun searchCities(query: String) {
-        clearCitySelection()
+        citySearchJob?.cancel()
         mutableCitySearchState.value = CitySearchState.Loading
         citySearchJob = viewModelScope.launch {
             try {
@@ -116,6 +131,7 @@ class AdventureGenerationViewModel(
                 mutableCitySearchState.value = if (result.cities.isEmpty()) {
                     CitySearchState.Failed(CitySearchError.NOT_FOUND)
                 } else {
+                    updateSelection(null)
                     CitySearchState.Found(result.cities, isPartial = result.isPartial)
                 }
             } catch (error: CancellationException) {
@@ -138,9 +154,15 @@ class AdventureGenerationViewModel(
 
     fun selectCity(city: QuestCity) {
         val candidates = (mutableCitySearchState.value as? CitySearchState.Found)?.cities.orEmpty()
-        if (city in candidates) {
-            mutableSelectedCity.value = city
-            preferences.lastCity = city
+        if (city in candidates) updateSelection(city)
+    }
+
+    private fun updateSelection(city: QuestCity?) {
+        mutableSelectedCity.value = city
+        savedState[CITY_SELECTION_CLEARED] = city == null
+        if (city != null) preferences.lastCity = city
+        if (mutableState.value is AdventureGenerationState.Failed) {
+            mutableState.value = AdventureGenerationState.Idle
         }
     }
 
@@ -149,10 +171,16 @@ class AdventureGenerationViewModel(
      * around the player rather than around the settlement's centre, which matters in large cities.
      */
     fun useDeviceLocation() {
-        clearCitySelection()
+        citySearchJob?.cancel()
         mutableCitySearchState.value = CitySearchState.Locating
         citySearchJob = viewModelScope.launch {
-            val position = locator.approximatePosition()
+            val position = try {
+                locator.approximatePosition()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                null
+            }
             ensureActive()
             if (position == null) {
                 mutableCitySearchState.value = CitySearchState.Failed(CitySearchError.LOCATION_UNAVAILABLE)
@@ -162,8 +190,7 @@ class AdventureGenerationViewModel(
                 val settlement = places.settlementAt(position.latitude, position.longitude)
                 ensureActive()
                 val city = settlement.copy(latitude = position.latitude, longitude = position.longitude)
-                mutableSelectedCity.value = city
-                preferences.lastCity = city
+                updateSelection(city)
                 mutableCitySearchState.value = CitySearchState.Idle
             } catch (error: CancellationException) {
                 throw error
@@ -184,33 +211,40 @@ class AdventureGenerationViewModel(
     }
 
     fun locationPermissionDenied() {
-        clearCitySelection()
+        citySearchJob?.cancel()
         mutableCitySearchState.value = CitySearchState.Failed(CitySearchError.LOCATION_DENIED)
     }
 
     fun clearCitySelection() {
         citySearchJob?.cancel()
-        mutableSelectedCity.value = null
+        updateSelection(null)
         mutableCitySearchState.value = CitySearchState.Idle
     }
 
     fun generate(request: AdventureRequest) {
         if (generationJob?.isActive == true) return
+        val previous = mutableState.value as? AdventureGenerationState.Ready
+        fun reportFailure(error: AdventureGenerationError) {
+            mutableState.value = previous?.copy(regenerating = false, regenerationError = error)
+                ?: AdventureGenerationState.Failed(error)
+        }
         refreshQuota()
         if (!mutableQuotaStatus.value.canGenerate) {
-            mutableState.value = AdventureGenerationState.Failed(AdventureGenerationError.LIMIT_REACHED)
+            reportFailure(AdventureGenerationError.LIMIT_REACHED)
             return
         }
 
         preferences.lastSetup = SavedSetup.from(request)
         lastRequest = request
-        mutableState.value = AdventureGenerationState.Loading
+        mutableState.value = previous?.copy(regenerating = true, regenerationError = null)
+            ?: AdventureGenerationState.Loading
         generationJob = viewModelScope.launch {
             try {
                 val adventure = generator.generate(request)
+                ensureActive()
+                savedState[PREVIEW] = SavedAdventurePreview(adventure, request).encode()
                 quota.recordGeneration()
                 refreshQuota()
-                ensureActive()
                 mutableState.value = AdventureGenerationState.Ready(adventure)
             } catch (error: CancellationException) {
                 throw error
@@ -218,7 +252,7 @@ class AdventureGenerationViewModel(
                 ensureActive()
                 val failure = error.toGenerationError()
                 Log.w("AdventureGeneration", "Generation failed: ${failure.name} (${error.javaClass.simpleName})")
-                mutableState.value = AdventureGenerationState.Failed(failure)
+                reportFailure(failure)
             }
         }
     }
@@ -227,12 +261,22 @@ class AdventureGenerationViewModel(
     val canGenerateAnother: Boolean get() = lastRequest != null
 
     fun generateAnother() {
-        lastRequest?.let(::generate)
+        if (mutableState.value is AdventureGenerationState.Ready) lastRequest?.let(::generate)
+    }
+
+    fun cancelRegeneration() {
+        val preview = mutableState.value as? AdventureGenerationState.Ready ?: return
+        if (!preview.regenerating) return
+        generationJob?.cancel()
+        generationJob = null
+        mutableState.value = preview.copy(regenerating = false)
     }
 
     fun reset() {
         generationJob?.cancel()
         generationJob = null
+        lastRequest = null
+        savedState.remove<String>(PREVIEW)
         citySearchJob?.cancel()
         if (mutableCitySearchState.value == CitySearchState.Loading ||
             mutableCitySearchState.value == CitySearchState.Locating
@@ -240,6 +284,11 @@ class AdventureGenerationViewModel(
             mutableCitySearchState.value = CitySearchState.Idle
         }
         mutableState.value = AdventureGenerationState.Idle
+    }
+
+    private companion object {
+        const val PREVIEW = "adventurePreview.v1"
+        const val CITY_SELECTION_CLEARED = "citySelectionCleared"
     }
 }
 

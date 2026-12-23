@@ -1,6 +1,12 @@
 package com.example.sidequest.feature.profile
 
+import android.app.LocaleManager
+import android.os.Build
+import android.os.LocaleList
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,6 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +65,7 @@ fun ProfileScreen(
     onOpenPremium: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -65,6 +77,27 @@ fun ProfileScreen(
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Black,
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FilterChip(
+                selected = !showSettings,
+                onClick = { showSettings = false },
+                label = { Text(stringResource(R.string.profile_overview)) },
+            )
+            FilterChip(
+                selected = showSettings,
+                onClick = { showSettings = true },
+                label = { Text(stringResource(R.string.settings)) },
+            )
+        }
+        if (showSettings) {
+            SettingsCard(premium, crashReportsEnabled, onCrashReportsChange, onOpenPremium)
+            val onDeviceRelevant = photoState.modelDownloading || photoState.modelDownloadFailed ||
+                photoState.availability == OnDeviceAvailability.AVAILABLE ||
+                photoState.availability == OnDeviceAvailability.DOWNLOADABLE ||
+                photoState.availability == OnDeviceAvailability.DOWNLOADING
+            if (onDeviceRelevant) OnDeviceModelCard(photoState, onRefreshAiStatus, onDownloadModel)
+            return@Column
+        }
         when (journalState) {
             QuestJournalState.Loading -> Text(stringResource(R.string.journal_loading))
             QuestJournalState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -77,7 +110,9 @@ fun ProfileScreen(
             is QuestJournalState.Ready -> {
                 ProfileStatistics(journalState.profile)
                 Text(
-                    text = stringResource(R.string.achievements),
+                    text = stringResource(
+                        R.string.profile_achievements, journalState.profile.achievements.size, Achievement.entries.size,
+                    ),
                     modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
@@ -87,13 +122,6 @@ fun ProfileScreen(
                 }
             }
         }
-        // Most phones can't run the on-device model; the card only matters where it can be used or fetched.
-        val onDeviceRelevant = photoState.modelDownloading || photoState.modelDownloadFailed ||
-            photoState.availability == OnDeviceAvailability.AVAILABLE ||
-            photoState.availability == OnDeviceAvailability.DOWNLOADABLE ||
-            photoState.availability == OnDeviceAvailability.DOWNLOADING
-        if (onDeviceRelevant) OnDeviceModelCard(photoState, onRefreshAiStatus, onDownloadModel)
-        SettingsCard(premium, crashReportsEnabled, onCrashReportsChange, onOpenPremium)
     }
 }
 
@@ -225,8 +253,7 @@ private fun SettingsCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.settings), modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) AppLanguagePicker()
             Text(
                 text = when {
                     premium -> stringResource(R.string.premium_active)
@@ -241,7 +268,7 @@ private fun SettingsCard(
                     onClick = { ExternalLinks.open(context, ExternalLinks.manageSubscription) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.premium_manage)) }
-            } else {
+            } else if (!BuildConfig.UNLIMITED_GENERATIONS) {
                 Button(
                     onClick = onOpenPremium,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -275,6 +302,36 @@ private fun SettingsCard(
                 text = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppLanguagePicker() {
+    val manager = LocalContext.current.getSystemService(LocaleManager::class.java) ?: return
+    val selectedLocales = manager.applicationLocales
+    val current = if (selectedLocales.isEmpty) "" else selectedLocales[0].language
+    Text(
+        stringResource(R.string.profile_language),
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            "" to R.string.profile_language_system,
+            "en" to R.string.profile_language_english,
+            "ru" to R.string.profile_language_russian,
+        ).forEach { (tag, label) ->
+            FilterChip(
+                selected = current == tag,
+                onClick = {
+                    if (current != tag) manager.applicationLocales = LocaleList.forLanguageTags(tag)
+                },
+                label = { Text(stringResource(label)) },
             )
         }
     }

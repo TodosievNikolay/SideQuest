@@ -89,6 +89,7 @@ fun AdventureSetupScreen(
     }
     val focusManager = LocalFocusManager.current
     val generating = state == AdventureGenerationState.Loading
+    val lookupBusy = citySearchState == CitySearchState.Loading || citySearchState == CitySearchState.Locating
     val failure = state as? AdventureGenerationState.Failed
 
     Column(
@@ -120,9 +121,7 @@ fun AdventureSetupScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                     onSearch = {
-                        if (cityQuery.isNotBlank() && !generating &&
-                            citySearchState != CitySearchState.Loading && citySearchState != CitySearchState.Locating
-                        ) {
+                        if (cityQuery.isNotBlank() && !generating && !lookupBusy) {
                             focusManager.clearFocus()
                             onSearchCity(cityQuery.trim())
                         }
@@ -130,7 +129,6 @@ fun AdventureSetupScreen(
                 ),
                 singleLine = true,
             )
-            val lookupBusy = citySearchState == CitySearchState.Loading || citySearchState == CitySearchState.Locating
             OutlinedButton(
                 onClick = {
                     focusManager.clearFocus()
@@ -180,7 +178,7 @@ fun AdventureSetupScreen(
             }
             when (citySearchState) {
                 is CitySearchState.Found -> {
-                    if (citySearchState.isPartial) {
+                    if (citySearchState.isPartial && selectedCity == null) {
                         Text(
                             text = stringResource(R.string.city_partial_results),
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -282,7 +280,7 @@ fun AdventureSetupScreen(
                         )
                     }
                 },
-                enabled = selectedCity != null && !generating && !limitReached,
+                enabled = selectedCity != null && !lookupBusy && !generating && !limitReached,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -315,7 +313,7 @@ private fun CitySearchError.messageResource(): Int = when (this) {
     CitySearchError.LOCATION_NOT_FOUND -> R.string.location_not_found
 }
 
-private fun AdventureGenerationError.messageResource(): Int = when (this) {
+internal fun AdventureGenerationError.messageResource(): Int = when (this) {
     AdventureGenerationError.UNAVAILABLE -> R.string.generation_unavailable
     AdventureGenerationError.NETWORK -> R.string.generation_network_error
     AdventureGenerationError.TIMED_OUT -> R.string.generation_timeout_error
@@ -352,7 +350,7 @@ private fun QuotaNotice(quota: QuotaStatus, onOpenPremium: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
         )
     }
-    if (!quota.premium) {
+    if (!quota.premium && !quota.unlimited) {
         val upgradeLabel = if (quota.canGenerate) R.string.premium_unlock_more else R.string.premium_get
         if (quota.canGenerate) {
             TextButton(onClick = onOpenPremium) { Text(stringResource(upgradeLabel)) }

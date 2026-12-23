@@ -2,7 +2,13 @@ package com.example.sidequest.feature.journal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -11,18 +17,27 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -50,8 +65,18 @@ fun JournalScreen(
 ) {
     // Kept by id so the confirmation survives rotation and disappears if the adventure does.
     var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(JournalFilter.ALL) }
+    val quests = (journalState as? QuestJournalState.Ready)?.quests
+    val search = remember(quests) { JournalSearch(quests.orEmpty()) }
+    val matches = remember(search, query, filter) { search.find(query, filter) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(deleteFailed) {
+        if (deleteFailed) listState.scrollToItem(0)
+    }
     LazyColumn(
-        modifier = modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+        state = listState,
+        modifier = modifier.padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
@@ -63,11 +88,15 @@ fun JournalScreen(
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Black,
                 )
-                Text(
-                    text = stringResource(R.string.journal_description),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (!quests.isNullOrEmpty()) {
+                    JournalSearchBar(
+                        query = query,
+                        onQueryChange = { query = it.take(100) },
+                        filter = filter,
+                        available = search.filters,
+                        onFilterChange = { filter = it },
+                    )
+                }
                 if (deleteFailed) {
                     Text(
                         text = stringResource(R.string.journal_delete_error),
@@ -90,8 +119,22 @@ fun JournalScreen(
                 }
             }
             is QuestJournalState.Ready -> {
-                if (journalState.quests.isEmpty()) item { Text(stringResource(R.string.journal_empty)) }
-                items(journalState.quests, key = { it.adventure.id }) { quest ->
+                if (journalState.quests.isEmpty()) {
+                    item { Text(stringResource(R.string.journal_empty)) }
+                } else if (matches.isEmpty()) {
+                    item {
+                        Column {
+                            Text(
+                                stringResource(if (query.isBlank()) R.string.journal_no_matches else R.string.journal_no_results),
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                            TextButton(onClick = { query = ""; filter = JournalFilter.ALL }) {
+                                Text(stringResource(R.string.journal_reset))
+                            }
+                        }
+                    }
+                }
+                items(matches, key = { it.adventure.id }) { quest ->
                     JournalQuestCard(
                         quest = quest,
                         onOpenQuest = onOpenQuest,
@@ -123,6 +166,56 @@ fun JournalScreen(
                 }
             },
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun JournalSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    filter: JournalFilter,
+    available: Set<JournalFilter>,
+    onFilterChange: (JournalFilter) -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text(stringResource(R.string.journal_find)) },
+        placeholder = { Text(stringResource(R.string.journal_search_hint)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(20.dp)) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(painterResource(R.drawable.ic_clear), stringResource(R.string.journal_clear))
+                }
+            }
+        } else null,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+    )
+    if (available.size > 2 || filter != JournalFilter.ALL) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            JournalFilter.entries.filter { it in available || it == filter }.forEach { option ->
+                val label = when (option) {
+                    JournalFilter.ALL -> R.string.journal_all
+                    JournalFilter.ACTIVE -> R.string.journal_active_filter
+                    JournalFilter.COMPLETED -> R.string.journal_completed_filter
+                    JournalFilter.ENDED -> R.string.journal_ended_filter
+                }
+                FilterChip(
+                    selected = option == filter,
+                    onClick = {
+                        focus.clearFocus()
+                        onFilterChange(option)
+                    },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
     }
 }
 
