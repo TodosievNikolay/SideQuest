@@ -5,4 +5,13 @@
     <string name="take_photo">Take photo</string>
     <string name="retake_photo">Take a new photo</string>
     <string name="camera_unavailable">No camera app is available. Choose a photo instead.</string>
+    <string name="change_place">Can\'t get there?</string>
+    <string name="change_place_title">Swap this stop?</string>
+    <string name="change_place_message">SideQuest looks for another park or square nearby, and AI writes a new task for it. Your note and photo for this chapter stay.</string>
+    <string name="change_place_confirm">Swap stop</string>
+    <string name="change_place_cancel">Keep this one</string>
+    <string name="change_place_working">Looking for another stop…</string>
+    <string name="change_place_done">New stop, new task. Check the route before you go.</string>
+    <string name="change_place_none">There is no other park or square on the map nearby. Do the task at any open public spot around you; it counts too.</string>
+    <string name="change_place_failed">Couldn\'t swap the stop. Check your connection and try again, or do the task at any open public spot around you.</string>
 </resources>

@@ -209,6 +209,48 @@ class QuestRepositoryTest {
         }
     }
 
+    @Test
+    fun movesTheCurrentChapterAndLaterOnesAtTheSamePlace() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, QuestDatabase::class.java).build()
+        try {
+            val repository = QuestRepository(database)
+            val original = adventure("moved")
+            // Chapters 2 and 3 share a stop, as they do when only two places are close enough.
+            val shared = requireNotNull(original.chapters[1].place)
+            val quest = original.copy(
+                chapters = original.chapters.take(2) +
+                    original.chapters[2].copy(mission = "Finish at ${shared.name}.", place = shared),
+            )
+            val park = QuestPlace("W9", "River Park", "Park", 52.24, 21.02, "https://www.openstreetmap.org/way/9")
+            val replacement = adaptedChapter(quest.chapters[1], 1).copy(place = park)
+            assertTrue(repository.start(quest))
+            assertTrue(repository.completeChapter(quest.id, 0, "A blue spiral on a public sign.", DiscoveryChoice.EXAMINE))
+            // The next chapter is still waiting for the discovery to be worked in.
+            assertFalse(repository.moveChapter(quest.id, 1, replacement))
+            assertTrue(repository.keepOriginalChapter(quest.id, 1))
+
+            assertFalse(repository.moveChapter(quest.id, 0, replacement))
+            assertFalse(repository.moveChapter(quest.id, 1, replacement.copy(place = null)))
+            assertFalse(repository.moveChapter(quest.id, 1, replacement.copy(title = quest.chapters[0].title)))
+            assertFalse(repository.moveChapter(quest.id, 1, replacement.copy(storyContext = " ")))
+            assertEquals(quest, repository.latestQuest.first()?.adventure)
+
+            assertTrue(repository.moveChapter(quest.id, 1, replacement))
+            val moved = requireNotNull(repository.latestQuest.first())
+            assertEquals(1, moved.completedChapters)
+            assertEquals(1, moved.discoveries.size)
+            assertEquals(
+                listOf(quest.chapters[0], replacement, quest.chapters[2].copy(mission = "Finish at River Park.", place = park)),
+                moved.adventure.chapters,
+            )
+
+            assertTrue(repository.abandonQuest(quest.id, 1))
+            assertFalse(repository.moveChapter(quest.id, 1, replacement.copy(title = "Too late")))
+        } finally {
+            database.close()
+        }
+    }
+
     private fun adaptedChapter(original: AdventureChapter, index: Int) = original.copy(
         title = "Spiral clue $index",
         mission = "Compare your recorded blue spiral with another visible curve $index.",

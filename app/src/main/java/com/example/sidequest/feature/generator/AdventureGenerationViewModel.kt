@@ -133,7 +133,7 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
                 mutableCitySearchState.value = if (result.cities.isEmpty()) {
                     CitySearchState.Failed(CitySearchError.NOT_FOUND)
                 } else {
-                    updateSelection(null)
+                    updateSelection(if (result.isPartial) null else QuestCity.obviousMatch(result.cities, query))
                     CitySearchState.Found(result.cities, isPartial = result.isPartial)
                 }
             } catch (error: CancellationException) {

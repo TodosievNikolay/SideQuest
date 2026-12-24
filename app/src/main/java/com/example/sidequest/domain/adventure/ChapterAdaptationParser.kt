@@ -26,6 +26,18 @@ object ChapterAdaptationParser {
 
     fun parse(json: String, quest: QuestProgress): AdventureChapter {
         validateRequest(quest)
+        return parseCurrentChapter(json, quest, quest.currentChapter?.place)
+    }
+
+    /** The current chapter rewritten for [place], because the player couldn't reach the first one. */
+    fun parseMoved(json: String, quest: QuestProgress, place: QuestPlace): AdventureChapter {
+        if (quest.currentChapter == null || quest.pendingDiscovery != null) {
+            throw InvalidAdventureResponseException("Only the chapter being played can move to another place.")
+        }
+        return parseCurrentChapter(json, quest, place)
+    }
+
+    private fun parseCurrentChapter(json: String, quest: QuestProgress, place: QuestPlace?): AdventureChapter {
         val response = try {
             Json.parseToJsonElement(json) as? JsonObject
         } catch (error: SerializationException) {
@@ -37,14 +49,14 @@ object ChapterAdaptationParser {
             storyContext = response.requiredText("storyContext", AdventureResponseParser.MAX_STORY_CONTEXT_LENGTH),
             mission = response.requiredText("mission", AdventureResponseParser.MAX_MISSION_LENGTH),
             completionCriteria = response.requiredText("completionCriteria", AdventureResponseParser.MAX_COMPLETION_LENGTH),
-            place = quest.currentChapter?.place,
+            place = place,
         )
         // The adapted chapter must stay in the language the adventure was written in.
         val adventure = quest.adventure
         StoryScript.require(
             listOf(chapter.storyContext.orEmpty(), chapter.mission),
             StoryScript.dominant(adventure),
-            mappedNames = adventure.mappedNames,
+            mappedNames = adventure.mappedNames + listOfNotNull(place?.name),
             otherFields = listOf(chapter.title, chapter.completionCriteria),
         )
         if (chapter == quest.currentChapter) {

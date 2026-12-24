@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -629,6 +630,108 @@ class PhotonPlacesServiceTest {
         }
 
         assertEquals(PlaceLookupError.NOT_FOUND, caught.reason)
+    }
+
+    @Test
+    fun aReplacementStopIsNewAndOnTheWayToTheNextOne() {
+        val blocked = stop(1, 54.780)
+        val next = stop(2, 54.790)
+        val behind = stop(3, 54.779)
+        val between = stop(4, 54.785)
+        val namesake = stop(5, 54.781).copy(name = "square 2")
+        val nearby = listOf(blocked, namesake, behind, between, next)
+        fun replacement(next: QuestPlace?, rejected: Set<String> = emptySet()) =
+            pickReplacement(blocked, next, nearby, inAdventure = listOf(blocked, stop(2, 54.790)), rejectedIds = rejected)
+
+        assertEquals(between, replacement(next))
+        // Without a next stop the closest place wins, and a place turned down before never comes back.
+        assertEquals(behind, replacement(next = null))
+        assertEquals(between, replacement(next = null, rejected = setOf(behind.id)))
+        assertNull(replacement(next, rejected = setOf(behind.id, between.id)))
+    }
+
+    @Test
+    fun aReplacementIsSearchedAroundTheBlockedStopWithNamesLikeIts() = runBlocking {
+        val requests = mutableListOf<List<Pair<String, String>>>()
+        val service = PhotonPlacesService({ MapLanguage.RUSSIAN }) { path, parameters ->
+            assertEquals("reverse/", path)
+            requests += parameters
+            collection(square(1, "Сенатская площадь"), square(7, "Манежная площадь"))
+        }
+        suspend fun replacementFor(name: String) = service.replacementPlace(
+            unreachable = stop(1, village.latitude).copy(name = name), next = null, durationMinutes = 30,
+            inAdventure = emptyList(), rejectedIds = emptySet(),
+        )
+
+        assertEquals("Манежная площадь", replacementFor("Сенатская площадь")?.name)
+        replacementFor("Plac Zamkowy")
+
+        assertEquals(listOf("default", "en"), requests.map { it.toMap()["lang"] })
+        assertEquals("1.0", requests.first().toMap()["radius"])
+        assertEquals(village.latitude.toString(), requests.first().toMap()["lat"])
+    }
+
+    @Test
+    fun nothingElseNearbyGivesNoReplacementAndAFailureIsReported() {
+        val blocked = stop(1, village.latitude)
+        fun replacement(service: PhotonPlacesService) = runBlocking {
+            service.replacementPlace(blocked, null, 60, listOf(blocked), emptySet())
+        }
+
+        assertNull(replacement(PhotonPlacesService { _, _ -> collection(square(1, "Square 1")) }))
+        assertThrows(PlaceLookupException::class.java) {
+            replacement(PhotonPlacesService { _, _ -> throw PlaceLookupException(PlaceLookupError.NETWORK) })
+        }
+        // Parks answered with the blocked stop alone and squares failed, so there may still be another place.
+        val partial = PhotonPlacesService { _, parameters ->
+            if ("amenity" to "park" !in parameters) throw PlaceLookupException(PlaceLookupError.NETWORK)
+            """[{"osm_type":"node","osm_id":1,"lat":"${village.latitude}","lon":"${village.longitude}",
+                "category":"leisure","type":"park","name":"Square 1","address":{"country":"Poland"}}]"""
+        }
+        val failure = assertThrows(PlaceLookupException::class.java) { replacement(partial) }
+        assertEquals(PlaceLookupError.UNAVAILABLE, failure.reason)
+    }
+
+    @Test
+    fun namesakesInOneRegionAreToldApartByTheirDistrict() = runBlocking {
+        fun village(id: Int, latitude: Double, county: String, municipality: String = "") = """
+            {"osm_type":"node","osm_id":$id,"lat":"$latitude","lon":"35.0","addresstype":"village","name":"Ивановка",
+             "address":{"municipality":"$municipality","county":"$county","state":"Курская область","country":"Россия","country_code":"ru"}}
+        """
+        val service = PhotonPlacesService({ MapLanguage.RUSSIAN }) { _, _ ->
+            listOf(
+                village(1, 51.0, "Рыльский район", "Крупецкой сельсовет"),
+                village(2, 52.0, "Курский район", "Полевской сельсовет"),
+                village(3, 53.0, "Курский район", "Нижнемедведицкий сельсовет"),
+            ).toString()
+        }
+
+        assertEquals(
+            listOf(
+                "Ивановка, Рыльский район, Курская область, Россия",
+                "Ивановка, Полевской сельсовет, Курский район, Курская область, Россия",
+                "Ивановка, Нижнемедведицкий сельсовет, Курский район, Курская область, Россия",
+            ),
+            service.searchCities("Ивановка").map { it.displayName },
+        )
+        val single = PhotonPlacesService({ MapLanguage.RUSSIAN }) { _, _ -> "[${village(1, 51.0, "Рыльский район")}]" }
+        assertEquals("Ивановка, Курская область, Россия", single.searchCities("Ивановка").single().displayName)
+    }
+
+    @Test
+    fun onlyTheBestMatchWithoutNamesakesNeedsNoConfirmation() {
+        val gdansk = village.copy(id = "node:1", name = "Gdańsk")
+        val similar = village.copy(id = "node:2", name = "Starogard Gdański")
+        fun match(query: String, vararg cities: QuestCity) = QuestCity.obviousMatch(cities.toList(), query)
+
+        assertEquals(gdansk, match(" gdansk, Poland", gdansk, similar))
+        assertEquals(gdansk, match("Gdańsk", gdansk))
+        assertNull(match("Gdańsk", similar, gdansk))
+        assertNull(match("Gdańsk", gdansk, gdansk.copy(id = "node:3", country = "Elsewhere")))
+        assertNull(match("Gdynia", gdansk))
+        assertNull(match("Helsinki", gdansk.copy(name = "Hel")))
+        assertNull(match("Гданьск", gdansk))
+        assertNull(match("Gdańsk"))
     }
 
     private fun nominatimSettlement(id: Long, name: String, addressType: String) = """

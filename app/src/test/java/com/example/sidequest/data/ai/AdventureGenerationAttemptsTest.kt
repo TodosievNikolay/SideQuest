@@ -6,9 +6,10 @@ import com.example.sidequest.domain.adventure.InvalidAdventureResponseException
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
-import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -20,35 +21,89 @@ import org.junit.Test
 
 class AdventureGenerationAttemptsTest {
     @Test(timeout = 5_000)
-    fun primaryDeadlineSwitchesModelsAndKeepsThePrompt() = runBlocking {
+    fun silentPrimaryIsJoinedByTheBackupAndCancelledOnceThatAnswers() = runBlocking {
         val attempts = mutableListOf<Triple<String, Long, String>>()
-        val result = requestAdventureWithFallback(PROMPT, primaryTimeoutMillis = 25, backupTimeoutMillis = 1_000) {
+        var primaryCancelled = false
+        val result = requestAdventureWithFallback(PROMPT, backupAfterMillis = 25, timeoutMillis = 2_000) {
             modelName, timeoutMillis, prompt ->
             attempts += Triple(modelName, timeoutMillis, prompt)
-            if (modelName == PRIMARY_ADVENTURE_MODEL) awaitCancellation()
+            if (modelName == PRIMARY_ADVENTURE_MODEL) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    primaryCancelled = true
+                }
+            }
             adventure
         }
 
         assertSame(adventure, result)
+        assertTrue(primaryCancelled)
         assertEquals(
             listOf(
-                Triple(PRIMARY_ADVENTURE_MODEL, 25L, PROMPT),
-                Triple(BACKUP_ADVENTURE_MODEL, 1_000L, PROMPT),
+                Triple(PRIMARY_ADVENTURE_MODEL, 2_000L, PROMPT),
+                Triple(BACKUP_ADVENTURE_MODEL, 2_000L, PROMPT),
             ),
             attempts,
         )
     }
 
     @Test(timeout = 5_000)
+    fun slowPrimaryStillWinsWhenTheBackupIsSlowerOrFails() = runBlocking {
+        listOf<suspend () -> Adventure>(
+            { awaitCancellation() },
+            { throw InvalidAdventureResponseException("Missing chapter") },
+        ).forEach { backup ->
+            val result = requestAdventureWithFallback(PROMPT, backupAfterMillis = 25, timeoutMillis = 2_000) { modelName, _, _ ->
+                if (modelName == BACKUP_ADVENTURE_MODEL) return@requestAdventureWithFallback backup()
+                delay(150)
+                adventure
+            }
+            assertSame(adventure, result)
+        }
+    }
+
+    @Test(timeout = 5_000)
+    fun quickPrimaryNeverStartsTheBackup() = runBlocking {
+        val models = mutableListOf<String>()
+        val result = requestAdventureWithFallback(PROMPT) { modelName, _, _ ->
+            models += modelName
+            adventure
+        }
+
+        assertSame(adventure, result)
+        assertEquals(listOf(PRIMARY_ADVENTURE_MODEL), models)
+    }
+
+    @Test(timeout = 5_000)
+    fun twoFailuresReportTheOneThatIsNotATimeout() {
+        listOf(PRIMARY_ADVENTURE_MODEL, BACKUP_ADVENTURE_MODEL).forEach { offlineModel ->
+            assertThrows(UnknownHostException::class.java) {
+                runBlocking {
+                    requestAdventureWithFallback<Adventure>(PROMPT, backupAfterMillis = 25, timeoutMillis = 150) {
+                        modelName, _, _ ->
+                        if (modelName != offlineModel) awaitCancellation()
+                        delay(50)
+                        throw UnknownHostException("Offline")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test(timeout = 5_000)
     fun callerCancellationStopsAfterThePrimaryModel() = runBlocking {
         val models = mutableListOf<String>()
-        val generation = launch(start = CoroutineStart.UNDISPATCHED) {
+        val started = CompletableDeferred<Unit>()
+        val generation = launch {
             requestAdventureWithFallback(PROMPT) { modelName, _, _ ->
                 models += modelName
+                started.complete(Unit)
                 awaitCancellation()
             }
         }
 
+        started.await()
         generation.cancelAndJoin()
 
         assertTrue(generation.isCancelled)
@@ -74,11 +129,11 @@ class AdventureGenerationAttemptsTest {
     }
 
     @Test(timeout = 5_000)
-    fun wrappedSocketTimeoutSwitchesModelsAndBackupDeadlineEndsTheRequest() {
+    fun wrappedSocketTimeoutSwitchesModelsAndTheDeadlineEndsTheRequest() {
         val models = mutableListOf<String>()
         val failure = assertThrows(AdventureGenerationTimeoutException::class.java) {
             runBlocking {
-                requestAdventureWithFallback(PROMPT, primaryTimeoutMillis = 1_000, backupTimeoutMillis = 25) {
+                requestAdventureWithFallback(PROMPT, backupAfterMillis = 1_000, timeoutMillis = 25) {
                     modelName, _, _ ->
                     models += modelName
                     if (modelName == PRIMARY_ADVENTURE_MODEL) {

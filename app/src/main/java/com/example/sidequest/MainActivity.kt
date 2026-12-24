@@ -180,6 +180,7 @@ private fun SideQuestApp(
     val questState by questViewModel.questState.collectAsStateWithLifecycle()
     val questWriteState by questViewModel.writeState.collectAsStateWithLifecycle()
     val adaptationState by questViewModel.adaptationState.collectAsStateWithLifecycle()
+    val placeChangeState by questViewModel.placeChangeState.collectAsStateWithLifecycle()
     val photoState by questViewModel.photoState.collectAsStateWithLifecycle()
     val journalState by questViewModel.journalState.collectAsStateWithLifecycle()
     val deleteFailed by questViewModel.deleteFailed.collectAsStateWithLifecycle()
@@ -414,6 +415,7 @@ private fun SideQuestApp(
                         saving = savingQuest,
                         saveFailed = questWriteState == QuestWriteState.FAILED,
                         adaptationState = adaptationState,
+                        placeChangeState = placeChangeState,
                         photoState = photoState,
                         narrationState = narrationState,
                         onToggleNarration = questViewModel::toggleNarration,
@@ -421,6 +423,7 @@ private fun SideQuestApp(
                         onCompleteMission = questViewModel::completeChapter,
                         onAdaptStory = questViewModel::adaptStory,
                         onKeepOriginalChapter = questViewModel::keepOriginalChapter,
+                        onChangePlace = questViewModel::changePlace,
                         onPhotoSelected = questViewModel::selectPhoto,
                         onAnalyzePhoto = questViewModel::analyzePhoto,
                         onRemovePhoto = questViewModel::removePhoto,

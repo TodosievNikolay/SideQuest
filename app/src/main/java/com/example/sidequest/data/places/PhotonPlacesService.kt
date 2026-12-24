@@ -66,18 +66,18 @@ class PhotonPlacesService internal constructor(
         val key = "$language:${trimmed.lowercase(Locale.ROOT)}"
         return requestMutex.withLock {
             cityCache[key]?.let { return@withLock CitySearchResult(it, isPartial = false) }
-            val cyrillic = trimmed.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.CYRILLIC }
             val result = firstFound(
-                if (cyrillic || language == MapLanguage.RUSSIAN) PlaceSource.NOMINATIM else PlaceSource.PHOTON,
+                if (trimmed.isCyrillic() || language == MapLanguage.RUSSIAN) PlaceSource.NOMINATIM else PlaceSource.PHOTON,
             ) { source ->
                 when (source) {
                     PlaceSource.PHOTON -> searchPhotonCities(trimmed, language)
                     PlaceSource.NOMINATIM -> CitySearchResult(searchNominatimCities(trimmed, language), isPartial = false)
                 }.takeIf { it.cities.isNotEmpty() }
             }
+            val named = result.copy(cities = result.cities.withDistrictsForNamesakes())
             // A retry must be able to recover the group that failed instead of reusing an incomplete cache entry.
-            if (!result.isPartial) cacheCities(key, result.cities)
-            result
+            if (!named.isPartial) cacheCities(key, named.cities)
+            named
         }
     }
 
@@ -207,17 +207,14 @@ class PhotonPlacesService internal constructor(
     }
 
     suspend fun chapterPlaces(city: QuestCity, durationMinutes: Int): List<QuestPlace> {
-        val radiusKm = when {
-            durationMinutes <= 30 -> 0.5
-            durationMinutes <= 60 -> 1.0
-            durationMinutes <= 90 -> 1.5
-            else -> 2.0
-        }
+        val radiusKm = searchRadiusKm(durationMinutes)
         val language = language()
         val key = "$language:${city.id}:${city.latitude}:${city.longitude}:$radiusKm"
         val nearby = requestMutex.withLock {
             placeCache[key]?.let { return@withLock it }
-            val result = mappedPlacesNearby(city, radiusKm, language)
+            val result = mappedPlacesNearby(
+                city, radiusKm, language.photon(city.countryCode), language.nominatimPlaces(city.countryCode),
+            )
             val places = result.places.ifEmpty {
                 listOf(
                     QuestPlace(
@@ -240,9 +237,54 @@ class PhotonPlacesService internal constructor(
         return chapterOrder(city, pickStops(city, nearby, durationMinutes))
     }
 
+    /**
+     * Another park or square near [unreachable], preferably on the way to [next]; null when none is mapped
+     * that is neither [inAdventure] already nor turned down before.
+     */
+    suspend fun replacementPlace(
+        unreachable: QuestPlace,
+        next: QuestPlace?,
+        durationMinutes: Int,
+        inAdventure: Collection<QuestPlace>,
+        rejectedIds: Set<String>,
+    ): QuestPlace? {
+        val radiusKm = searchRadiusKm(durationMinutes).coerceAtLeast(MIN_REPLACEMENT_RADIUS_KM)
+        val center = QuestCity(
+            id = unreachable.id,
+            name = unreachable.name,
+            region = "",
+            country = "",
+            latitude = unreachable.latitude,
+            longitude = unreachable.longitude,
+            sourceUrl = unreachable.sourceUrl,
+        )
+        val language = language()
+        val nearby = requestMutex.withLock {
+            mappedPlacesNearby(
+                center, radiusKm, language.photonLike(unreachable.name), language.nominatimLike(unreachable.name),
+            )
+        }
+        val replacement = pickReplacement(unreachable, next, nearby.places, inAdventure, rejectedIds)
+        // "Nothing else nearby" has to come from a complete answer; otherwise it's worth trying again.
+        if (replacement == null && nearby.isPartial) throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+        return replacement
+    }
+
+    private fun searchRadiusKm(durationMinutes: Int): Double = when {
+        durationMinutes <= 30 -> 0.5
+        durationMinutes <= 60 -> 1.0
+        durationMinutes <= 90 -> 1.5
+        else -> 2.0
+    }
+
     private data class NearbyPlaces(val places: List<QuestPlace>, val isPartial: Boolean = false)
 
-    private suspend fun mappedPlacesNearby(city: QuestCity, radiusKm: Double, language: MapLanguage): NearbyPlaces {
+    private suspend fun mappedPlacesNearby(
+        city: QuestCity,
+        radiusKm: Double,
+        photonLanguage: String,
+        nominatimLanguage: String,
+    ): NearbyPlaces {
         var photonFailure: PlaceLookupException? = null
         if (!coolingDown(PlaceSource.PHOTON)) {
             try {
@@ -254,7 +296,7 @@ class PhotonPlacesService internal constructor(
                         "lon" to city.longitude.toString(),
                         "radius" to radiusKm.toString(),
                         "limit" to "20",
-                        "lang" to language.photon(city.countryCode),
+                        "lang" to photonLanguage,
                         "osm_tag" to "leisure:park",
                         "osm_tag" to "place:square",
                     ),
@@ -289,7 +331,7 @@ class PhotonPlacesService internal constructor(
                             "bounded" to "1",
                             "format" to "jsonv2",
                             "limit" to "20",
-                            "accept-language" to language.nominatimPlaces(city.countryCode),
+                            "accept-language" to nominatimLanguage,
                         ),
                     ),
                     city,
@@ -369,6 +411,7 @@ class PhotonPlacesService internal constructor(
         private const val COOLDOWN_NANOS = 3 * 60 * 1_000_000_000L
         private const val KM_PER_DEGREE = 111.32
         private const val CACHE_SIZE = 24
+        private const val MIN_REPLACEMENT_RADIUS_KM = 1.0
         private val requestMutex = Mutex()
         private var lastRequestNanos = 0L
     }
@@ -395,6 +438,7 @@ internal object PhotonResponseParser {
             longitude = coordinates.second,
             sourceUrl = source.second,
             countryCode = properties.text("countrycode").uppercase(Locale.ROOT),
+            districts = listOf(properties.text("county")),
         )
     }.distinctBy(QuestCity::id)
 
@@ -521,6 +565,7 @@ internal object NominatimResponseParser {
             longitude = coordinates.second,
             sourceUrl = source.second,
             countryCode = address?.text("country_code").orEmpty().uppercase(Locale.ROOT),
+            districts = listOf(address?.text("county").orEmpty(), address?.text("municipality").orEmpty()),
         )
     }
 
@@ -586,6 +631,23 @@ private fun List<QuestPlace>.nearestTo(city: QuestCity): List<QuestPlace> =
         .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
         .distinctBy { it.name.lowercase(Locale.ROOT) }
         .take(MAX_NEARBY_PLACES)
+
+/**
+ * Two villages with one name in one region look the same in the list, so the district is added to them, and
+ * the smaller area as well when they share the district.
+ */
+private fun List<QuestCity>.withDistrictsForNamesakes(): List<QuestCity> =
+    (0..1).fold(this) { cities, level ->
+        val sameNames = cities.groupingBy { it.displayName.lowercase() }.eachCount()
+        cities.map { city ->
+            val district = city.districts.getOrNull(level).orEmpty()
+            if (district.isBlank() || sameNames.getValue(city.displayName.lowercase()) == 1) {
+                city
+            } else {
+                city.copy(region = listOf(district, city.region).filter(String::isNotBlank).distinct().joinToString(", "))
+            }
+        }
+    }
 
 /** Drops a repeat of the same settlement mapped as two objects, but keeps distant namesakes. */
 private fun List<QuestCity>.withoutTwins(): List<QuestCity> = fold(emptyList()) { kept, city ->
