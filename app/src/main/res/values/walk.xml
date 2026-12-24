@@ -1,17 +1,20 @@
 <resources>
     <string name="walk_at_least_m">At least %1$d m between stops</string>
     <string name="walk_at_least_km">At least %1$s km between stops</string>
+    <string name="place_kind_fountain">Fountain</string>
+    <string name="place_kind_viewpoint">Viewpoint</string>
+    <string name="place_kind_artwork">Sculpture, mural or other public art</string>
     <string name="open_whole_route">Show the whole route</string>
     <string name="take_photo">Take photo</string>
     <string name="retake_photo">Take a new photo</string>
     <string name="camera_unavailable">No camera app is available. Choose a photo instead.</string>
     <string name="change_place">Can\'t get there?</string>
     <string name="change_place_title">Swap this stop?</string>
-    <string name="change_place_message">SideQuest looks for another park or square nearby, and AI writes a new task for it. Your note and photo for this chapter stay.</string>
+    <string name="change_place_message">SideQuest looks for another place nearby, and AI writes a new task for it. Your note and photo for this chapter stay.</string>
     <string name="change_place_confirm">Swap stop</string>
     <string name="change_place_cancel">Keep this one</string>
     <string name="change_place_working">Looking for another stop…</string>
     <string name="change_place_done">New stop, new task. Check the route before you go.</string>
-    <string name="change_place_none">There is no other park or square on the map nearby. Do the task at any open public spot around you; it counts too.</string>
+    <string name="change_place_none">There is no other suitable place on the map nearby. Do the task at any open public spot around you; it counts too.</string>
     <string name="change_place_failed">Couldn\'t swap the stop. Check your connection and try again, or do the task at any open public spot around you.</string>
 </resources>

@@ -4,6 +4,8 @@ import android.util.Log
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureRequest
 import com.example.sidequest.domain.adventure.AdventureResponseParser
+import com.example.sidequest.domain.adventure.WalkConditions
+import com.example.sidequest.domain.adventure.WalkLight
 import com.example.sidequest.data.places.PhotonPlacesService
 import com.example.sidequest.data.places.PlaceLookupError
 import com.example.sidequest.data.places.PlaceLookupException
@@ -17,8 +19,11 @@ import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
+import java.time.Duration
+import java.time.Instant
 import kotlin.random.Random
 
 class FirebaseAdventureGenerator(private val places: PhotonPlacesService = PhotonPlacesService()) {
@@ -30,7 +35,13 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             throw AdventureAiUnavailableException(exception)
         }
         val ai = Firebase.ai(app = app, backend = GenerativeBackend.googleAI())
-        val chapterPlaces = places.chapterPlaces(city, request.durationMinutes)
+        // The middle of the walk: one that starts at sunset is mostly a walk in the dark.
+        val conditions = WalkConditions.at(
+            city.latitude, city.longitude, Instant.now() + Duration.ofMinutes(request.durationMinutes / 2L),
+        )
+        val chapterPlaces = places.chapterPlaces(
+            city, request.durationMinutes, dark = conditions.light != WalkLight.DAYLIGHT,
+        )
         val schema = adventureSchema(request)
         val instructions = content { text(AdventureInstructions) }
         val config = generationConfig {
@@ -41,7 +52,7 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             temperature = if (request.storyLanguage == "Russian") 0.85f else 1.15f
             topP = 0.95f
         }
-        val seed = StorySeed.random()
+        val seed = StorySeed.random(conditions.light)
         val preferences = buildJsonObject {
             put("availableMinutes", request.durationMinutes)
             put("mood", request.mood.name)
@@ -50,6 +61,7 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             put("interests", request.interests)
             put("language", request.storyLanguage)
             put("city", city.displayName)
+            putConditions(conditions)
             put("storySeed", buildJsonObject {
                 put("genre", seed.genre)
                 put("hook", seed.hook)
@@ -89,6 +101,11 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
 class AdventureAiUnavailableException(cause: IllegalStateException) :
     IllegalStateException("The default Firebase app is not configured.", cause)
 
+internal fun JsonObjectBuilder.putConditions(conditions: WalkConditions) {
+    conditions.season?.let { put("season", it) }
+    put("light", conditions.light.name)
+}
+
 private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
     mapOf(
         "title" to Schema.string("A distinctive title. At most ${AdventureResponseParser.MAX_TITLE_LENGTH} characters."),
@@ -115,7 +132,7 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
                         "Why this step matters to the story. At most ${AdventureResponseParser.ASKED_STORY_CONTEXT_LENGTH} characters.",
                     ),
                     "mission" to Schema.string(
-                        "One specific action in a public space. At most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
+                        "One specific action in a public space, done with open eyes. At most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
                     ),
                     "completionCriteria" to Schema.string(
                         "An observable result that marks the task done. At most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
@@ -128,6 +145,26 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
         ),
     ),
 )
+
+/** What the types of mapped places mean, for every prompt that sets a chapter at one. */
+internal val PlaceTypeRules = """
+    A Park or Square is a named mapped place. A Fountain may be switched off, so never depend on running
+    water. A Viewpoint is a spot with a view. An Artwork is a sculpture, mural, or other public art, and
+    everything known about it is its name: never state how it looks, what it is made of, who made it, or
+    its history, and let the player discover that by looking. When the name of a place suggests a memorial,
+    a war, a grave, or worship, keep the task there quiet and respectful, and never joke about the place.
+    When it is a person's name, never turn that person into a character or invent anything about them.
+""".trimIndent()
+
+internal val WalkConditionRules = """
+    season and light describe the walk. Fit the story and the tasks to them without naming a date. In
+    winter, choose tasks that keep the player moving and need only a few written words, and never depend on
+    leaves, flowers, snow, or sitting down. When light is TWILIGHT or DARK, never depend on the sun, shadows,
+    or anything distant or unlit: use sounds, street lamps, lit windows, and things close by. Keep the player
+    on lit paths, and never send them into or towards a dark corner, nook, alley, or path, even in the story.
+    They may be walking alone at night, so keep the mood cosy: nobody watches, follows, hunts, or threatens them.
+    The player keeps their eyes open and stays aware of the surroundings, also while listening.
+""".trimIndent()
 
 private val AdventureInstructions = """
     Write one fictional exploration adventure. Write every text field entirely in the language named
@@ -150,8 +187,7 @@ private val AdventureInstructions = """
     whatever the player finds. Use distinctive titles and give each field a different job.
 
     The app has looked up the selected settlement and chapterLocations in OpenStreetMap. Set each
-    chapter at its corresponding entry, in that exact order. A Park or Square entry is a named mapped
-    place. A Settlement area entry is the settlement's reference point. For that type, have the player
+    chapter at its corresponding entry, in that exact order. A Settlement area entry is the settlement's reference point. For that type, have the player
     choose one accessible public spot nearby and do all three tasks there. Reaching the exact pin is
     unnecessary. Do not describe a settlement reference point as a park, square, landmark, or city centre.
     The app displays the place name and map link separately, so keep the mission focused on an action.
@@ -178,7 +214,7 @@ private val AdventureInstructions = """
 
     Fit all three steps and walking time within the available time. Treat the budget as a ceiling.
     All activities must be free and outdoors, so report zero estimated cost.
-""".trimIndent()
+""".trimIndent() + "\n\n$PlaceTypeRules\n\n$WalkConditionRules"
 
 /** Only Russian requests see Cyrillic examples, so they cannot pull an English story into Russian. */
 internal fun languageHint(storyLanguage: String, placeNames: List<String>): String =
@@ -187,11 +223,11 @@ internal fun languageHint(storyLanguage: String, placeNames: List<String>): Stri
             "past-tense verbs, short adjectives or nouns that show gender (not \"ты нашёл\", \"ты должен\", \"герой\"). " +
             "Use the present, the imperative or a noun instead (\"найди\", \"тебе нужно\", \"твоя находка\"). " +
             "Do not write the names of the mapped places in any chapter field, because the app shows the name above " +
-            "each chapter: call the place \"здесь\", \"площадь\", \"сквер\" or \"парк\" in the right case."
+            "each chapter: call the place \"здесь\", \"площадь\", \"сквер\", \"парк\" or \"фонтан\" in the right case."
     } else if (placeNames.any { it.hasOtherLettersThanLatin() }) {
         // Not every place has an English name on the map, and the model garbles the local one.
         " Some mapped places have no name in the Latin alphabet. Never copy or transliterate such a name: the app " +
-            "shows it above the chapter, so call the place \"the square\", \"the garden\" or \"the park\" instead."
+            "shows it above the chapter, so call the place \"the square\", \"the garden\", \"the park\" or \"this spot\" instead."
     } else {
         ""
     }
@@ -202,6 +238,11 @@ private fun String.hasOtherLettersThanLatin(): Boolean = codePoints().anyMatch {
 
 internal data class StorySeed(val genre: String, val hook: String, val taskStyles: List<String>) {
     companion object {
+        private const val SUN_TASK = "track a direction using the sun, wind, or shadows"
+        private const val SECRET_BASE_TASK = "choose a secret base and justify it"
+
+        /** The first needs shadows, and the second sends the player looking for a hidden corner. */
+        internal val DAYLIGHT_TASKS = setOf(SUN_TASK, SECRET_BASE_TASK)
         private val genres = listOf(
             "detective noir", "cozy fairy tale", "spy thriller", "time-travel mix-up", "nature documentary",
             "heist caper", "urban legend", "space explorer stranded on Earth", "ghost story for kids",
@@ -221,21 +262,21 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
             "a stranger's diary describes this place differently", "a statue is bored and wants a story",
         )
         private val taskStyles = listOf(
-            "listen and record three different sounds", "count something and use the number",
+            "listen with open eyes and note three different sounds", "count something and use the number",
             "time how long something takes", "pick a winner between two things by your own criteria",
             "invent a name and a backstory for an object", "walk a small loop and note what changes",
             "find something older than the player and something newer", "make a tiny map of the spot",
-            "describe a texture using only comparisons", "choose a secret base and justify it",
+            "describe a texture using only comparisons", SECRET_BASE_TASK,
             "find a colour and a shape that 'belong together'", "write a two-line poem about one detail",
             "spot something that does not fit and explain why", "act out a short scene quietly",
             "rate three things on a made-up scale", "find a view that would make a good postcard",
-            "track a direction using the sun, wind, or shadows", "leave an imaginary mark of the quest",
+            SUN_TASK, "leave an imaginary mark of the quest",
         )
 
-        fun random(random: Random = Random.Default): StorySeed = StorySeed(
+        fun random(light: WalkLight = WalkLight.DAYLIGHT, random: Random = Random.Default): StorySeed = StorySeed(
             genre = genres.random(random),
             hook = hooks.random(random),
-            taskStyles = taskStyles.shuffled(random).take(3),
+            taskStyles = taskStyles.filter { light == WalkLight.DAYLIGHT || it !in DAYLIGHT_TASKS }.shuffled(random).take(3),
         )
     }
 }

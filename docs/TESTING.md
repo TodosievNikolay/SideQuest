@@ -2,7 +2,22 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.15 · 24 December 2026 · bundle for the closed test
+## 1.0.16 · 24 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.16.aab` (version code 22, SHA-256 `50c925de3e3adda97088f6d5860b227a54e3a7b977633568168307ff6390149c`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.15 bundle and has the same certificate. The adventure limits are on.
+
+- All 221 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 36 passed and none failed, including the 6 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped.
+- **More kinds of stops:** the choice of stops was run against the live map in seven cities, by day and after dark. The centre of Kazimierz Dolny, which has no mapped park or square, now gets sculptures and, by day, a viewpoint. The first version made poor evening routes: three sculptures within 40 metres in Bochnia, and an unlit hill in Kazimierz Dolny. Now stops are at least 100 m apart where the map allows it, and viewpoints are for daylight only.
+- **Sights that are no use as a stop:** sculptures and viewpoints with a house number are left out (indoors, or on a paid roof). So are sculptures whose names point to worship or to the dead, and squares in memory of victims: in spite of the rule against it, one real story had a joke beside a figure of the Virgin Mary, and another a contest between rivals on Plac Ofiar Getta in Lublin. The word list was compared with the real names in ten more cities; it can't know every name.
+- **Daylight and season:** 38 real stories (27 in Russian, 11 in English) were read while the rules were being improved, nearly all for a dark winter evening; the last 5 used the final code. None depended on the sun, flowers or running water. Reading them led to more rules for the evening: no dark corners, no hidden places, and nobody watching or following the player. Gemini mostly keeps to them, but not always: a later story still had courtiers watching from the shadows. The position of the sun is covered by JVM tests with known dates.
+- **Wording the app corrects itself**, because asking Gemini wasn't enough: "close your eyes for a minute" becomes "stand still for a minute", and a formal Russian command in an informal text ("придумай … и запишите") becomes informal.
+- A Russian adventure in Wrocław was played from the form to the ending, with one stop swapped on the way. Both chapters used the notes, and the ending used all three.
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) a Russian adventure in Gdańsk, created in the debug build, was played to the ending. One stop was swapped, two chapters were rewritten from the notes, and there was no crash.
+
+Still to check: App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.15 · 24 December 2026 · replaced by 1.0.16
 
 The signed bundle is `dist/SideQuest-1.0.15.aab` (version code 21, SHA-256 `9e3dab79da470e3baa3c9ba6bba13569bd0166516972d0b2e6865100d2df54e2`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.14 bundle and has the same certificate. The adventure limits are on.
 

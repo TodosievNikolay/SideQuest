@@ -22,6 +22,8 @@ import com.example.sidequest.domain.adventure.ExplorerProfile
 import com.example.sidequest.domain.adventure.OnDeviceAvailability
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.WalkConditions
+import com.example.sidequest.domain.adventure.WalkLight
 import com.example.sidequest.domain.adventure.stops
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -296,6 +298,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
             durationMinutes = quest.adventure.estimatedDurationMinutes,
             inAdventure = stops,
             rejectedIds = rejectedPlaces.read(questId),
+            dark = WalkConditions.at(current.latitude, current.longitude).light != WalkLight.DAYLIGHT,
         ) ?: return PlaceChangeState.NONE_NEARBY
         val chapter = chapterAdapter.move(quest, replacement)
         return withContext(NonCancellable) {
