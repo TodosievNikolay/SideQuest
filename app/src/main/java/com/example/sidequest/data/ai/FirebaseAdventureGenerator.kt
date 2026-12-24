@@ -58,8 +58,7 @@ class FirebaseAdventureGenerator(
             responseMimeType = "application/json"
             responseSchema = schema
             maxOutputTokens = 2_048
-            // Russian comes out with misspelled words at the higher value; the story seed already adds variety.
-            temperature = if (request.storyLanguage == "Russian") 0.85f else 1.15f
+            temperature = storyTemperature(request.storyLanguage, usual = 1.15f)
             topP = 0.95f
         }
         val seed = ideas.next(conditions.light)
@@ -176,6 +175,7 @@ internal val WalkConditionRules = """
     on lit paths, and never send them into or towards a dark corner, nook, alley, or path, even in the story.
     They may be walking alone at night, so keep the mood cosy: nobody watches, follows, hunts, or threatens them.
     The player keeps their eyes open and stays aware of the surroundings, also while listening.
+    Never have them face or look at the sun, in any light: directions come from shadows or the wind.
 """.trimIndent()
 
 private val AdventureInstructions = """
@@ -228,12 +228,20 @@ private val AdventureInstructions = """
     All activities must be free and outdoors, so report zero estimated cost.
 """.trimIndent() + "\n\n$PlaceTypeRules\n\n$WalkConditionRules"
 
+/**
+ * Russian comes out with misspelled words, stray English ones, and odd phrases at the [usual] value.
+ * Stories stay different from each other, because each has its own seed.
+ */
+internal fun storyTemperature(storyLanguage: String, usual: Float): Float =
+    if (storyLanguage.equals("Russian", ignoreCase = true)) minOf(0.5f, usual) else usual
+
 /** Only Russian requests see Cyrillic examples, so they cannot pull an English story into Russian. */
 internal fun languageHint(storyLanguage: String, placeNames: List<String>): String =
     if (storyLanguage.equals("Russian", ignoreCase = true)) {
         " Address the player as \"ты\", never \"вы\". The player's gender is unknown: never describe the player with " +
             "past-tense verbs, short adjectives or nouns that show gender (not \"ты нашёл\", \"ты должен\", \"герой\"). " +
             "Use the present, the imperative or a noun instead (\"найди\", \"тебе нужно\", \"твоя находка\"). " +
+            "Every word is a correctly spelled Russian word: never leave a foreign word inside a sentence. " +
             "Do not write the names of the mapped places in any chapter field, because the app shows the name above " +
             "each chapter: call the place \"здесь\", \"площадь\", \"сквер\", \"парк\" or \"фонтан\" in the right case."
     } else if (placeNames.any { it.hasOtherLettersThanLatin() }) {
@@ -250,7 +258,7 @@ private fun String.hasOtherLettersThanLatin(): Boolean = codePoints().anyMatch {
 
 internal data class StorySeed(val genre: String, val hook: String, val taskStyles: List<String>) {
     companion object {
-        private const val SUN_TASK = "track a direction using the sun, wind, or shadows"
+        private const val SUN_TASK = "track a direction using shadows or the wind"
         private const val SECRET_BASE_TASK = "choose a secret base and justify it"
 
         /** The first needs shadows, and the second sends the player looking for a hidden corner. */
@@ -274,7 +282,7 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
             "a stranger's diary describes this place differently", "a statue is bored and wants a story",
         )
         private val taskStyles = listOf(
-            "listen with open eyes and note three different sounds", "count something and use the number",
+            "listen with open eyes and write down three sounds", "count something and use the number",
             "time how long something takes", "pick a winner between two things by your own criteria",
             "invent a name and a backstory for an object", "walk a small loop and note what changes",
             "find something older than the player and something newer", "make a tiny map of the spot",
