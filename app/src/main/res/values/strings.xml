@@ -25,6 +25,8 @@
     <string name="location_unavailable">Couldn’t get your location. Turn on location, or type a city instead.</string>
     <string name="location_denied">Location access isn’t allowed. Type a city instead, or allow approximate location in Settings.</string>
     <string name="location_not_found">No mapped town found near you. Type a city instead.</string>
+    <string name="generate_needs_city">To create an adventure, choose a city first.</string>
+    <string name="change_city">Change</string>
     <string name="selected_city">Selected city · %1$s</string>
     <string name="city_not_found">No matching city was found. Try adding the country.</string>
     <string name="city_network_error">Couldn’t find cities. Check your internet connection and try again.</string>
@@ -91,6 +93,7 @@
     <string name="adaptation_keep_original">Continue original chapter</string>
     <string name="adaptation_applied">Story updated from your discovery</string>
     <string name="adaptation_original_kept">Continuing with the original chapter. Your discovery is saved.</string>
+    <string name="story_so_far">Story so far</string>
     <string name="quest_discoveries">Your discoveries</string>
     <string name="share_adventure">Share adventure</string>
     <string name="share_adventure_heading">My SideQuest adventure:</string>
@@ -108,7 +111,6 @@
     <string name="shortcut_journal_long">Adventure journal</string>
     <string name="shortcut_continue_short">Continue</string>
     <string name="shortcut_continue_long">Continue adventure</string>
-    <string name="open_map">OpenStreetMap</string>
     <string name="settlement_area_name">Area near %1$s</string>
     <string name="settlement_area_note">The pin marks the settlement area. Choose a public spot nearby and do all three tasks there.</string>
     <string name="mapped_places_note">Places come from map data. Check public access and the walking route before setting off.</string>
@@ -159,9 +161,8 @@
     <string name="achievement_five_photos_description">Complete five missions with a collected photo.</string>
     <string name="achievement_ten_quests">City legend</string>
     <string name="achievement_ten_quests_description">Complete ten adventures.</string>
-    <string name="artifact_photo">Photo discovery</string>
+    <string name="artifact_photo">Photo (optional)</string>
     <string name="artifact_photo_description">Your collected discovery photo</string>
-    <string name="photo_optional_hint">Attach an optional photo of the object or detail you found.</string>
     <string name="choose_photo">Choose photo</string>
     <string name="change_photo">Change photo</string>
     <string name="remove_photo">Remove photo</string>

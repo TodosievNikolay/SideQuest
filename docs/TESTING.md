@@ -2,7 +2,21 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.14 · 24 December 2026 · bundle for the closed test
+## 1.0.15 · 24 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.15.aab` (version code 21, SHA-256 `9e3dab79da470e3baa3c9ba6bba13569bd0166516972d0b2e6865100d2df54e2`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.14 bundle and has the same certificate. The adventure limits are on.
+
+- All 201 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 36 passed and none failed, including the 6 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped.
+- **Chapter screen:** measured from the app's code on a 412×868 dp screen with sample chapters, the note field moved from 1199, 1380 and 1485 dp below the top (chapters 1, 2 and 3) to 741, 672 and 672 dp. On the emulator a Russian adventure in Odesa was played from the form to the ending with the new order, with a camera photo in the first chapter.
+- **Form for a new adventure:** with a known city **Generate adventure** ends at 749 dp instead of 965 dp. The first version kept the old name in the field after **Change**, so a new name would have been typed in front of it; now the field opens empty. Finding and choosing another city was tried on the emulator.
+- **Sharing as a picture:** the picture was shown in the dialog, in Android's share sheet and in the print preview, which is another app. It was tried with a photo and with the drawing; sending as text still works. After an adventure was deleted, its shared picture was gone too. It was not sent through a messenger.
+- **Large text and narrow screens:** rendering the new screens at 360 dp and at 200% text showed two labels broken in the middle of a word (the city, and the Russian photo button). Both are fixed, and JVM tests that fail without the fixes cover them. The sharing dialog was checked at 200% in the dark theme on the emulator.
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) a Russian adventure in Kraków was played through all three chapters with a camera photo. Both chapters were rewritten from the discoveries, the ending used all three, and the picture with the photo reached Android's share sheet. There was no crash.
+
+Still to check: App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.14 · 24 December 2026 · replaced by 1.0.15
 
 The signed bundle is `dist/SideQuest-1.0.14.aab` (version code 20, SHA-256 `006fc7459adc308911ef08b6c992091cc619547e4b108389aa7590b2ce97c966`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.13 bundle and has the same certificate. The adventure limits are on.
 

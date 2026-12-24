@@ -8,6 +8,8 @@ After completion, **View last adventure** reopens the latest completed quest. **
 
 Search the journal by city, place, title, discovery or ending, and filter by **Active**, **Completed** or **Ended early**. For example, searching for `Wroclaw` also finds `Wrocław`. Open a finished adventure and tap **View chapters and places** to revisit the story and map links.
 
+**Share adventure** turns a finished adventure into a picture with its title, city and ending (or the player's notes when there is no ending), under a photo from any chapter or the app's own drawing. The dialog shows the exact picture before anything leaves the phone; **Send as text** shares the chapters, places and notes instead. The picture is drawn on the phone without AI, and only the last one is kept, in the app's cache.
+
 The app saves unfinished notes and story choices locally for the active chapter. Returning to the journal while a photo is being imported lets the import finish. Applying a photo description asks for confirmation before replacing an existing note. If you cancel a new generation or it fails, you can still start the adventure from the previous preview.
 
 Record a short **Your discovery** note when completing each mission. For the first two chapters, choose **Look closer** or **Connect clues** to guide the story. SideQuest saves the note, choice, chapter progress, and XP before sending the discovery to Firebase AI Logic to adapt the next chapter. The update preserves the quest, completed missions, mapped locations, and rewards. Player notes describe the player's own observations; AI does not verify that a mission was completed or that an object was found at a particular location.

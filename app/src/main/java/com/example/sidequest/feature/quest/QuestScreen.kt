@@ -205,7 +205,8 @@ private fun CurrentMission(
     // The task is about to be replaced, so it can't be completed or read aloud meanwhile.
     val changingPlace = placeChangeState == PlaceChangeState.CHANGING
 
-    QuestIntroduction(quest)
+    // From the second chapter on, the player knows the introduction; it moves below, to the story so far.
+    QuestIntroduction(quest, showStory = quest.completedChapters == 0)
     QuestChapterCard(
         label = stringResource(
             R.string.quest_chapter_progress,
@@ -227,23 +228,23 @@ private fun CurrentMission(
         enabled = !changingPlace,
         onToggle = { onToggleNarration(quest, quest.completedChapters) },
     )
-    // Below the new chapter, so the task is what the player sees first. Later chapters build on every earlier note.
-    quest.discoveries.sortedByDescending(QuestDiscovery::chapterIndex).forEach { discovery ->
-        DiscoveryCard(
-            label = stringResource(R.string.discovery_chapter, discovery.chapterIndex + 1),
-            discovery = discovery,
-            showAdaptationOutcome = discovery.chapterIndex == quest.completedChapters - 1,
-            photo = quest.artifacts.firstOrNull { it.chapterIndex == discovery.chapterIndex },
-        )
-    }
-    AiReportControl(AiReportSource.CHAPTER, quest.adventure.chapterReportText(quest.completedChapters))
-    if (chapter.place != null) {
-        Column {
-            WholeRouteLink(quest.adventure.chapters.drop(quest.completedChapters).stops)
-            MappedPlacesNotice()
-        }
-    }
+    // Right after the task: outdoors nobody wants to scroll for the place to write down what they found.
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value = discoveryText,
+            onValueChange = { updateText(it) },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.your_discovery)) },
+            supportingText = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(if (hasNextChapter) R.string.discovery_story_hint else R.string.discovery_final_hint))
+                    Text(stringResource(R.string.discovery_character_count, discoveryText.length, QuestDiscovery.MAX_TEXT_LENGTH))
+                }
+            },
+            enabled = !saving,
+            minLines = 3,
+            maxLines = 5,
+        )
         ArtifactPhotoPanel(
             questId = quest.adventure.id,
             chapterIndex = quest.completedChapters,
@@ -282,21 +283,6 @@ private fun CurrentMission(
                 },
             )
         }
-        OutlinedTextField(
-            value = discoveryText,
-            onValueChange = { updateText(it) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.your_discovery)) },
-            supportingText = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(if (hasNextChapter) R.string.discovery_story_hint else R.string.discovery_final_hint))
-                    Text(stringResource(R.string.discovery_character_count, discoveryText.length, QuestDiscovery.MAX_TEXT_LENGTH))
-                }
-            },
-            enabled = !saving,
-            minLines = 3,
-            maxLines = 5,
-        )
         if (hasNextChapter) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -349,10 +335,44 @@ private fun CurrentMission(
             QuestStatus(R.string.quest_progress_error, error = true)
         }
     }
+    if (quest.completedChapters > 0) StorySoFar(quest)
+    Column {
+        if (chapter.place != null) {
+            WholeRouteLink(quest.adventure.chapters.drop(quest.completedChapters).stops)
+            MappedPlacesNotice()
+        }
+        AiReportControl(AiReportSource.CHAPTER, quest.adventure.chapterReportText(quest.completedChapters))
+    }
+}
+
+/** What the current chapter builds on: the promise of the story and every earlier note, the latest one first. */
+@Composable
+private fun StorySoFar(quest: QuestProgress) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = stringResource(R.string.story_so_far),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = quest.adventure.introduction,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        quest.discoveries.sortedByDescending(QuestDiscovery::chapterIndex).forEach { discovery ->
+            DiscoveryCard(
+                label = stringResource(R.string.discovery_chapter, discovery.chapterIndex + 1),
+                discovery = discovery,
+                showAdaptationOutcome = discovery.chapterIndex == quest.completedChapters - 1,
+                photo = quest.artifacts.firstOrNull { it.chapterIndex == discovery.chapterIndex },
+            )
+        }
+    }
 }
 
 @Composable
-private fun QuestIntroduction(quest: QuestProgress) {
+private fun QuestIntroduction(quest: QuestProgress, showStory: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = quest.adventure.title,
@@ -367,11 +387,13 @@ private fun QuestIntroduction(quest: QuestProgress) {
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        Text(
-            text = quest.adventure.introduction,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        if (showStory) {
+            Text(
+                text = quest.adventure.introduction,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 
@@ -564,27 +586,16 @@ private fun CompletedQuest(
         Text(stringResource(R.string.back))
     }
     if (quest.completedChapters > 0) {
-        val context = LocalContext.current
-        val heading = stringResource(R.string.share_adventure_heading)
-        val footer = stringResource(R.string.share_adventure_footer)
-        val chooserTitle = stringResource(R.string.share_adventure)
-        var shareFailed by remember { mutableStateOf(false) }
+        var sharing by rememberSaveable(quest.adventure.id) { mutableStateOf(false) }
         OutlinedButton(
-            onClick = {
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, quest.adventure.title)
-                    putExtra(Intent.EXTRA_TEXT, adventureShareText(quest, heading, footer))
-                }
-                shareFailed = !openFirstAvailable({ context.startActivity(Intent.createChooser(send, chooserTitle)) })
-            },
+            onClick = { sharing = true },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
         ) {
             Text(stringResource(R.string.share_adventure))
         }
-        if (shareFailed) QuestStatus(R.string.share_unavailable, error = true)
+        if (sharing) ShareAdventureDialog(quest, onDismiss = { sharing = false })
     }
     if (quest.adventure.chapters.isNotEmpty()) {
         var expanded by rememberSaveable(quest.adventure.id) { mutableStateOf(false) }
@@ -791,9 +802,8 @@ internal fun QuestChapterCard(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    PlaceMapLinks(place = place, label = placeLabel)
                     // A settlement area leaves the spot to the player, so there is nothing to swap.
-                    if (!place.isSettlementArea) placeAction?.invoke()
+                    PlaceMapLink(place = place, label = placeLabel, placeAction = placeAction.takeUnless { place.isSettlementArea })
                 }
             }
             if (storyContext != null) {
@@ -898,10 +908,10 @@ private fun PlaceChangeControl(state: PlaceChangeState, enabled: Boolean, onChan
     }
 }
 
-/** Opens the place in the phone's maps app for directions, or on openstreetmap.org. */
+/** Opens the place in the phone's maps app for directions, or on openstreetmap.org when there is none. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlaceMapLinks(place: QuestPlace, label: String) {
+private fun PlaceMapLink(place: QuestPlace, label: String, placeAction: (@Composable () -> Unit)?) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val mapsAppUri = remember(place, label) { PlaceLinks.mapsApp(place, label) }
@@ -918,9 +928,7 @@ private fun PlaceMapLinks(place: QuestPlace, label: String) {
                     )
                 },
             ) { Text(stringResource(R.string.open_in_maps_app)) }
-            TextButton(
-                onClick = { openFailed = !openFirstAvailable({ uriHandler.openUri(openStreetMapUri) }) },
-            ) { Text(stringResource(R.string.open_map)) }
+            placeAction?.invoke()
         }
         if (openFailed) {
             Text(
@@ -934,7 +942,7 @@ private fun PlaceMapLinks(place: QuestPlace, label: String) {
 }
 
 /** Runs the first attempt that finds an app to handle it; false when none did. */
-private fun openFirstAvailable(vararg attempts: () -> Unit): Boolean = attempts.any { attempt ->
+internal fun openFirstAvailable(vararg attempts: () -> Unit): Boolean = attempts.any { attempt ->
     try {
         attempt()
         true

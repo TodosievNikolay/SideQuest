@@ -460,7 +460,7 @@ internal object PhotonResponseParser {
             val name = properties.text("name").takeIf(String::isNotBlank) ?: return@mapNotNull null
             QuestPlace(
                 id = source.first,
-                name = name,
+                name = name.asTitle(),
                 category = category,
                 latitude = coordinates.first,
                 longitude = coordinates.second,
@@ -585,7 +585,7 @@ internal object NominatimResponseParser {
             val name = entry.text("name").takeIf(String::isNotBlank) ?: return@mapNotNull null
             QuestPlace(
                 id = source.first,
-                name = name,
+                name = name.asTitle(),
                 category = category,
                 latitude = coordinates.first,
                 longitude = coordinates.second,
@@ -627,6 +627,9 @@ private const val MAX_NEARBY_PLACES = 12
 private const val TWIN_DISTANCE_KM = 30.0
 
 /** The closest places first. Maps often split one square into several objects; those count as one place. */
+/** Some places are mapped as "парк Шевченко"; as a heading and in stories the name starts with a capital. */
+private fun String.asTitle(): String = replaceFirstChar { it.titlecase() }
+
 private fun List<QuestPlace>.nearestTo(city: QuestCity): List<QuestPlace> =
     distinctBy(QuestPlace::id)
         .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
