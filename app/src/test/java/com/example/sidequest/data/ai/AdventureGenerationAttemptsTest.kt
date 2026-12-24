@@ -221,11 +221,10 @@ class AdventureGenerationAttemptsTest {
     }
 
     @Test
-    fun afterDarkNoTaskNeedsTheSun() {
+    fun afterDarkNoTaskNeedsTheSunOrAHiddenCorner() {
         fun styles(light: WalkLight) = (0..200).flatMap { StorySeed.random(light, Random(it)).taskStyles }.toSet()
 
-        assertTrue(StorySeed.SUN_TASK in styles(WalkLight.DAYLIGHT))
-        assertEquals(setOf(StorySeed.SUN_TASK), styles(WalkLight.DAYLIGHT) - styles(WalkLight.DARK))
+        assertEquals(StorySeed.DAYLIGHT_TASKS, styles(WalkLight.DAYLIGHT) - styles(WalkLight.DARK))
         assertEquals(styles(WalkLight.DARK), styles(WalkLight.TWILIGHT))
     }
 

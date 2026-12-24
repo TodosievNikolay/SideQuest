@@ -162,6 +162,8 @@ internal val WalkConditionRules = """
     leaves, flowers, snow, or sitting down. When light is TWILIGHT or DARK, never depend on the sun, shadows,
     or anything distant or unlit: use sounds, street lamps, lit windows, and things close by. Keep the player
     on lit paths, and never send them into or towards a dark corner, nook, alley, or path, even in the story.
+    They may be walking alone at night, so keep the mood cosy: nobody watches, follows, hunts, or threatens them.
+    Never ask the player to close their eyes, by day either.
 """.trimIndent()
 
 private val AdventureInstructions = """
@@ -236,7 +238,11 @@ private fun String.hasOtherLettersThanLatin(): Boolean = codePoints().anyMatch {
 
 internal data class StorySeed(val genre: String, val hook: String, val taskStyles: List<String>) {
     companion object {
-        internal const val SUN_TASK = "track a direction using the sun, wind, or shadows"
+        private const val SUN_TASK = "track a direction using the sun, wind, or shadows"
+        private const val SECRET_BASE_TASK = "choose a secret base and justify it"
+
+        /** The first needs shadows, and the second sends the player looking for a hidden corner. */
+        internal val DAYLIGHT_TASKS = setOf(SUN_TASK, SECRET_BASE_TASK)
         private val genres = listOf(
             "detective noir", "cozy fairy tale", "spy thriller", "time-travel mix-up", "nature documentary",
             "heist caper", "urban legend", "space explorer stranded on Earth", "ghost story for kids",
@@ -260,7 +266,7 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
             "time how long something takes", "pick a winner between two things by your own criteria",
             "invent a name and a backstory for an object", "walk a small loop and note what changes",
             "find something older than the player and something newer", "make a tiny map of the spot",
-            "describe a texture using only comparisons", "choose a secret base and justify it",
+            "describe a texture using only comparisons", SECRET_BASE_TASK,
             "find a colour and a shape that 'belong together'", "write a two-line poem about one detail",
             "spot something that does not fit and explain why", "act out a short scene quietly",
             "rate three things on a made-up scale", "find a view that would make a good postcard",
@@ -270,7 +276,7 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
         fun random(light: WalkLight = WalkLight.DAYLIGHT, random: Random = Random.Default): StorySeed = StorySeed(
             genre = genres.random(random),
             hook = hooks.random(random),
-            taskStyles = taskStyles.filter { it != SUN_TASK || light == WalkLight.DAYLIGHT }.shuffled(random).take(3),
+            taskStyles = taskStyles.filter { light == WalkLight.DAYLIGHT || it !in DAYLIGHT_TASKS }.shuffled(random).take(3),
         )
     }
 }
