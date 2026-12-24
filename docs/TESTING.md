@@ -2,7 +2,23 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.16 · 24 December 2026 · bundle for the closed test
+## 1.0.17 · 24 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.17.aab` (version code 23, SHA-256 `f0c3e35698c1ab9c9a6ed7bc9f4f381b13594c48751ba06e149aad2efd386321`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.16 bundle and has the same certificate. The adventure limits are on.
+
+- All 232 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 36 passed and none failed, including the 6 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped.
+- **New places:** six adventures of 60 minutes in a row were simulated 60 times per city on the live map, with and without the memory of earlier stops. The share of stops that came back, by day and after dark: Kraków 23% → 0% and 35% → 9%, Tallinn 19% → 0% and 39% → 24%, Warsaw 22% → 0% and 27% → 0%. Small towns have too few mapped places for that: Bochnia 64% → 56% and 65% → 56%, Kazimierz Dolny 83% → 78% by day and 83% after dark either way.
+- **Stories:** 33 real Russian stories were read. In five in a row for Kraków no kind of story came back and one stop of 15 did. The first ones had an English word left inside a sentence twice, spelling mistakes, and once a task to face the sun. The temperature for Russian is now 0.5 instead of 0.85: nine stories at 0.85 still had one such word, nine at 0.5 had none. The rule about the sun and the reworded tasks are new too. Odd phrases still occur, and one ending described the player as a man in spite of the rule against it.
+- **Waiting and cancelling:** both stages were seen on the emulator. Cancelling on the form, with **Back**, and while another version was being written brought back what was there before. The hint after 10 seconds of waiting is covered only by a JVM test.
+- **A familiar place:** a second adventure in Kazimierz Dolny came back to a sculpture and showed the note written there in the first.
+- **Write to the developer:** `firestore.rules` were tried in Google's local Firestore emulator (30 checks) and then published. Two messages sent from the emulator arrived in `feedback` with the expected fields; the live database refused writes without a valid App Check token, and reading. Without internet the form said so and kept the text.
+- The form and the waiting stages were looked at in the dark theme with the largest text size (200%).
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) a Russian adventure in Kazimierz Dolny, created in the debug build, was played to the ending without a crash. A message sent from it arrived, but the app may have reused the App Check token of the debug build, so this says nothing about a build from Google Play.
+
+Still to check: App Check, reports and messages to the developer in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.16 · 24 December 2026 · replaced by 1.0.17
 
 The signed bundle is `dist/SideQuest-1.0.16.aab` (version code 22, SHA-256 `50c925de3e3adda97088f6d5860b227a54e3a7b977633568168307ff6390149c`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.15 bundle and has the same certificate. The adventure limits are on.
 
