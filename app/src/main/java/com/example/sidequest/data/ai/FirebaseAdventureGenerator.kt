@@ -68,7 +68,7 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             })
         }
         val prompt = "Create one playable adventure using this JSON as player preferences. " +
-            "Write every text field in ${request.storyLanguage}.${languageHint(request.storyLanguage)}\n$preferences"
+            "Write every text field in ${request.storyLanguage}.${languageHint(request.storyLanguage, chapterPlaces.map { it.name })}\n$preferences"
 
         return requestAdventureWithFallback(prompt) { modelName, timeoutMillis, message ->
             if (modelName == BACKUP_ADVENTURE_MODEL) {
@@ -181,16 +181,24 @@ private val AdventureInstructions = """
 """.trimIndent()
 
 /** Only Russian requests see Cyrillic examples, so they cannot pull an English story into Russian. */
-internal fun languageHint(storyLanguage: String): String =
+internal fun languageHint(storyLanguage: String, placeNames: List<String>): String =
     if (storyLanguage.equals("Russian", ignoreCase = true)) {
         " Address the player as \"ты\", never \"вы\". The player's gender is unknown: never describe the player with " +
             "past-tense verbs, short adjectives or nouns that show gender (not \"ты нашёл\", \"ты должен\", \"герой\"). " +
             "Use the present, the imperative or a noun instead (\"найди\", \"тебе нужно\", \"твоя находка\"). " +
             "Do not write the names of the mapped places in any chapter field, because the app shows the name above " +
             "each chapter: call the place \"здесь\", \"площадь\", \"сквер\" or \"парк\" in the right case."
+    } else if (placeNames.any { it.hasOtherLettersThanLatin() }) {
+        // Not every place has an English name on the map, and the model garbles the local one.
+        " Some mapped places have no name in the Latin alphabet. Never copy or transliterate such a name: the app " +
+            "shows it above the chapter, so call the place \"the square\", \"the garden\" or \"the park\" instead."
     } else {
         ""
     }
+
+private fun String.hasOtherLettersThanLatin(): Boolean = codePoints().anyMatch { codePoint ->
+    Character.isLetter(codePoint) && Character.UnicodeScript.of(codePoint) != Character.UnicodeScript.LATIN
+}
 
 internal data class StorySeed(val genre: String, val hook: String, val taskStyles: List<String>) {
     companion object {

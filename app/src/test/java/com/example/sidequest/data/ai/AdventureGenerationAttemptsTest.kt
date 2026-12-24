@@ -164,6 +164,60 @@ class AdventureGenerationAttemptsTest {
         assertTrue(attempts[1].second.length > PROMPT.length + 1)
     }
 
+    @Test(timeout = 5_000)
+    fun backupGetsOneMoreChanceAfterAnInvalidStory() {
+        val overload = IOException("Transport error", SocketTimeoutException("Read timed out"))
+        listOf(1 to false, 2 to true).forEach { (invalidStories, fails) ->
+            val attempts = mutableListOf<Pair<String, String>>()
+            val result = runBlocking {
+                runCatching {
+                    requestAdventureWithFallback(PROMPT) { modelName, _, prompt ->
+                        attempts += modelName to prompt
+                        if (modelName == PRIMARY_ADVENTURE_MODEL) throw overload
+                        if (attempts.size <= 1 + invalidStories) throw InvalidAdventureResponseException("Mixed alphabets")
+                        adventure
+                    }
+                }
+            }
+
+            assertEquals(fails, result.exceptionOrNull() is InvalidAdventureResponseException)
+            assertEquals(!fails, result.getOrNull() == adventure)
+            assertEquals(
+                listOf(PRIMARY_ADVENTURE_MODEL, BACKUP_ADVENTURE_MODEL, BACKUP_ADVENTURE_MODEL),
+                attempts.map { it.first },
+            )
+            assertEquals(PROMPT, attempts[1].second)
+            assertTrue(attempts[2].second.startsWith("$PROMPT\n"))
+        }
+    }
+
+    @Test(timeout = 5_000)
+    fun repeatedBackupStaysWithinTheWholeWait() {
+        val limits = mutableListOf<Long>()
+        val failure = assertThrows(InvalidAdventureResponseException::class.java) {
+            runBlocking {
+                requestAdventureWithFallback<Adventure>(PROMPT, backupAfterMillis = 100, timeoutMillis = 400) { _, limit, _ ->
+                    limits += limit
+                    if (limits.size == 3) awaitCancellation()
+                    if (limits.size == 2) delay(300)
+                    throw InvalidAdventureResponseException("Missing chapter")
+                }
+            }
+        }
+
+        assertEquals("Missing chapter", failure.message)
+        assertEquals(listOf(400L, 400L), limits.take(2))
+        assertTrue("The last attempt got ${limits[2]} ms.", limits[2] in 1..200)
+    }
+
+    @Test
+    fun asksToLeaveOutPlaceNamesInAnotherAlphabet() {
+        assertEquals("", languageHint("English", listOf("Hretska Square", "Plac Wolności", "Park 2")))
+        assertTrue("Never copy" in languageHint("English", listOf("City Garden", "Рибна площа")))
+        assertTrue("Never copy" in languageHint("English", listOf("Πλατεία Συντάγματος")))
+        assertFalse("Never copy" in languageHint("Russian", listOf("Рибна площа")))
+    }
+
     @Test
     fun recognizesBothOverloadMessages() {
         assertTrue(isBusyMessage("This model is currently experiencing high demand. Spikes in demand are usually temporary."))

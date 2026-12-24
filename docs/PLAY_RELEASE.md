@@ -1,4 +1,4 @@
-# Google Play release checklist (1.0.12)
+# Google Play release checklist (1.0.13)
 
 The steps below need your accounts and cannot be done from the repository.
 

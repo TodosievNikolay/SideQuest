@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sidequest.R
 import com.example.sidequest.core.ui.SideQuestTheme
+import com.example.sidequest.core.ui.ThemeMode
 import com.example.sidequest.data.billing.QuotaStatus
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
@@ -135,7 +136,8 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
         ProfileScreen(
             journalState = QuestJournalState.Ready(journal, profile), photoState = PhotoUiState(),
             onRefreshAiStatus = {}, onDownloadModel = {}, onBack = {}, onRetryLoading = {},
-            premium = false, crashReportsEnabled = true, onCrashReportsChange = {}, onOpenPremium = {}, modifier = it,
+            premium = false, crashReportsEnabled = true, onCrashReportsChange = {},
+            themeMode = ThemeMode.SYSTEM, onThemeModeChange = {}, onOpenPremium = {}, modifier = it,
         )
     }
 
@@ -219,10 +221,10 @@ private fun FeatureGraphic() {
     }
 }
 
-@Config(qualifiers = "en-rUS-w432dp-h768dp-400dpi")
+@Config(qualifiers = "en-rUS-w432dp-h768dp-night-400dpi")
 class EnglishStoreScreenshots : StoreScreenshots("en-US", englishSample)
 
-@Config(qualifiers = "ru-rRU-w432dp-h768dp-400dpi")
+@Config(qualifiers = "ru-rRU-w432dp-h768dp-night-400dpi")
 class RussianStoreScreenshots : StoreScreenshots("ru-RU", russianSample)
 
 private val saxonGarden = place("Ogród Saski", "Park", 52.2412, 21.0079)

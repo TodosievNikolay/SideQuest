@@ -5,6 +5,7 @@ import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.ServerException
 import java.net.SocketTimeoutException
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -35,6 +36,9 @@ internal fun isBusyMessage(message: String?): Boolean =
  * Most answers take 2–8 seconds, so a main model that is still silent after [backupAfterMillis] is probably
  * stuck. The backup then starts next to it and the first valid answer wins: the player neither waits out
  * the full deadline nor loses a slow answer that was about to arrive.
+ *
+ * The backup model may answer once more when its story breaks the rules, but only in the time that is left:
+ * the whole request never takes longer than [backupAfterMillis] and [timeoutMillis] together.
  */
 internal suspend fun <T : Any> requestAdventureWithFallback(
     prompt: String,
@@ -42,11 +46,13 @@ internal suspend fun <T : Any> requestAdventureWithFallback(
     timeoutMillis: Long = 28_000L,
     request: suspend (modelName: String, timeoutMillis: Long, prompt: String) -> T,
 ): T = coroutineScope {
+    val started = TimeSource.Monotonic.markNow()
+
     // Failures are values here: a failed attempt must not cancel the other one that is still running.
-    fun attempt(modelName: String, message: String): Deferred<Result<T>> = async {
+    fun attempt(modelName: String, message: String, limitMillis: Long = timeoutMillis): Deferred<Result<T>> = async {
         try {
             Result.success(
-                withTimeoutOrNull(timeoutMillis) { request(modelName, timeoutMillis, message) }
+                withTimeoutOrNull(limitMillis) { request(modelName, limitMillis, message) }
                     ?: throw AdventureGenerationTimeoutException(),
             )
         } catch (error: CancellationException) {
@@ -62,15 +68,21 @@ internal suspend fun <T : Any> requestAdventureWithFallback(
     val early = withTimeoutOrNull(backupAfterMillis) { primary.await() }
     if (early != null) {
         val error = early.exceptionOrNull() ?: return@coroutineScope early.getOrThrow()
+        val stricterPrompt = "$prompt\nUse shorter sentences, write in the requested language only, " +
+            "and include every required field, including storyContext."
         val backupPrompt = when {
-            error is InvalidAdventureResponseException ->
-                "$prompt\nUse shorter sentences, write in the requested language only, " +
-                    "and include every required field, including storyContext."
+            error is InvalidAdventureResponseException -> stricterPrompt
             // Google counts the quota separately for each model.
             error is QuotaExceededException || error.isAdventureGenerationTimeout() || error.isAdventureServiceBusy() -> prompt
             else -> throw error
         }
-        return@coroutineScope attempt(BACKUP_ADVENTURE_MODEL, backupPrompt).await().getOrThrow()
+        val backup = attempt(BACKUP_ADVENTURE_MODEL, backupPrompt).await()
+        val leftMillis = backupAfterMillis + timeoutMillis - started.elapsedNow().inWholeMilliseconds
+        if (backup.exceptionOrNull() !is InvalidAdventureResponseException || leftMillis <= 0) {
+            return@coroutineScope backup.getOrThrow()
+        }
+        val retry = attempt(BACKUP_ADVENTURE_MODEL, stricterPrompt, minOf(leftMillis, timeoutMillis)).await()
+        return@coroutineScope retry.getOrElse { backup.getOrThrow() }
     }
 
     val backup = attempt(BACKUP_ADVENTURE_MODEL, prompt)

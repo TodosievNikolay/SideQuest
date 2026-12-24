@@ -1,5 +1,6 @@
 package com.example.sidequest.data.places
 
+import com.example.sidequest.domain.adventure.isCyrillic
 import java.util.Locale
 
 /** The language for settlement and place names, following the app's display language. */
@@ -33,6 +34,3 @@ enum class MapLanguage(val nominatim: String) {
             if (locale.language == "ru") RUSSIAN else ENGLISH
     }
 }
-
-internal fun String.isCyrillic(): Boolean =
-    any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.CYRILLIC }

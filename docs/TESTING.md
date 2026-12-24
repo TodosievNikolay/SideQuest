@@ -2,7 +2,21 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.12 · 24 December 2026 · bundle for the closed test
+## 1.0.13 · 24 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.13.aab` (version code 19, SHA-256 `31d2c2bf811447fc0a8e1bb58eaee36c591df4d5459dae73042781dfa19a6907`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.12 bundle and has the same certificate. The adventure limits are on.
+
+- All 169 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 32 passed and none failed, including the 5 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped. In the first run one of the 5 had failed, see the next point.
+- **A failed story, fixed.** In that run the story for Odesa ended with an error: the main model gave no usable answer and the backup's story had a word in mixed alphabets. In 6 more Odesa stories made to find the cause, "Gemini Developer API is overloaded" came up twice, and the backup saved both. The backup now gets one more attempt when its story is invalid, within the same 36 seconds. English stories are also asked not to copy place names that the map has only in another alphabet. After the change 6 of 6 Odesa stories were created, but Gemini was not overloaded then, so the extra attempt is covered only by JVM tests. One story still copied such a name.
+- **Light theme:** every screen was looked at in light, either on the emulator or rendered from the app's code. A JVM test keeps text contrast at 4.5:1 or more in both themes. Changing the theme keeps the open screen, and the launch screen has the right colour too (after a move to a new phone, from the second launch). **Device default** follows the phone when it switches.
+- **Moving to a new phone:** with Android's device-transfer test mode the app was backed up, uninstalled and installed again. The active adventure, journal, XP, both photos (same checksums), an unsent note and the theme were there; the Firebase files were not. An ordinary backup of the same app contained no files. The first version of the rules, with everything excluded from cloud backups, passed the backup step but restored nothing, so both lists now name the same files and `TransferBackupAgent` decides. A transfer between two real phones has not been tried.
+- **Achievements:** a city visited in English and in Russian counts as one city for "three different cities".
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) a chapter in Kraków was completed in the light theme and the next one rewritten from the discovery, with no crash. Its transfer backup held the same files as in the debug build; restoring it was tried only in the debug build.
+
+Still to check: App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.12 · 24 December 2026 · replaced by 1.0.13
 
 The signed bundle is `dist/SideQuest-1.0.12.aab` (version code 18, SHA-256 `4f02f4d862bbe4a80ed56e6e37e98e0ff4f5e9f299aefc55923087c3da5d59ae`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.11 bundle and has the same certificate. The adventure limits are on.
 

@@ -14,7 +14,7 @@ SideQuest ("the app") is an Android game that turns walks into short AI-written 
 
 ## Data stored on your device
 
-Adventures, chapters, your discovery notes and story choices, photos you attach (saved as a resized copy without the original metadata; a picture made with **Take photo** is taken by your phone's camera app, and its full-size file is deleted once the copy is saved), XP, achievements, and app settings, including the last city and options you chose (with **Use my location**, the approximate position it found). This data is excluded from Android cloud backup and device transfer. It is deleted when you clear the app's storage or uninstall the app. We have no copy of it, except for AI text you choose to report to us.
+Adventures, chapters, your discovery notes and story choices, photos you attach (saved as a resized copy without the original metadata; a picture made with **Take photo** is taken by your phone's camera app, and its full-size file is deleted once the copy is saved), XP, achievements, and app settings, including the last city and options you chose (with **Use my location**, the approximate position it found). This data is never included in Android cloud backups. If you set up a new phone and choose to copy your apps and data from this one, Android can copy it straight from phone to phone (Android 9 or newer); the copy does not pass through us. It is deleted when you clear the app's storage or uninstall the app, separately on each phone. We have no copy of it, except for AI text you choose to report to us.
 
 ## Data sent to service providers
 
@@ -77,7 +77,7 @@ SideQuest («приложение») — игра для Android, которая
 
 ## Данные на устройстве
 
-Приключения, главы, заметки о находках и выбор направления истории, приложенные фото (уменьшенная копия без исходных метаданных; снимок по кнопке **«Сфотографировать»** делает камера телефона, а его полноразмерный файл удаляется, как только копия сохранена), опыт, достижения и настройки, включая последний выбранный город и параметры (при **«Определить по геолокации»** — найденное примерное местоположение). Эти данные не попадают в облачные резервные копии Android и перенос на другое устройство. Они удаляются при очистке хранилища приложения или его удалении. У нас нет их копии, кроме текста ИИ, на который ты решишь пожаловаться.
+Приключения, главы, заметки о находках и выбор направления истории, приложенные фото (уменьшенная копия без исходных метаданных; снимок по кнопке **«Сфотографировать»** делает камера телефона, а его полноразмерный файл удаляется, как только копия сохранена), опыт, достижения и настройки, включая последний выбранный город и параметры (при **«Определить по геолокации»** — найденное примерное местоположение). Эти данные никогда не попадают в облачные резервные копии Android. Если при настройке нового телефона ты выберешь копирование приложений и данных с этого, Android может перенести их напрямую с телефона на телефон (Android 9 и новее); через нас эта копия не проходит. Данные удаляются при очистке хранилища приложения или его удалении — на каждом телефоне отдельно. У нас нет их копии, кроме текста ИИ, на который ты решишь пожаловаться.
 
 ## Данные, передаваемые поставщикам услуг
 

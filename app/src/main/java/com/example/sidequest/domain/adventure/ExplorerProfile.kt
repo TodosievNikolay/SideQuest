@@ -30,9 +30,7 @@ data class ExplorerProfile(
             val artifacts = quests.sumOf { quest ->
                 quest.artifacts.count { it.chapterIndex < quest.completedChapters }
             }
-            val cities = completed.mapNotNull { quest ->
-                quest.adventure.cityName?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
-            }.toSet().size
+            val cities = distinctCities(completed)
             val weeks = WeeklyStreak.weeksWithCompletions(completed.mapNotNull { it.completedAtEpochMillis }, zone)
             val achievements = buildSet {
                 if (completedQuests >= 1) add(Achievement.FIRST_QUEST)
@@ -55,6 +53,32 @@ data class ExplorerProfile(
                 weeklyStreak = WeeklyStreak.current(weeks, now, zone),
             )
         }
+
+        /**
+         * Names decide, except between alphabets: after a change of the app language "Гданьск" is still "Gdańsk",
+         * so a city that has no name in the other alphabet yet takes the one used for a visit to the same area.
+         */
+        private fun distinctCities(completed: List<QuestProgress>): Int {
+            val cities = mutableListOf<MutableList<CityVisit>>()
+            completed.forEach { quest ->
+                val name = quest.adventure.cityName?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+                    ?: return@forEach
+                val visit = CityVisit(name, quest.adventure.chapters.stops.firstOrNull())
+                val known = cities.firstOrNull { visits -> visits.any { it.name == name } }
+                    ?: cities.firstOrNull(visit::isTranslationIn)
+                if (known != null) known += visit else cities += mutableListOf(visit)
+            }
+            return cities.size
+        }
+
+        private class CityVisit(val name: String, val place: QuestPlace?) {
+            fun isTranslationIn(city: List<CityVisit>): Boolean = place != null &&
+                city.none { it.name.isCyrillic() == name.isCyrillic() } &&
+                city.any { it.place != null && routeKm(listOf(place, it.place)) <= SAME_CITY_KM }
+        }
+
+        /** Stops lie within 2 km of the city's reference point. */
+        private const val SAME_CITY_KM = 4.0
     }
 }
 

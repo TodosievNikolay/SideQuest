@@ -1,21 +1,26 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Android 12+. Only the player's own data: Firebase and Play keep identifiers that belong to one phone.
+   Both sections must list the same files, because a new phone may check a transfer against either of them.
+   TransferBackupAgent keeps cloud backups empty.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <include domain="database" path="sidequest.db" />
+        <include domain="database" path="sidequest.db-wal" />
+        <include domain="database" path="sidequest.db-shm" />
+        <include domain="file" path="artifacts/" />
+        <include domain="sharedpref" path="sidequest_settings.xml" />
+        <include domain="sharedpref" path="sidequest_discovery_draft.xml" />
+        <include domain="sharedpref" path="sidequest_rejected_places.xml" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <include domain="database" path="sidequest.db" />
+        <include domain="database" path="sidequest.db-wal" />
+        <include domain="database" path="sidequest.db-shm" />
+        <include domain="file" path="artifacts/" />
+        <include domain="sharedpref" path="sidequest_settings.xml" />
+        <include domain="sharedpref" path="sidequest_discovery_draft.xml" />
+        <include domain="sharedpref" path="sidequest_rejected_places.xml" />
     </device-transfer>
 </data-extraction-rules>

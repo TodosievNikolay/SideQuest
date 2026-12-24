@@ -42,3 +42,6 @@ data class QuestCity(
             cities.filter { it.isNamedIn(query) }.singleOrNull()?.takeIf { it == cities.first() }
     }
 }
+
+internal fun String.isCyrillic(): Boolean =
+    any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.CYRILLIC }

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
 import com.example.sidequest.core.ui.Brand
+import com.example.sidequest.core.ui.SideQuestTheme
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.feature.quest.QuestLoadState
@@ -125,6 +126,7 @@ fun HomeScreen(
     }
 }
 
+/** The evening river stays dark in the light theme too, so everything on the card uses the dark colours. */
 @Composable
 private fun AdventureCard(
     questState: QuestLoadState,
@@ -132,7 +134,7 @@ private fun AdventureCard(
     onStartAdventure: () -> Unit,
     onContinueAdventure: () -> Unit,
     onRetryLoading: () -> Unit,
-) {
+) = SideQuestTheme(darkTheme = true) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
