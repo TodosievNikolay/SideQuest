@@ -7,14 +7,14 @@ Use the exact source revision and APK being submitted. A test's existence is not
 The signed bundle is `dist/SideQuest-1.0.14.aab` (version code 20, SHA-256 `006fc7459adc308911ef08b6c992091cc619547e4b108389aa7590b2ce97c966`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.13 bundle and has the same certificate. The adventure limits are on.
 
 - All 186 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
-- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 35 passed and none failed, including the 6 that call Gemini and the database upgrade from version 5 to 6. The test that needs a physical phone and 2 test-data helpers were skipped. They ran before the last change, which only keeps the space under **Complete mission** the same height.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 35 passed and none failed, including the 6 that call Gemini and the database upgrade from version 5 to 6. The test that needs a physical phone and 2 test-data helpers were skipped.
 - **How it ended:** the first prompt gave poor endings: they skipped a discovery, told the player what to do and were hard to follow. The prompt was rewritten and compared on six adventures at a time (saved and sample ones, English and Russian). With the final prompt both rounds gave 12 endings out of 12, in 2–10 seconds, each using the discoveries. In an earlier round one of 12 ended with a timeout, for which the app offers a retry. The backup model still makes an occasional spelling mistake in Russian.
 - Without internet the adventure was completed, the level and achievement were shown, and the ending offered **Try again**; back online it was written in about 3 seconds. An adventure finished in an earlier version got its ending from the journal. Reading aloud and sharing were tried with the ending too.
-- **Complete mission** now says what is still missing. The first version of that hint moved the choices when it disappeared, so a quick second tap could miss; now nothing moves, and a JVM test that fails without the fix covers it.
+- **Complete mission** now says what is still missing. The first version of that hint moved the choices when it disappeared, so a quick second tap could miss; now nothing moves, on the emulator too, and a JVM test that fails without the fix covers it.
 - The ending was checked in light and dark, in English and Russian, and with the largest text size (200%).
-- **The bundle itself:** its contents, permissions and certificate were checked. An APK made with bundletool from the build just before it (the same code apart from the height of that hint, signed with the debug key so it could replace the debug build) completed a chapter in Kraków and got the next one rewritten from the discovery, with no crash.
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) the last chapter of a Russian adventure in Odesa was completed. The ending came in about 2 seconds and used all three discoveries, one of them in clumsy grammar; the new level and achievement were shown. An older adventure got its ending from the journal and kept it after a restart. There was no crash.
 
-Still to check: writing an ending in an APK made from the final bundle, App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
+Still to check: App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
 
 ## 1.0.13 · 24 December 2026 · replaced by 1.0.14
 
