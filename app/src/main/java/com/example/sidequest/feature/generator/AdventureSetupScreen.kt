@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.painterResource
@@ -327,23 +328,30 @@ fun AdventureSetupScreen(
 
 @Composable
 private fun SelectedCity(city: QuestCity, enabled: Boolean, onChange: () -> Unit) {
+    // Next to a button in large text, the name would be squeezed into a few letters per line.
+    val largeText = LocalDensity.current.fontScale > 1.3f
+    val changeButton = @Composable {
+        TextButton(onClick = onChange, enabled = enabled) { Text(stringResource(R.string.change_city)) }
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(R.drawable.ic_city), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary)
-            Text(
-                text = city.displayName,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            TextButton(onClick = onChange, enabled = enabled) { Text(stringResource(R.string.change_city)) }
+        Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_city), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary)
+                Text(
+                    text = city.displayName,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (!largeText) changeButton()
+            }
+            if (largeText) changeButton()
         }
     }
 }

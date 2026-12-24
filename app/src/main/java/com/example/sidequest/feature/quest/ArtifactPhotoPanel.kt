@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
@@ -109,7 +110,7 @@ internal fun ArtifactPhotoPanel(
                 fontWeight = FontWeight.Bold,
             )
             artifact?.let { ArtifactPhotoPreview(it) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (hasCamera) OutlinedButton(
                     onClick = {
                         cameraMissing = try {
@@ -131,7 +132,10 @@ internal fun ArtifactPhotoPanel(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
-                    Text(stringResource(if (artifact == null) R.string.take_photo else R.string.retake_photo))
+                    Text(
+                        stringResource(if (artifact == null) R.string.take_photo else R.string.retake_photo),
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 OutlinedButton(
                     onClick = {
@@ -143,7 +147,10 @@ internal fun ArtifactPhotoPanel(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
-                    Text(stringResource(if (artifact == null) R.string.choose_photo else R.string.change_photo))
+                    Text(
+                        stringResource(if (artifact == null) R.string.choose_photo else R.string.change_photo),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
             if (cameraMissing) {
