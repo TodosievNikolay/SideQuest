@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="interests_hint">For example: the sea, castles, cats. We’ll look for matching places and write the story about them.</string>
+    <string name="interests_found">For “%1$s”: %2$s</string>
+    <string name="interests_only_in_story">No suitable places for “%1$s” were found nearby, so it shaped only the story.</string>
+    <string name="walk_starts_away">The walk starts about %1$s km from the centre.</string>
+    <string name="place_kind_beach">Beach</string>
+    <string name="place_kind_pier">Pier</string>
+    <string name="place_kind_marina">Marina</string>
+    <string name="place_kind_lighthouse">Lighthouse</string>
+    <string name="place_kind_cape">Cape</string>
+    <string name="place_kind_lake">Lake or pond</string>
+    <string name="place_kind_bridge">Bridge</string>
+    <string name="place_kind_historic_ship">Historic ship</string>
+    <string name="place_kind_monument">Monument</string>
+    <string name="place_kind_ruins">Ruins</string>
+    <string name="place_kind_tower">Tower</string>
+    <string name="place_kind_mill">Mill</string>
+    <string name="place_kind_museum">Museum</string>
+    <string name="place_kind_theatre">Theatre</string>
+    <string name="place_kind_cinema">Cinema</string>
+    <string name="place_kind_library">Library</string>
+    <string name="place_kind_university">University</string>
+    <string name="place_kind_bookshop">Bookshop</string>
+    <string name="place_kind_cafe">Café</string>
+    <string name="place_kind_market">Market</string>
+    <string name="place_kind_railway_station">Railway station</string>
+    <string name="place_kind_historic_vehicle">Historic vehicle</string>
+    <string name="place_kind_stadium">Stadium</string>
+    <string name="place_kind_zoo">Zoo or aquarium</string>
+    <string name="place_kind_garden">Garden</string>
+    <string name="place_kind_nature_reserve">Nature reserve</string>
+    <string name="place_kind_hilltop">Hilltop</string>
+    <string name="place_kind_observatory">Observatory or planetarium</string>
+</resources>

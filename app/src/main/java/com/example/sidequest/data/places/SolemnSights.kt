@@ -15,6 +15,12 @@ internal fun isSolemnName(name: String): Boolean =
  */
 internal fun isPlaceOfMourning(name: String): Boolean = MOURNING.containsMatchIn(name)
 
+/**
+ * Whether a "park" is really the grounds of a hospital, a consulate or a similar institution. Around Odesa they are
+ * mapped as parks, and a walk once led to the municipal hospital.
+ */
+internal fun isInstitution(name: String): Boolean = INSTITUTIONS.containsMatchIn(name)
+
 /** Beginnings of words, because Polish, Russian and Ukrainian words change their endings. */
 private val WORD_STARTS = listOf(
     // Worship
@@ -37,6 +43,17 @@ private val MOURNING_STARTS = listOf(
     "graves?(?!\\p{L})", "massacre", "opfer", "mahnmal", "friedhof", "hřbitov", "obět", "víctima", "victime", "vittime", "caídos", "caduti",
     "жертв", "памяти", "пам['’`]?яті", "расстрел", "розстріл", "гетто", "холокост", "голокост", "голодомор", "геноцид",
     "кладбищ", "кладовищ", "цвинтар", "блокад",
+    // Old cemeteries are often mapped as parks.
+    "churchyard", "burial", "kalmistu", "mälestus", "kap[ií](?!\\p{L})", "kapin", "могілк", "мемарыял",
+)
+
+private val INSTITUTION_STARTS = listOf(
+    "hospital", "hospice", "clinic", "sanatori", "embassy", "consulate", "kindergarten", "prison",
+    "szpital", "klinik", "ambasad", "konsulat", "przychodni", "przedszkol", "krankenhaus", "botschaft", "nemocnic",
+    "haigla", "saatkond", "suursaatkond", "slimnīc", "vēstniecīb", "ligonin", "hôpital", "ospedale",
+    "лікарн", "больниц", "бальніц", "госпітал", "госпитал", "диспансер", "санатор", "клініч", "клинич", "клінік",
+    "клиник", "прокурат", "консульств", "посольств", "військов\\p{L}+ частин", "воинск\\p{L}+ част", "детский сад",
+    "дитячий сад", "дошкільн",
 )
 
 /** Whole words: "Christ" is not Christopher, and "cross" is not a crossing. */
@@ -46,4 +63,6 @@ private val WORSHIP_AND_WAR = Regex(
     "(?<!\\p{L})(?:${WORD_STARTS.joinToString("|")}|(?:${WHOLE_WORDS.joinToString("|")})(?!\\p{L}))",
     RegexOption.IGNORE_CASE,
 )
+private val INSTITUTIONS =
+    Regex("(?<!\\p{L})(?:${INSTITUTION_STARTS.joinToString("|")})", RegexOption.IGNORE_CASE)
 private val MOURNING = Regex("(?<!\\p{L})(?:${MOURNING_STARTS.joinToString("|")})", RegexOption.IGNORE_CASE)

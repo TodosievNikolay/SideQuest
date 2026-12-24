@@ -1,10 +1,13 @@
 package com.example.sidequest.data.places
 
 import com.example.sidequest.BuildConfig
+import com.example.sidequest.domain.adventure.InterestKind
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.distanceKm
 import com.example.sidequest.domain.adventure.isCyrillic
+import com.example.sidequest.domain.adventure.isForDaylightOnly
+import com.example.sidequest.domain.adventure.isOrdinaryStop
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -36,9 +39,15 @@ class PlaceLookupException(val reason: PlaceLookupError, cause: Throwable? = nul
 
 data class CitySearchResult(val cities: List<QuestCity>, val isPartial: Boolean)
 
-private enum class PlaceSource(val endpoint: String, val testPrefix: String, val readTimeoutMillis: Int) {
-    PHOTON("https://photon.komoot.io", "", 5_000),
-    NOMINATIM("https://nominatim.openstreetmap.org", "nominatim/", 8_000),
+/** Nominatim allows one request a second. Photon sets no number, so a few in a row are kept a little apart. */
+private enum class PlaceSource(
+    val endpoint: String,
+    val testPrefix: String,
+    val readTimeoutMillis: Int,
+    val pauseMillis: Long,
+) {
+    PHOTON("https://photon.komoot.io", "", 5_000, 200),
+    NOMINATIM("https://nominatim.openstreetmap.org", "nominatim/", 8_000, 1_000),
 }
 
 /** What to look for around a city, in the words of each source. Photon answers for a whole group at once. */
@@ -53,24 +62,25 @@ private enum class PlaceGroup(val photonTags: List<String>, val nominatimAmeniti
     ),
 }
 
-private val PLACE_CATEGORIES = mapOf(
-    ("leisure" to "park") to QuestPlace.PARK_CATEGORY,
-    ("place" to "square") to QuestPlace.SQUARE_CATEGORY,
-    ("amenity" to "fountain") to QuestPlace.FOUNTAIN_CATEGORY,
-    ("tourism" to "viewpoint") to QuestPlace.VIEWPOINT_CATEGORY,
-    ("tourism" to "artwork") to QuestPlace.ARTWORK_CATEGORY,
-    ("historic" to "castle") to QuestPlace.CASTLE_CATEGORY,
-    ("historic" to "city_gate") to QuestPlace.GATE_CATEGORY,
-)
+private val PLACE_CATEGORIES =
+    InterestKind.entries.flatMap { kind -> kind.osmTags.map { it to kind.category } }.toMap()
+
+private val NUDIST_BEACH = Regex("nud[iy]s|natur[iy]s|нуди[сз]|натури[сз]|\\bfkk\\b", RegexOption.IGNORE_CASE)
 
 /**
  * The kind of place, or null for one that is no use as a stop. A sight with a house number belongs to a building:
  * such sculptures are often indoors and such viewpoints on a roof with an entrance fee, so they are left out.
  */
 private fun placeCategory(key: String, value: String, name: String, houseNumber: String): String? =
-    when (val category = PLACE_CATEGORIES[key to value]) {
+    when (val category = PLACE_CATEGORIES["$key:$value"]) {
         QuestPlace.ARTWORK_CATEGORY -> category.takeUnless { houseNumber.isNotBlank() || isSolemnName(name) }
         QuestPlace.VIEWPOINT_CATEGORY -> category.takeUnless { houseNumber.isNotBlank() }
+        InterestKind.MONUMENT.category -> category.takeUnless { isSolemnName(name) }
+        // "Quay 21" and "10-11" are berths, not places to walk to.
+        InterestKind.PIER.category -> category.takeUnless { name.any(Char::isDigit) }
+        InterestKind.BEACH.category -> category.takeUnless { NUDIST_BEACH.containsMatchIn(name) }
+        QuestPlace.PARK_CATEGORY, InterestKind.GARDEN.category ->
+            category.takeUnless { isPlaceOfMourning(name) || isInstitution(name) }
         else -> category.takeUnless { isPlaceOfMourning(name) }
     }
 
@@ -240,43 +250,146 @@ class PhotonPlacesService internal constructor(
         return System.nanoTime() - failedAt < COOLDOWN_NANOS
     }
 
+    /**
+     * The stops for three chapters. With [wanted], places for the player's interests with the best match first, the
+     * walk goes to them, even to the other end of the city, and ordinary stops only fill the gaps.
+     */
     suspend fun chapterPlaces(
         city: QuestCity,
         durationMinutes: Int,
         dark: Boolean = false,
         earlierStops: List<QuestPlace> = emptyList(),
+        wanted: List<QuestPlace> = emptyList(),
     ): List<QuestPlace> {
-        val radiusKm = searchRadiusKm(durationMinutes)
-        val language = language()
-        val key = "$language:${city.id}:${city.latitude}:${city.longitude}:$radiusKm"
-        val nearby = requestMutex.withLock {
-            placeCache[key]?.let { return@withLock it }
-            val result = stopsNearby(
-                city, radiusKm, language.photon(city.countryCode), language.nominatimPlaces(city.countryCode),
-            )
-            val places = result.places.ifEmpty {
-                listOf(
-                    QuestPlace(
-                        id = city.id,
-                        name = city.name,
-                        category = QuestPlace.SETTLEMENT_AREA_CATEGORY,
-                        latitude = city.latitude,
-                        longitude = city.longitude,
-                        sourceUrl = city.sourceUrl,
-                    ),
-                )
-            }
-            if (!result.isPartial) {
-                if (placeCache.size >= CACHE_SIZE) placeCache.remove(placeCache.keys.first())
-                placeCache[key] = places
-            }
-            places
+        val area = interestArea(
+            city, wanted.filterNot { dark && it.isForDaylightOnly }, durationMinutes, earlierStops,
+        )
+        val center = area.firstOrNull()?.takeIf { city.kmTo(it) > searchRadiusKm(durationMinutes) }
+            ?.asCenter(city.country, city.countryCode) ?: city
+        val nearby = try {
+            nearbyStops(center, durationMinutes)
+        } catch (error: PlaceLookupException) {
+            currentCoroutineContext().ensureActive()
+            if (area.isEmpty()) throw error
+            emptyList()
+        }.ifEmpty {
+            // A real place for the player's interests is better than the middle of the map.
+            if (area.isEmpty()) listOf(city.asArea()) else emptyList()
         }
         // Vary the stops on repeat visits, but order them before the story is written.
         return withContext(Dispatchers.Default) {
-            chapterOrder(city, pickStops(city, nearby, durationMinutes, dark = dark, earlierStops = earlierStops))
+            chapterOrder(
+                city,
+                pickStops(center, nearby, durationMinutes, dark = dark, earlierStops = earlierStops, wanted = area),
+            )
         }
     }
+
+    private suspend fun nearbyStops(center: QuestCity, durationMinutes: Int): List<QuestPlace> {
+        val radiusKm = searchRadiusKm(durationMinutes)
+        val language = language()
+        val key = "$language:${center.id}:${center.latitude}:${center.longitude}:$radiusKm"
+        return requestMutex.withLock {
+            placeCache[key]?.let { return@withLock it }
+            val result = stopsNearby(
+                center, radiusKm, language.photon(center.countryCode), language.nominatimPlaces(center.countryCode),
+            )
+            if (!result.isPartial) cachePlaces(key, result.places)
+            result.places
+        }
+    }
+
+    /**
+     * Places in and around the city for the player's interests: first those with one of the [words] in the name,
+     * then the ones of these [kinds], nearest first. They are searched much farther than ordinary stops, because the
+     * sea is rarely in the middle of a city. Empty as well when the map can't be asked: an adventure without them is
+     * better than none.
+     */
+    suspend fun interestPlaces(
+        city: QuestCity,
+        kinds: List<InterestKind>,
+        words: List<String> = emptyList(),
+        radiusKm: Double = INTEREST_RADIUS_KM,
+    ): List<QuestPlace> {
+        val language = language()
+        val photonLanguage = language.photon(city.countryCode)
+        suspend fun cached(what: String, search: suspend () -> List<QuestPlace>): List<QuestPlace> {
+            val key = "$language:${city.id}:${city.latitude}:${city.longitude}:$radiusKm:$what"
+            return placeCache[key] ?: try {
+                search().also { cachePlaces(key, it) }
+            } catch (error: PlaceLookupException) {
+                currentCoroutineContext().ensureActive()
+                emptyList()
+            }
+        }
+        val (crowded, others) = kinds.distinct().partition { it.crowded }
+        val groups = (listOf(others) + crowded.take(MAX_CROWDED_KINDS).map { listOf(it) }).filter { it.isNotEmpty() }
+        return requestMutex.withLock {
+            val named = words.take(MAX_INTEREST_WORDS).flatMap { word ->
+                cached("word $word") { photonPlacesNamed(word, city, radiusKm, photonLanguage) }
+            }
+            val ofKind = groups.flatMap { group ->
+                val tags = group.flatMap { it.osmTags }
+                cached(tags.joinToString()) {
+                    photonPlaces(tags, city, radiusKm, photonLanguage, limit = MAX_PHOTON_PLACES)
+                }
+            }
+            (named.sortedBy(city::kmTo) + ofKind.sortedBy(city::kmTo)).distinctBy { it.id }
+        }
+    }
+
+    private suspend fun photonPlacesNamed(
+        word: String,
+        city: QuestCity,
+        radiusKm: Double,
+        photonLanguage: String,
+    ): List<QuestPlace> {
+        val latitudeDelta = radiusKm / KM_PER_DEGREE
+        val longitudeDelta = latitudeDelta / cos(Math.toRadians(city.latitude)).coerceAtLeast(0.01)
+        val response = load(
+            PlaceSource.PHOTON,
+            "api/",
+            listOf(
+                "q" to word,
+                "lat" to city.latitude.toString(),
+                "lon" to city.longitude.toString(),
+                "bbox" to listOf(
+                    city.longitude - longitudeDelta, city.latitude - latitudeDelta,
+                    city.longitude + longitudeDelta, city.latitude + latitudeDelta,
+                ).joinToString(","),
+                "limit" to MAX_PHOTON_PLACES.toString(),
+                "lang" to photonLanguage,
+            ) + InterestKind.entries.flatMap { it.osmTags }.map { it.substringBefore(':') }.distinct()
+                // Every street is a "place" on this map, and most shops only borrow the word.
+                .filterNot { it == "place" || it == "shop" }.map { "osm_tag" to it },
+        )
+        return PhotonResponseParser.places(response, city, radiusKm, MAX_PHOTON_PLACES)
+    }
+
+    private fun cachePlaces(key: String, places: List<QuestPlace>) {
+        if (placeCache.size >= CACHE_SIZE) placeCache.remove(placeCache.keys.first())
+        placeCache[key] = places
+    }
+
+    private fun QuestCity.asArea() = QuestPlace(
+        id = id,
+        name = name,
+        category = QuestPlace.SETTLEMENT_AREA_CATEGORY,
+        latitude = latitude,
+        longitude = longitude,
+        sourceUrl = sourceUrl,
+    )
+
+    private fun QuestPlace.asCenter(country: String = "", countryCode: String = "") = QuestCity(
+        id = id,
+        name = name,
+        region = "",
+        country = country,
+        latitude = latitude,
+        longitude = longitude,
+        sourceUrl = sourceUrl,
+        countryCode = countryCode,
+    )
 
     /**
      * Another stop near [unreachable], preferably on the way to [next]; null when none is mapped that is
@@ -291,19 +404,13 @@ class PhotonPlacesService internal constructor(
         dark: Boolean = false,
     ): QuestPlace? {
         val radiusKm = searchRadiusKm(durationMinutes).coerceAtLeast(MIN_REPLACEMENT_RADIUS_KM)
-        val center = QuestCity(
-            id = unreachable.id,
-            name = unreachable.name,
-            region = "",
-            country = "",
-            latitude = unreachable.latitude,
-            longitude = unreachable.longitude,
-            sourceUrl = unreachable.sourceUrl,
-        )
+        val center = unreachable.asCenter()
         val language = language()
+        val sameKind = InterestKind.of(unreachable)?.takeUnless { unreachable.isOrdinaryStop }?.osmTags.orEmpty()
         val nearby = requestMutex.withLock {
             stopsNearby(
                 center, radiusKm, language.photonLike(unreachable.name), language.nominatimLike(unreachable.name),
+                extraTags = sameKind,
             )
         }
         val replacement = pickReplacement(unreachable, next, nearby.places, inAdventure, rejectedIds, dark)
@@ -327,23 +434,13 @@ class PhotonPlacesService internal constructor(
         radiusKm: Double,
         photonLanguage: String,
         nominatimLanguage: String,
+        extraTags: List<String> = emptyList(),
     ): NearbyPlaces {
         var photonFailure: PlaceLookupException? = null
-        suspend fun photonPlaces(group: PlaceGroup): List<QuestPlace>? {
+        suspend fun photonPlaces(tags: List<String>): List<QuestPlace>? {
             if (coolingDown(PlaceSource.PHOTON)) return null
             return try {
-                val response = load(
-                    PlaceSource.PHOTON,
-                    "reverse/",
-                    listOf(
-                        "lat" to city.latitude.toString(),
-                        "lon" to city.longitude.toString(),
-                        "radius" to radiusKm.toString(),
-                        "limit" to "50",
-                        "lang" to photonLanguage,
-                    ) + group.photonTags.map { "osm_tag" to it },
-                )
-                PhotonResponseParser.places(response, city, radiusKm)
+                photonPlaces(tags, city, radiusKm, photonLanguage)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: PlaceLookupException) {
@@ -354,9 +451,9 @@ class PhotonPlacesService internal constructor(
             }
         }
 
-        val walks = photonPlaces(PlaceGroup.WALKS)?.let { NearbyPlaces(it) }
+        val walks = photonPlaces(PlaceGroup.WALKS.photonTags)?.let { NearbyPlaces(it) }
             ?: nominatimPlacesNearby(PlaceGroup.WALKS, city, radiusKm, nominatimLanguage, photonFailure)
-        val sights = photonPlaces(PlaceGroup.SIGHTS)?.let { NearbyPlaces(it) }
+        val sights = photonPlaces(PlaceGroup.SIGHTS.photonTags)?.let { NearbyPlaces(it) }
             // Nominatim takes a second for each kind, which is worth it only when there is nowhere to go yet.
             ?: if (walks.isPartial || walks.places.size >= 2) {
                 NearbyPlaces(emptyList())
@@ -368,10 +465,33 @@ class PhotonPlacesService internal constructor(
                     NearbyPlaces(emptyList(), isPartial = true)
                 }
             }
+        val extra = if (extraTags.isEmpty()) emptyList() else photonPlaces(extraTags).orEmpty()
         return NearbyPlaces(
-            places = (walks.places + sights.places).distinctBy { it.name.lowercase(Locale.ROOT) },
+            places = (extra + walks.places + sights.places).distinctBy { it.name.lowercase(Locale.ROOT) },
             isPartial = walks.isPartial || sights.isPartial,
         )
+    }
+
+    private suspend fun photonPlaces(
+        tags: List<String>,
+        center: QuestCity,
+        radiusKm: Double,
+        photonLanguage: String,
+        limit: Int = MAX_NEARBY_PLACES,
+    ): List<QuestPlace> {
+        val response = load(
+            PlaceSource.PHOTON,
+            "reverse/",
+            listOf(
+                "lat" to center.latitude.toString(),
+                "lon" to center.longitude.toString(),
+                "radius" to radiusKm.toString(),
+                "limit" to MAX_PHOTON_PLACES.toString(),
+                "lang" to photonLanguage,
+            ) + tags.map { "osm_tag" to it },
+        )
+        return PhotonResponseParser.places(response, center, radiusKm, limit)
+            .filter { place -> InterestKind.of(place)?.osmTags.orEmpty().any { it in tags } }
     }
 
     private suspend fun nominatimPlacesNearby(
@@ -428,7 +548,7 @@ class PhotonPlacesService internal constructor(
         parameters: List<Pair<String, String>>,
     ): String {
         responseLoader?.let { return it(source.testPrefix + path, parameters) }
-        val waitMillis = 1_000L - (System.nanoTime() - lastRequestNanos) / 1_000_000L
+        val waitMillis = source.pauseMillis - (System.nanoTime() - lastRequestNanos) / 1_000_000L
         if (waitMillis > 0) delay(waitMillis)
         lastRequestNanos = System.nanoTime()
         return try {
@@ -484,6 +604,15 @@ class PhotonPlacesService internal constructor(
         private const val KM_PER_DEGREE = 111.32
         private const val CACHE_SIZE = 24
         private const val MIN_REPLACEMENT_RADIUS_KM = 1.0
+
+        /** Far enough for the beaches of Gdańsk or Odesa, and still a trip by public transport. */
+        internal const val INTEREST_RADIUS_KM = 12.0
+
+        /** From Los Angeles to Santa Monica, or from Rome to Ostia. Only for what isn't found any closer. */
+        internal const val FAR_INTEREST_RADIUS_KM = 25.0
+        private const val MAX_CROWDED_KINDS = 3
+        private const val MAX_INTEREST_WORDS = 3
+        private const val MAX_PHOTON_PLACES = 50
         private val requestMutex = Mutex()
         private var lastRequestNanos = 0L
     }
@@ -514,7 +643,7 @@ internal object PhotonResponseParser {
         )
     }.distinctBy(QuestCity::id)
 
-    fun places(json: String, city: QuestCity, radiusKm: Double): List<QuestPlace> {
+    fun places(json: String, city: QuestCity, radiusKm: Double, limit: Int = MAX_NEARBY_PLACES): List<QuestPlace> {
         val features = features(json)
         val home = if (city.countryCode.isBlank() && city.country.isBlank()) {
             city.copy(countryCode = countryCodeAt(city, features))
@@ -542,7 +671,7 @@ internal object PhotonResponseParser {
                 longitude = coordinates.second,
                 sourceUrl = source.second,
             )
-        }.nearestTo(city)
+        }.nearestTo(city, limit)
     }
 
     /** A search around a stop doesn't know its country, but the nearest mapped place, often the stop itself, does. */
@@ -675,7 +804,7 @@ internal object NominatimResponseParser {
                 longitude = coordinates.second,
                 sourceUrl = source.second,
             )
-        }.distinctBy(QuestPlace::id)
+        }.filter { it.isOrdinaryStop }.distinctBy(QuestPlace::id)
 
     private fun entries(json: String): List<JsonObject> {
         val root = try {
@@ -715,11 +844,11 @@ private const val TWIN_DISTANCE_KM = 30.0
 private fun String.asTitle(): String = replaceFirstChar { it.titlecase() }
 
 /** The closest places first. Maps often split one square into several objects; those count as one place. */
-private fun List<QuestPlace>.nearestTo(city: QuestCity): List<QuestPlace> =
+private fun List<QuestPlace>.nearestTo(city: QuestCity, limit: Int = MAX_NEARBY_PLACES): List<QuestPlace> =
     distinctBy(QuestPlace::id)
         .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
         .distinctBy { it.name.lowercase(Locale.ROOT) }
-        .take(MAX_NEARBY_PLACES)
+        .take(limit)
 
 /**
  * Two villages with one name in one region look the same in the list, so the district is added to them, and

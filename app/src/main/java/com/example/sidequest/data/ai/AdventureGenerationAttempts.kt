@@ -17,6 +17,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal const val PRIMARY_ADVENTURE_MODEL = "gemini-3.5-flash-lite"
 internal const val BACKUP_ADVENTURE_MODEL = "gemini-3.1-flash-lite"
 
+/** The backup model answers a short question in about a second, the main one in three or four. */
+internal val QUICK_QUESTION_MODELS = listOf(BACKUP_ADVENTURE_MODEL, PRIMARY_ADVENTURE_MODEL)
+
 internal class AdventureGenerationTimeoutException : Exception("Adventure generation timed out.")
 
 internal fun Throwable.isAdventureGenerationTimeout(): Boolean =
@@ -44,8 +47,10 @@ internal suspend fun <T : Any> requestAdventureWithFallback(
     prompt: String,
     backupAfterMillis: Long = 8_000L,
     timeoutMillis: Long = 28_000L,
+    models: List<String> = listOf(PRIMARY_ADVENTURE_MODEL, BACKUP_ADVENTURE_MODEL),
     request: suspend (modelName: String, timeoutMillis: Long, prompt: String) -> T,
 ): T = coroutineScope {
+    val (mainModel, backupModel) = models
     val started = TimeSource.Monotonic.markNow()
 
     // Failures are values here: a failed attempt must not cancel the other one that is still running.
@@ -64,7 +69,7 @@ internal suspend fun <T : Any> requestAdventureWithFallback(
         }
     }
 
-    val primary = attempt(PRIMARY_ADVENTURE_MODEL, prompt)
+    val primary = attempt(mainModel, prompt)
     val early = withTimeoutOrNull(backupAfterMillis) { primary.await() }
     if (early != null) {
         val error = early.exceptionOrNull() ?: return@coroutineScope early.getOrThrow()
@@ -76,16 +81,16 @@ internal suspend fun <T : Any> requestAdventureWithFallback(
             error is QuotaExceededException || error.isAdventureGenerationTimeout() || error.isAdventureServiceBusy() -> prompt
             else -> throw error
         }
-        val backup = attempt(BACKUP_ADVENTURE_MODEL, backupPrompt).await()
+        val backup = attempt(backupModel, backupPrompt).await()
         val leftMillis = backupAfterMillis + timeoutMillis - started.elapsedNow().inWholeMilliseconds
         if (backup.exceptionOrNull() !is InvalidAdventureResponseException || leftMillis <= 0) {
             return@coroutineScope backup.getOrThrow()
         }
-        val retry = attempt(BACKUP_ADVENTURE_MODEL, stricterPrompt, minOf(leftMillis, timeoutMillis)).await()
+        val retry = attempt(backupModel, stricterPrompt, minOf(leftMillis, timeoutMillis)).await()
         return@coroutineScope retry.getOrElse { backup.getOrThrow() }
     }
 
-    val backup = attempt(BACKUP_ADVENTURE_MODEL, prompt)
+    val backup = attempt(backupModel, prompt)
     val (first, other) = select {
         primary.onAwait { it to backup }
         backup.onAwait { it to primary }

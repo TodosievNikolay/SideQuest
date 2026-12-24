@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="interests_hint">Например: море, замки, коты. Подберём места и придумаем сюжет об этом.</string>
+    <string name="interests_found">По интересам «%1$s»: %2$s</string>
+    <string name="interests_only_in_story">Подходящих мест рядом для «%1$s» не нашлось, поэтому интерес отразился только в сюжете.</string>
+    <string name="walk_starts_away">Прогулка начинается примерно в %1$s км от центра.</string>
+    <string name="place_kind_beach">Пляж</string>
+    <string name="place_kind_pier">Пирс или мол</string>
+    <string name="place_kind_marina">Причал для яхт</string>
+    <string name="place_kind_lighthouse">Маяк</string>
+    <string name="place_kind_cape">Мыс</string>
+    <string name="place_kind_lake">Озеро или пруд</string>
+    <string name="place_kind_bridge">Мост</string>
+    <string name="place_kind_historic_ship">Исторический корабль</string>
+    <string name="place_kind_monument">Памятник</string>
+    <string name="place_kind_ruins">Руины</string>
+    <string name="place_kind_tower">Башня</string>
+    <string name="place_kind_mill">Мельница</string>
+    <string name="place_kind_museum">Музей</string>
+    <string name="place_kind_theatre">Театр</string>
+    <string name="place_kind_cinema">Кинотеатр</string>
+    <string name="place_kind_library">Библиотека</string>
+    <string name="place_kind_university">Университет</string>
+    <string name="place_kind_bookshop">Книжный магазин</string>
+    <string name="place_kind_cafe">Кафе</string>
+    <string name="place_kind_market">Рынок</string>
+    <string name="place_kind_railway_station">Железнодорожная станция</string>
+    <string name="place_kind_historic_vehicle">Историческая техника</string>
+    <string name="place_kind_stadium">Стадион</string>
+    <string name="place_kind_zoo">Зоопарк или океанариум</string>
+    <string name="place_kind_garden">Сад</string>
+    <string name="place_kind_nature_reserve">Природный заповедник</string>
+    <string name="place_kind_hilltop">Вершина холма</string>
+    <string name="place_kind_observatory">Обсерватория или планетарий</string>
+</resources>

@@ -31,6 +31,7 @@ import com.example.sidequest.data.billing.QuotaStatus
 import com.example.sidequest.data.report.AiReportSource
 import com.example.sidequest.data.report.reportText
 import com.example.sidequest.domain.adventure.Adventure
+import com.example.sidequest.domain.adventure.InterestMatch
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.routeKm
 import com.example.sidequest.domain.adventure.stops
@@ -99,6 +100,7 @@ fun AdventurePreviewScreen(
         }
         // Before starting: a river or a railway can make the real walk much longer than the straight line.
         WholeRouteLink(stops)
+        adventure.interestMatch?.let { InterestNote(it, stops) }
         if (afterSunset) {
             Text(
                 text = stringResource(R.string.walk_after_sunset),
@@ -169,6 +171,33 @@ fun AdventurePreviewScreen(
             MappedPlacesNotice()
         }
         AiReportControl(AiReportSource.PREVIEW, adventure.reportText())
+    }
+}
+
+/** Shows that the interests were heard, or honestly that the map has nothing for them. */
+@Composable
+private fun InterestNote(match: InterestMatch, stops: List<QuestPlace>) {
+    val interests = match.interests.let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }
+    val names = stops.filter { it.id in match.stopIds }.joinToString { it.name }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = if (names.isEmpty()) {
+                stringResource(R.string.interests_only_in_story, interests)
+            } else {
+                stringResource(R.string.interests_found, interests, names)
+            },
+            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (names.isNotEmpty() && match.startKm >= 2) {
+            Text(
+                text = stringResource(
+                    R.string.walk_starts_away, String.format(Locale.getDefault(), "%.1f", match.startKm),
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 

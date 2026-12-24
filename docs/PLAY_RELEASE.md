@@ -1,4 +1,4 @@
-# Google Play release checklist (1.0.17)
+# Google Play release checklist (1.0.18)
 
 The steps below need your accounts and cannot be done from the repository.
 
@@ -102,7 +102,7 @@ Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 2
 
 ## 5. Things to watch after launch
 
-- **Photon** (photon.komoot.io) and **Nominatim** (nominatim.openstreetmap.org) are free public services without an SLA. Photon asks for moderate use; Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows at most 1 request per second and forbids heavy app traffic. Each phone limits itself to 1 request per second. Nominatim is asked first by players with the Russian interface or a Cyrillic query, and otherwise only when Photon fails or finds nothing. Its limit applies to all players together, so watch how many Russian-speaking players there are. With real traffic, self-host Photon or switch to a paid geocoder, then change `PlaceSource` in `PhotonPlacesService.kt`.
+- **Photon** (photon.komoot.io) and **Nominatim** (nominatim.openstreetmap.org) are free public services without an SLA. Photon asks for moderate use; Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows at most 1 request per second and forbids heavy app traffic. Each phone limits itself to 1 request per second to Nominatim and 5 to Photon; an adventure with interests asks Photon up to 16 times, one without them twice. Nominatim is asked first by players with the Russian interface or a Cyrillic query, and otherwise only when Photon fails or finds nothing. Its limit applies to all players together, so watch how many Russian-speaking players there are. With real traffic, self-host Photon or switch to a paid geocoder, then change `PlaceSource` in `PhotonPlacesService.kt`.
 - **Entitlement is checked on the device** from Google Play's purchase records; there is no backend validating purchase tokens, and the free limit is stored locally (clearing app data resets it). This is acceptable for launch; add server-side verification with Real-time Developer Notifications if fraud or cost becomes a problem.
 - **Gemini models**: `gemini-3.5-flash-lite` with fallback `gemini-3.1-flash-lite`. Watch model deprecation notices.
 - Nano 4 on-device photo analysis is still unverified on real hardware; do not advertise it in the listing.

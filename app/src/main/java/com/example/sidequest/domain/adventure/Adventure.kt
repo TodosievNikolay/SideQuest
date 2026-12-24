@@ -8,6 +8,8 @@ data class Adventure(
     val estimatedCostPln: Int,
     val chapters: List<AdventureChapter>,
     val cityName: String? = null,
+    /** Only for the preview; null when the player named no interests. */
+    val interestMatch: InterestMatch? = null,
 )
 
 data class AdventureChapter(

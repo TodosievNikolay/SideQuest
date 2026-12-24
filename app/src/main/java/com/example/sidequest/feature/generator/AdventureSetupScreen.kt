@@ -270,6 +270,7 @@ fun AdventureSetupScreen(
             onValueChange = { interests = it.take(AdventureRequest.MAX_INTERESTS_LENGTH) },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.optional_interests)) },
+            supportingText = { Text(stringResource(R.string.interests_hint)) },
             enabled = !generating,
             maxLines = 3,
         )

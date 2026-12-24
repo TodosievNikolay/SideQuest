@@ -22,7 +22,7 @@ class PhotonResponseParserTest {
             feature(1, "Warsaw", "place", "city", "Poland", 21.0, 52.23),
             feature(2, "Warsaw", "place", "town", "United States", -84.9, 38.78),
             feature(3, "Invalid City", "place", "city", "Poland", 21.0, 91.0),
-            feature(4, "Not a City", "tourism", "museum", "Poland", 21.0, 52.23),
+            feature(4, "Not a City", "tourism", "hotel", "Poland", 21.0, 52.23),
         )
 
         val cities = PhotonResponseParser.cities(response)
@@ -58,7 +58,7 @@ class PhotonResponseParserTest {
             feature(2, "Central Square", "place", "square", "Poland", 21.001, 52.23),
             feature(3, "Outside Radius", "leisure", "park", "Poland", 23.0, 52.23),
             feature(4, "Different Country", "leisure", "park", "Germany", 21.001, 52.23),
-            feature(5, "City Museum", "tourism", "museum", "Poland", 21.001, 52.23),
+            feature(5, "City Hotel", "tourism", "hotel", "Poland", 21.001, 52.23),
             feature(0, "Invalid Source", "leisure", "park", "Poland", 21.001, 52.23),
             feature(2, "Duplicate Square", "place", "square", "Poland", 21.001, 52.23),
         )

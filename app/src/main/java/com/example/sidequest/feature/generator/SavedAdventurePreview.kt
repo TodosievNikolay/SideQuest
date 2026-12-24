@@ -5,10 +5,13 @@ import com.example.sidequest.core.SetupMemoryCodec
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureRequest
 import com.example.sidequest.domain.adventure.AdventureResponseParser
+import com.example.sidequest.domain.adventure.InterestMatch
 import com.example.sidequest.domain.adventure.QuestPlace
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
@@ -34,6 +37,10 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
             put("introduction", adventure.introduction)
             put("estimatedDurationMinutes", adventure.estimatedDurationMinutes)
             put("estimatedCostPln", adventure.estimatedCostPln)
+            adventure.interestMatch?.let { match ->
+                putJsonArray("interestStops") { match.stopIds.forEach { add(it) } }
+                put("startKm", match.startKm)
+            }
             putJsonArray("chapters") {
                 adventure.chapters.forEach { chapter ->
                     val place = requireNotNull(chapter.place)
@@ -84,7 +91,16 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
                     )
                 }
                 // Recheck the same duration, cost, chapter and language constraints as a fresh response.
-                val adventure = AdventureResponseParser.parse(encoded, request, places).copy(id = root.text("id"))
+                val adventure = AdventureResponseParser.parse(encoded, request, places).copy(
+                    id = root.text("id"),
+                    interestMatch = (root["interestStops"] as? JsonArray)?.let { ids ->
+                        InterestMatch(
+                            interests = request.interests,
+                            stopIds = ids.map { it.jsonPrimitive.content }.toSet(),
+                            startKm = root.getValue("startKm").jsonPrimitive.double,
+                        )
+                    },
+                )
                 SavedAdventurePreview(adventure, request)
             } catch (_: Exception) {
                 // Discard damaged or incompatible saved state without preventing a new setup.

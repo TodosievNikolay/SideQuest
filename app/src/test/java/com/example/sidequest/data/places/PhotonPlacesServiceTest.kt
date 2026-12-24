@@ -1,5 +1,6 @@
 package com.example.sidequest.data.places
 
+import com.example.sidequest.domain.adventure.InterestKind
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.isForDaylightOnly
@@ -593,6 +594,142 @@ class PhotonPlacesServiceTest {
     }
 
     @Test
+    fun placesForTheInterestsAreWorthGoingToTheOtherEndOfTheCity() = runBlocking {
+        val beach = beach(1, 0.08)
+        val pier = beach(2, 0.084).copy(name = "Molo", category = "Pier")
+        val service = PhotonPlacesService { _, parameters ->
+            // Whatever ordinary stops there are, they are looked for around the beach.
+            assertTrue(parameters.toMap().getValue("lat").toDouble() in beach.latitude..pier.latitude)
+            collection(square(3, "Beach Square", latitude = village.latitude + 0.082))
+        }
+
+        repeat(10) {
+            val stops = service.chapterPlaces(village, 60, wanted = listOf(beach, pier))
+            assertEquals(setOf("Plaża 1", "Molo", "Beach Square"), stops.map { it.name }.toSet())
+            // The walk still starts at the end that is closer to the centre.
+            assertEquals(beach, stops.first())
+        }
+    }
+
+    @Test
+    fun aFailedSearchAroundTheInterestsKeepsThem() = runBlocking {
+        val offline = PhotonPlacesService { _, _ -> throw PlaceLookupException(PlaceLookupError.NETWORK) }
+        assertEquals(List(3) { beach(1, 0.08) }, offline.chapterPlaces(village, 60, wanted = listOf(beach(1, 0.08))))
+        assertThrows(PlaceLookupException::class.java) { runBlocking { offline.chapterPlaces(village, 60) } }
+        // In a village where nothing else is mapped, the beach beats the middle of the map.
+        val empty = PhotonPlacesService { _, _ -> collection() }
+        assertEquals(List(3) { beach(1, 0.0) }, empty.chapterPlaces(village, 60, wanted = listOf(beach(1, 0.0))))
+    }
+
+    @Test
+    fun placesForDaylightAreNoReasonToGoSomewhereInTheDark() = runBlocking {
+        val service = PhotonPlacesService { _, _ -> collection(square(3, "Main Square")) }
+        val cape = beach(1, 0.08).copy(category = InterestKind.CAPE.category)
+
+        assertTrue(cape in service.chapterPlaces(village, 60, wanted = listOf(cape)))
+        assertEquals(setOf("Main Square"), service.chapterPlaces(village, 60, dark = true, wanted = listOf(cape)).map { it.name }.toSet())
+    }
+
+    @Test
+    fun everyRouteAnswersTheInterestsAsOftenAsItCan() {
+        val squares = (1..6).map { stop(it, village.latitude + it * 0.0015) }
+        val beaches = listOf(beach(11, 0.002), beach(12, 0.004))
+        val pier = beach(13, 0.006).copy(category = "Pier")
+        repeat(30) { seed ->
+            fun stops(wanted: List<QuestPlace>, earlier: List<QuestPlace> = emptyList(), dark: Boolean = false) =
+                pickStops(village, squares, 90, Random(seed), dark, earlier, wanted).also { assertEquals(3, it.size) }
+            assertTrue(beaches.first() in stops(beaches.take(1)))
+            assertEquals((beaches + pier).toSet(), stops(beaches + pier, dark = true).toSet())
+            // Two kinds of places are better than two of the same.
+            assertTrue(pier in stops(beaches + beach(14, 0.005) + pier))
+            // Only what was already visited gives way to new places.
+            assertTrue(beaches.first() in stops(beaches.take(1), earlier = beaches))
+        }
+        // Two beaches at the two ends of a walk with nothing between them beat one beach with squares around it.
+        val ends = listOf(beach(16, 0.012), beach(17, 0.0255))
+        repeat(10) { seed ->
+            assertEquals(ends.toSet(), pickStops(village, squares, 60, Random(seed), wanted = ends).toSet())
+        }
+        // The only thing that fits a short walk is still the one the player asked for.
+        assertEquals(beach(15, 0.05), pickStops(village, squares.take(1), 30, wanted = listOf(beach(15, 0.05))).single())
+    }
+
+    @Test
+    fun theInterestAreaIsNearAndHasCompany() {
+        val near = listOf(beach(1, 0.020), beach(2, 0.022))
+        val far = listOf(beach(3, 0.090), beach(4, 0.092))
+        repeat(20) { seed ->
+            fun area(earlier: List<QuestPlace> = emptyList(), vararg wanted: QuestPlace) =
+                interestArea(village, wanted.toList(), 60, earlier, Random(seed)).toSet()
+            assertEquals(near.toSet(), area(wanted = (near + far).toTypedArray()))
+            // A place on its own at the same distance loses to two within one walk.
+            val lonely = beach(5, -0.021)
+            assertEquals(near.toSet(), area(wanted = arrayOf(near[0], near[1], lonely)))
+            // After several walks at the near beaches it is time for the others.
+            assertEquals(far.toSet(), area(near + near + near + near, *(near + far).toTypedArray()))
+        }
+        assertEquals(emptyList<QuestPlace>(), interestArea(village, emptyList(), 60))
+    }
+
+    @Test
+    fun interestsAreSearchedFarAndCrowdedKindsOnTheirOwn() = runBlocking {
+        val searches = mutableListOf<Pair<String, Map<String, List<String>>>>()
+        val service = PhotonPlacesService { path, parameters ->
+            val values = parameters.groupBy({ it.first }, { it.second })
+            searches += path to values
+            val tags = values.getValue("osm_tag")
+            when {
+                path == "api/" -> collection(place(1, "Smok Wawelski", "tourism", "artwork"), place(2, "Hotel Smok", "tourism", "hotel"))
+                "man_made:pier" in tags -> collection(
+                    place(3, "Molo", "man_made", "pier"), place(4, "Ujuvkai nr 4", "man_made", "pier"),
+                )
+                else -> collection(
+                    place(5, "Plaża miejska", "natural", "beach"), place(6, "Plaża nudystów", "natural", "beach"),
+                    place(1, "Smok Wawelski", "tourism", "artwork"),
+                )
+            }
+        }
+        suspend fun search() = service.interestPlaces(
+            village, listOf(InterestKind.BEACH, InterestKind.PIER, InterestKind.LIGHTHOUSE), listOf("Smok"),
+        )
+
+        assertEquals(listOf("Smok Wawelski", "Plaża miejska", "Molo"), search().map { it.name })
+        assertEquals(listOf("Artwork", "Beach", "Pier"), search().map { it.category })
+
+        // The second answer came from memory.
+        assertEquals(listOf("api/", "reverse/", "reverse/"), searches.map { it.first })
+        assertEquals(listOf("Smok"), searches[0].second["q"])
+        assertEquals(listOf("natural:beach", "man_made:lighthouse"), searches[1].second["osm_tag"])
+        assertEquals(listOf("man_made:pier"), searches[2].second["osm_tag"])
+        assertEquals(listOf("12.0"), searches[1].second["radius"])
+    }
+
+    @Test
+    fun aFailedSearchForInterestsIsNotRemembered() = runBlocking {
+        var online = false
+        val service = PhotonPlacesService { _, _ ->
+            if (!online) throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+            collection(place(5, "Plaża miejska", "natural", "beach"))
+        }
+        assertEquals(emptyList<QuestPlace>(), service.interestPlaces(village, listOf(InterestKind.PIER)))
+        online = true
+        assertEquals(1, service.interestPlaces(village, listOf(InterestKind.BEACH)).size)
+    }
+
+    @Test
+    fun aBeachIsSwappedForAnotherBeach() = runBlocking {
+        val service = PhotonPlacesService { _, parameters ->
+            if ("osm_tag" to "natural:beach" in parameters) collection(place(8, "Plaża 8", "natural", "beach"))
+            else collection(square(7, "Square 7"))
+        }
+        suspend fun replacement(stop: QuestPlace) =
+            service.replacementPlace(stop, null, 60, listOf(stop), emptySet())?.name
+
+        assertEquals("Plaża 8", replacement(beach(1, 0.0)))
+        assertEquals("Square 7", replacement(stop(1, village.latitude)))
+    }
+
+    @Test
     fun stopsFitTheAvailableTime() {
         // About 0.67 km between neighbours: a 30-minute walk has time for two of them, an hour for all three.
         val row = (0..2).map { stop(it, latitude = village.latitude + it * 0.006) }
@@ -925,6 +1062,9 @@ class PhotonPlacesServiceTest {
         latitude = latitude, longitude = village.longitude,
         sourceUrl = "https://www.openstreetmap.org/node/$id",
     )
+
+    private fun beach(id: Int, latitudeOffset: Double) =
+        stop(id, village.latitude + latitudeOffset).copy(name = "Plaża $id", category = InterestKind.BEACH.category)
 
     private fun place(id: Int, name: String, key: String, value: String) = """
         {
