@@ -52,6 +52,25 @@ class ChapterAdaptationParserTest {
     }
 
     @Test
+    fun movesOnlyTheChapterBeingPlayedToTheNewPlace() {
+        val square = QuestPlace("way:7", "Plac Zamkowy", "Square", 54.79, 18.08, "https://www.openstreetmap.org/way/7")
+        val playing = quest.copy(discoveries = listOf(discovery.copy(adaptationState = DiscoveryAdaptationState.APPLIED)))
+
+        val moved = ChapterAdaptationParser.parseMoved(response(), playing, square)
+
+        assertSame(square, moved.place)
+        assertEquals("Your turquoise crescent points to a second shape.", moved.storyContext)
+        listOf(quest, playing.copy(completedChapters = 3), playing.copy(abandonedAtEpochMillis = 1)).forEach { notPlaying ->
+            assertThrows(InvalidAdventureResponseException::class.java) {
+                ChapterAdaptationParser.parseMoved(response(), notPlaying, square)
+            }
+        }
+        assertThrows(InvalidAdventureResponseException::class.java) {
+            ChapterAdaptationParser.parseMoved(response(title = "Clue 3"), playing, square)
+        }
+    }
+
+    @Test
     fun ignoresModelSuppliedGeographyRewardsAndProgress() {
         val injected = response().dropLast(1) + """,
             "place":{"id":"invented","name":"Private Roof","latitude":0,"longitude":0},

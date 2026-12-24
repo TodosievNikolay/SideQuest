@@ -2,7 +2,21 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.11 · 23 December 2026 · bundle for the closed test
+## 1.0.12 · 24 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.12.aab` (version code 18, SHA-256 `4f02f4d862bbe4a80ed56e6e37e98e0ff4f5e9f299aefc55923087c3da5d59ae`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.11 bundle and has the same certificate. The adventure limits are on.
+
+- All 161 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 32 passed and none failed, including the 5 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped.
+- **Waiting for a story:** the backup model used to start only after 22 seconds of silence, and the longest wait was 50 seconds. It now starts after 8 seconds next to the first one, and the longest wait is 36 seconds. After the change 10 of 10 Russian adventures for Warsaw were created in a row, one every 2–8 seconds; three more made in the app took 7–15 seconds, including the search for places. The first model was never silent for the full deadline during these runs, so the parallel start is covered only by JVM tests.
+- **Can't get there?** In Saint Petersburg the stop on Palace Square was swapped for the Winter Palace garden, then Senate Square, then Saint Isaac's Square, in 3–8 seconds each. The stops turned down did not come back after a restart, the note stayed, the story kept its language, and the next chapter was adapted as usual. Without internet the chapter stayed as it was and the app said so. In Jastarnia, which has one mapped park, the app said that there is no other place and that the task counts at any open public spot.
+- **City search:** two villages called Ivanovka in one district of the Kursk region are now told apart by their rural council. Jastarnia was selected at once although a similar name from India was also found; Kraków was left to the player because there is a Krakow in Missouri.
+- The new dialog and messages were checked in English and Russian, and in Russian with the largest text size (200%).
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) a stop in Kraków was swapped, the chapter completed and the next one rewritten from the discovery, with no crash.
+
+Still to check: App Check and reports in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.11 · 23 December 2026 · replaced by 1.0.12
 
 The signed bundle is `dist/SideQuest-1.0.11.aab` (version code 17, SHA-256 `2b7f3a88c2494501ecd327a8433920eb451fede5125508e42d7e221c899bd302`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.10 bundle and has the same certificate. The adventure limits are on.
 

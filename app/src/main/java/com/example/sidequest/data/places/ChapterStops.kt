@@ -44,6 +44,25 @@ internal fun chapterOrder(origin: QuestCity, stops: List<QuestPlace>): List<Ques
     ).minBy { order -> fromOrigin(order.first()) + routeKm(order) }
 }
 
+/**
+ * The stop that replaces one the player can't reach: the shortest detour from there to [next], or simply the
+ * closest one when no other stop follows. Null when nothing else is mapped nearby.
+ */
+internal fun pickReplacement(
+    unreachable: QuestPlace,
+    next: QuestPlace?,
+    nearby: List<QuestPlace>,
+    inAdventure: Collection<QuestPlace>,
+    rejectedIds: Set<String>,
+): QuestPlace? {
+    val used = inAdventure + unreachable
+    return nearby
+        .filter { place ->
+            place.id !in rejectedIds && used.none { it.id == place.id || it.name.equals(place.name, ignoreCase = true) }
+        }
+        .minByOrNull { routeKm(listOfNotNull(unreachable, it, next)) }
+}
+
 private fun <T> combinations(items: List<T>, size: Int): List<List<T>> {
     if (size == 0) return listOf(emptyList())
     return items.indices.flatMap { index ->

@@ -19,6 +19,12 @@ enum class MapLanguage(val nominatim: String) {
     fun nominatimPlaces(countryCode: String): String =
         if (this == RUSSIAN && countryCode !in CYRILLIC_COUNTRIES) "ru,en" else nominatim
 
+    /** For a place whose country wasn't saved: its neighbours are named the way it is. */
+    fun photonLike(placeName: String): String = if (this == RUSSIAN && placeName.isCyrillic()) "default" else "en"
+
+    fun nominatimLike(placeName: String): String =
+        if (this == RUSSIAN && !placeName.isCyrillic()) "ru,en" else nominatim
+
     companion object {
         private val CYRILLIC_COUNTRIES =
             setOf("BA", "BG", "BY", "KG", "KZ", "ME", "MK", "MN", "RS", "RU", "TJ", "UA")
@@ -27,3 +33,6 @@ enum class MapLanguage(val nominatim: String) {
             if (locale.language == "ru") RUSSIAN else ENGLISH
     }
 }
+
+internal fun String.isCyrillic(): Boolean =
+    any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.CYRILLIC }

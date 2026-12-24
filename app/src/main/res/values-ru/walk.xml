@@ -5,4 +5,13 @@
     <string name="take_photo">Сфотографировать</string>
     <string name="retake_photo">Сфотографировать заново</string>
     <string name="camera_unavailable">Приложение камеры не найдено. Выбери готовое фото.</string>
+    <string name="change_place">Сюда не попасть?</string>
+    <string name="change_place_title">Заменить эту точку?</string>
+    <string name="change_place_message">SideQuest найдёт рядом другой парк или площадь, а ИИ придумает новое задание. Заметка и фото этой главы останутся.</string>
+    <string name="change_place_confirm">Заменить</string>
+    <string name="change_place_cancel">Оставить эту</string>
+    <string name="change_place_working">Ищем другую точку…</string>
+    <string name="change_place_done">Новая точка и новое задание. Проверь маршрут перед выходом.</string>
+    <string name="change_place_none">Других парков и площадей рядом на карте нет. Выполни задание в любом открытом месте поблизости — это тоже засчитается.</string>
+    <string name="change_place_failed">Не удалось заменить точку. Проверь интернет и попробуй ещё раз или выполни задание в любом открытом месте поблизости.</string>
 </resources>

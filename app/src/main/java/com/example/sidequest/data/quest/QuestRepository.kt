@@ -90,17 +90,46 @@ class QuestRepository internal constructor(database: QuestDatabase) {
         replacement: AdventureChapter,
     ): Boolean {
         if (expectedCompletedChapters !in 1 until AdventureResponseParser.CHAPTER_COUNT) return false
-        val title = replacement.title.trim()
-        val mission = replacement.mission.trim()
-        val completionCriteria = replacement.completionCriteria.trim()
-        val storyContext = replacement.storyContext?.trim().orEmpty()
-        if (!title.fits(AdventureResponseParser.MAX_TITLE_LENGTH) ||
-            !mission.fits(AdventureResponseParser.MAX_MISSION_LENGTH) ||
-            !completionCriteria.fits(AdventureResponseParser.MAX_COMPLETION_LENGTH) ||
-            !storyContext.fits(AdventureResponseParser.MAX_STORY_CONTEXT_LENGTH)
-        ) return false
+        val text = replacement.validText() ?: return false
+        return quests.applyAdaptation(
+            questId, expectedCompletedChapters, text.title, text.mission, text.completionCriteria, text.storyContext.orEmpty(),
+        )
+    }
 
-        return quests.applyAdaptation(questId, expectedCompletedChapters, title, mission, completionCriteria, storyContext)
+    /** Moves the chapter being played to [replacement]'s place, together with later chapters set at the old one. */
+    suspend fun moveChapter(
+        questId: String,
+        expectedCompletedChapters: Int,
+        replacement: AdventureChapter,
+    ): Boolean {
+        val chapterCount = AdventureResponseParser.CHAPTER_COUNT
+        if (expectedCompletedChapters !in 0 until chapterCount) return false
+        val place = replacement.place ?: return false
+        val text = replacement.validText() ?: return false
+        return quests.moveChapter(
+            QuestChapterEntity(
+                questId = questId,
+                position = expectedCompletedChapters,
+                title = text.title,
+                mission = text.mission,
+                completionCriteria = text.completionCriteria,
+                storyContext = text.storyContext,
+                place = place,
+            ),
+            chapterCount,
+        )
+    }
+
+    private fun AdventureChapter.validText(): AdventureChapter? = copy(
+        title = title.trim(),
+        mission = mission.trim(),
+        completionCriteria = completionCriteria.trim(),
+        storyContext = storyContext?.trim().orEmpty(),
+    ).takeIf {
+        it.title.fits(AdventureResponseParser.MAX_TITLE_LENGTH) &&
+            it.mission.fits(AdventureResponseParser.MAX_MISSION_LENGTH) &&
+            it.completionCriteria.fits(AdventureResponseParser.MAX_COMPLETION_LENGTH) &&
+            it.storyContext.orEmpty().fits(AdventureResponseParser.MAX_STORY_CONTEXT_LENGTH)
     }
 
     suspend fun keepOriginalChapter(questId: String, expectedCompletedChapters: Int): Boolean {

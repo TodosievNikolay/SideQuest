@@ -1,6 +1,6 @@
 # SideQuest Privacy Policy
 
-**Effective date:** 23 December 2026 · [Русская версия ниже](#политика-конфиденциальности-sidequest)
+**Effective date:** 24 December 2026 · [Русская версия ниже](#политика-конфиденциальности-sidequest)
 
 SideQuest ("the app") is an Android game that turns walks into short AI-written adventures. This policy explains what data the app handles, why, and the choices you have. The app is published by the SideQuest developer ("we"). Contact: [SideQuest support](https://github.com/TodosievNikolay/SideQuest/issues).
 
@@ -24,6 +24,7 @@ Adventures, chapters, your discovery notes and story choices, photos you attach 
 | Your approximate location (never precise, never in the background) | The same map services: Photon and Nominatim | Only when you tap **Use my location** and allow approximate location, to find your town and parks near you. If no parks or squares are mapped nearby, the adventure starts from this approximate position and it is sent to Google with the other places. |
 | Selected city, nearby mapped places, your time, mood, companions, interests, app language | Google, via Firebase AI Logic (Gemini Developer API) | When you tap **Generate adventure**, to write the adventure. |
 | Adventure text, your discovery notes, and chosen story direction | Google, via Firebase AI Logic | When the next chapter is updated from your discovery. |
+| Coordinates of the stop you want to replace; then the adventure text, your saved discovery notes and the new stop | Photon and Nominatim; then Google, via Firebase AI Logic | Only when you confirm **Can't get there?**, to find another park or square nearby and write its task. |
 | A photo you took or chose | Google, via Firebase AI Logic (or processed on your device if a local model is available) | Only when you tap **Analyze photo**. |
 | Coordinates of a chapter's place, or of all remaining stops | The maps app or website that opens; for the whole route it is Google Maps | Only when you tap **Open in maps app**, **OpenStreetMap** or **Show the whole route**. |
 | Chapter text you ask to hear | Your phone's text-to-speech engine; with Google's engine, Google only when no offline voice for the language is installed | Only when you tap **Read chapter aloud**. |
@@ -62,7 +63,7 @@ We will update this page and its effective date when practices change. Material 
 
 # Политика конфиденциальности SideQuest
 
-**Дата вступления в силу:** 23 декабря 2026 г.
+**Дата вступления в силу:** 24 декабря 2026 г.
 
 SideQuest («приложение») — игра для Android, которая превращает прогулки в короткие приключения, написанные ИИ. Здесь описано, какие данные обрабатывает приложение, зачем и как ими управлять. Издатель — разработчик SideQuest («мы»). Связь: [поддержка SideQuest](https://github.com/TodosievNikolay/SideQuest/issues).
 
@@ -86,6 +87,7 @@ SideQuest («приложение») — игра для Android, которая
 | Твоё примерное местоположение (никогда не точное и не в фоне) | Те же картографические сервисы: Photon и Nominatim | Только при нажатии **«Определить по геолокации»** и разрешении на примерное местоположение — чтобы найти твой город и парки рядом. Если рядом нет парков и площадей на карте, приключение начинается из этой примерной точки, и она передаётся в Google вместе с другими местами. |
 | Выбранный город, места рядом, время, настроение, компания, интересы, язык приложения | Google через Firebase AI Logic (Gemini Developer API) | При нажатии **«Создать приключение»** — чтобы написать приключение. |
 | Текст приключения, заметки о находках и выбранное направление | Google через Firebase AI Logic | При обновлении следующей главы по твоей находке. |
+| Координаты точки, которую ты хочешь заменить; затем текст приключения, сохранённые заметки о находках и новая точка | Photon и Nominatim; затем Google через Firebase AI Logic | Только если подтвердить замену по кнопке **«Сюда не попасть?»** — чтобы найти рядом другой парк или площадь и написать задание для новой точки. |
 | Снятое или выбранное фото | Google через Firebase AI Logic (или обработка на устройстве, если доступна локальная модель) | Только при нажатии **«Анализировать фото»**. |
 | Координаты места из главы или всех оставшихся точек | Приложение или сайт карт, который откроется; для всего маршрута это Google Карты | Только при нажатии **«Открыть в картах»**, **«OpenStreetMap»** или **«Показать весь маршрут»**. |
 | Текст главы, который ты хочешь послушать | Синтезатор речи телефона; у синтезатора Google — Google, только если голос для языка не установлен на телефон | Только при нажатии **«Прочитать главу вслух»**. |

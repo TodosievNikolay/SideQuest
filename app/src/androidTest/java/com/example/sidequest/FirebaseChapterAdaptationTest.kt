@@ -14,6 +14,7 @@ import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -73,5 +74,18 @@ class FirebaseChapterAdaptationTest {
         assertEquals(1, quest.completedChapters)
         assertEquals(0, adventure.estimatedCostPln)
         Log.i("ChapterAdaptationCheck", "A saved observation was used in a bounded next chapter with the original map location.")
+
+        val square = QuestPlace(
+            "way:1", "Plac Zamkowy", "Square", 54.79, 18.08, "https://www.openstreetmap.org/way/1",
+        )
+        val playing = quest.copy(
+            discoveries = quest.discoveries.map { it.copy(adaptationState = DiscoveryAdaptationState.APPLIED) },
+        )
+        val moved = FirebaseChapterAdapter().move(playing, square)
+
+        assertEquals(square, moved.place)
+        val movedText = "${moved.title} ${moved.storyContext} ${moved.mission} ${moved.completionCriteria}"
+        assertFalse("The moved chapter must not send the player to the old place.", movedText.contains(place.name))
+        Log.i("ChapterAdaptationCheck", "Moved chapter: $movedText")
     }
 }

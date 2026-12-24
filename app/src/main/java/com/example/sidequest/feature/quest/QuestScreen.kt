@@ -69,6 +69,7 @@ fun QuestScreen(
     saving: Boolean,
     saveFailed: Boolean,
     adaptationState: QuestAdaptationState,
+    placeChangeState: PlaceChangeState,
     photoState: PhotoUiState,
     narrationState: NarrationState,
     onToggleNarration: (QuestProgress, Int) -> Unit,
@@ -76,6 +77,7 @@ fun QuestScreen(
     onCompleteMission: (String, Int, String, DiscoveryChoice?) -> Unit,
     onAdaptStory: (String, Int) -> Unit,
     onKeepOriginalChapter: (String, Int) -> Unit,
+    onChangePlace: (String, Int) -> Unit,
     onPhotoSelected: (String, Int, Uri) -> Unit,
     onAnalyzePhoto: (String, Int, String) -> Unit,
     onRemovePhoto: (String, Int, String) -> Unit,
@@ -125,6 +127,8 @@ fun QuestScreen(
                         chapter = chapter,
                         saving = saving || adaptationState == QuestAdaptationState.UPDATING,
                         saveFailed = saveFailed,
+                        placeChangeState = placeChangeState,
+                        onChangePlace = onChangePlace,
                         onCompleteMission = onCompleteMission,
                         photoState = photoState,
                         onPhotoSelected = onPhotoSelected,
@@ -149,6 +153,8 @@ private fun CurrentMission(
     chapter: AdventureChapter,
     saving: Boolean,
     saveFailed: Boolean,
+    placeChangeState: PlaceChangeState,
+    onChangePlace: (String, Int) -> Unit,
     onCompleteMission: (String, Int, String, DiscoveryChoice?) -> Unit,
     photoState: PhotoUiState,
     onPhotoSelected: (String, Int, Uri) -> Unit,
@@ -181,6 +187,8 @@ private fun CurrentMission(
     var pendingDescription by rememberSaveable { mutableStateOf<String?>(null) }
     val hasNextChapter = quest.completedChapters + 1 < quest.adventure.chapters.size
     val validDiscovery = discoveryText.isNotBlank() && (!hasNextChapter || choice != null)
+    // The task is about to be replaced, so it can't be completed or read aloud meanwhile.
+    val changingPlace = placeChangeState == PlaceChangeState.CHANGING
 
     QuestIntroduction(quest)
     QuestChapterCard(
@@ -190,10 +198,18 @@ private fun CurrentMission(
             quest.adventure.chapters.size,
         ),
         chapter = chapter,
+        placeAction = {
+            PlaceChangeControl(
+                state = placeChangeState,
+                enabled = !saving && !photoState.savingPhoto,
+                onChangePlace = { onChangePlace(quest.adventure.id, quest.completedChapters) },
+            )
+        },
     )
     NarrationControl(
         state = narrationState,
         narrationKey = narrationKey(quest.adventure.id, quest.completedChapters),
+        enabled = !changingPlace,
         onToggle = { onToggleNarration(quest, quest.completedChapters) },
     )
     // Below the new chapter, so the task is what the player sees first. Later chapters build on every earlier note.
@@ -218,7 +234,7 @@ private fun CurrentMission(
             chapterIndex = quest.completedChapters,
             artifact = quest.artifacts.firstOrNull { it.chapterIndex == quest.completedChapters },
             photoState = photoState,
-            saving = saving,
+            saving = saving || changingPlace,
             onPhotoSelected = onPhotoSelected,
             onAnalyzePhoto = onAnalyzePhoto,
             onRemovePhoto = onRemovePhoto,
@@ -297,7 +313,7 @@ private fun CurrentMission(
                     if (hasNextChapter) choice else null,
                 )
             },
-            enabled = !saving && photoState.operation == PhotoOperation.IDLE && validDiscovery,
+            enabled = !saving && !changingPlace && photoState.operation == PhotoOperation.IDLE && validDiscovery,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
@@ -626,7 +642,11 @@ private fun QuestStatus(message: Int, error: Boolean = false) {
 }
 
 @Composable
-internal fun QuestChapterCard(label: String, chapter: AdventureChapter) {
+internal fun QuestChapterCard(
+    label: String,
+    chapter: AdventureChapter,
+    placeAction: (@Composable () -> Unit)? = null,
+) {
     val storyContext = chapter.storyContext?.takeIf { it.isNotBlank() }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -669,6 +689,8 @@ internal fun QuestChapterCard(label: String, chapter: AdventureChapter) {
                         )
                     }
                     PlaceMapLinks(place = place, label = placeLabel)
+                    // A settlement area leaves the spot to the player, so there is nothing to swap.
+                    if (!place.isSettlementArea) placeAction?.invoke()
                 }
             }
             if (storyContext != null) {
@@ -725,6 +747,52 @@ internal fun WholeRouteLink(stops: List<QuestPlace>) {
         label = stringResource(R.string.open_whole_route),
         uri = remember(stops) { PlaceLinks.walkingRoute(stops) },
     )
+}
+
+/** Lets the player leave out a stop that is closed, fenced off or too hard to reach. */
+@Composable
+private fun PlaceChangeControl(state: PlaceChangeState, enabled: Boolean, onChangePlace: () -> Unit) {
+    var showConfirmation by rememberSaveable { mutableStateOf(false) }
+    if (state == PlaceChangeState.CHANGING) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            QuestStatus(R.string.change_place_working)
+        }
+        return
+    }
+    TextButton(onClick = { showConfirmation = true }, enabled = enabled) {
+        Text(stringResource(R.string.change_place))
+    }
+    when (state) {
+        PlaceChangeState.CHANGED -> QuestStatus(R.string.change_place_done)
+        PlaceChangeState.NONE_NEARBY -> QuestStatus(R.string.change_place_none)
+        PlaceChangeState.FAILED -> QuestStatus(R.string.change_place_failed, error = true)
+        else -> Unit
+    }
+    if (showConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showConfirmation = false },
+            title = { Text(stringResource(R.string.change_place_title)) },
+            text = { Text(stringResource(R.string.change_place_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmation = false
+                        onChangePlace()
+                    },
+                ) { Text(stringResource(R.string.change_place_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmation = false }) {
+                    Text(stringResource(R.string.change_place_cancel))
+                }
+            },
+        )
+    }
 }
 
 /** Opens the place in the phone's maps app for directions, or on openstreetmap.org. */
@@ -799,7 +867,12 @@ private fun ExternalMapLink(label: String, uri: String) {
 
 /** Reads the current chapter aloud with the phone's own voice, handy with the phone in a pocket. */
 @Composable
-private fun NarrationControl(state: NarrationState, narrationKey: String, onToggle: () -> Unit) {
+private fun NarrationControl(
+    state: NarrationState,
+    narrationKey: String,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+) {
     val playing = state.isPlaying(narrationKey)
     val problem = when {
         state.key != narrationKey -> null
@@ -811,6 +884,7 @@ private fun NarrationControl(state: NarrationState, narrationKey: String, onTogg
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
             onClick = onToggle,
+            enabled = enabled,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) { Text(stringResource(if (playing) R.string.narration_stop else R.string.narration_play)) }
         if (problem != null) {

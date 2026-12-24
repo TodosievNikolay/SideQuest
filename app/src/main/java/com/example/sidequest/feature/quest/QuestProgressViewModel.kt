@@ -11,8 +11,10 @@ import com.example.sidequest.core.ReviewPolicy
 import com.example.sidequest.data.ai.FirebaseChapterAdapter
 import com.example.sidequest.data.ai.FirebaseArtifactAnalyzer
 import com.example.sidequest.data.photo.ArtifactPhotoStore
+import com.example.sidequest.data.places.PhotonPlacesService
 import com.example.sidequest.data.quest.DiscoveryDraftStore
 import com.example.sidequest.data.quest.QuestRepository
+import com.example.sidequest.data.quest.RejectedPlaceStore
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.DiscoveryChoice
@@ -20,6 +22,7 @@ import com.example.sidequest.domain.adventure.ExplorerProfile
 import com.example.sidequest.domain.adventure.OnDeviceAvailability
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.stops
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,6 +51,9 @@ enum class QuestWriteState { IDLE, SAVING, STARTED, FAILED }
 
 enum class QuestAdaptationState { IDLE, UPDATING, FAILED }
 
+/** Swapping the current chapter's stop for another one nearby. */
+enum class PlaceChangeState { IDLE, CHANGING, CHANGED, NONE_NEARBY, FAILED }
+
 enum class PhotoOperation { IDLE, IMPORTING, ANALYZING }
 enum class PhotoError { IMPORT_FAILED, ANALYSIS_FAILED }
 
@@ -70,10 +76,13 @@ sealed interface QuestJournalState {
 class QuestProgressViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = QuestRepository(application)
     private val drafts = DiscoveryDraftStore(application)
+    private val rejectedPlaces = RejectedPlaceStore(application)
+    private val places = PhotonPlacesService()
     private val chapterAdapter = FirebaseChapterAdapter()
     private val photoStore = ArtifactPhotoStore(application)
     private val artifactAnalyzer = FirebaseArtifactAnalyzer()
     private var adaptationJob: Job? = null
+    private var placeChangeJob: Job? = null
     private var photoJob: Job? = null
     private var availabilityJob: Job? = null
     private var modelDownloadJob: Job? = null
@@ -109,6 +118,9 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private val mutableAdaptationState = MutableStateFlow(QuestAdaptationState.IDLE)
     val adaptationState = mutableAdaptationState.asStateFlow()
 
+    private val mutablePlaceChangeState = MutableStateFlow(PlaceChangeState.IDLE)
+    val placeChangeState = mutablePlaceChangeState.asStateFlow()
+
     private val mutablePhotoState = MutableStateFlow(PhotoUiState())
     val photoState = mutablePhotoState.asStateFlow()
 
@@ -141,6 +153,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     fun startQuest(adventure: Adventure) = write {
         if (repository.start(adventure)) {
             adaptationJob?.cancel()
+            cancelPlaceChange()
             cancelPhotoOperation()
             mutableAdaptationState.value = QuestAdaptationState.IDLE
             QuestWriteState.STARTED
@@ -155,7 +168,10 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         discovery: String,
         choice: DiscoveryChoice?,
     ) = write {
-        if (photoState.value.savingPhoto) return@write QuestWriteState.IDLE
+        if (photoState.value.savingPhoto || placeChangeState.value == PlaceChangeState.CHANGING) {
+            return@write QuestWriteState.IDLE
+        }
+        cancelPlaceChange()
         cancelPhotoOperation()
         if (!repository.completeChapter(questId, expectedCompletedChapters, discovery, choice)) {
             return@write QuestWriteState.FAILED
@@ -210,6 +226,61 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
                 QuestWriteState.FAILED
             }
         }
+    }
+
+    /**
+     * Moves the current chapter to another park or square nearby and has the task rewritten for it. Nothing is
+     * saved until both are ready, so a failure leaves the chapter as it was.
+     */
+    fun changePlace(questId: String, expectedCompletedChapters: Int) {
+        if (mutableWriteState.value == QuestWriteState.SAVING || photoState.value.savingPhoto ||
+            placeChangeJob?.isActive == true || adaptationJob?.isActive == true
+        ) return
+        narrator.stop()
+        mutablePlaceChangeState.value = PlaceChangeState.CHANGING
+        placeChangeJob = viewModelScope.launch {
+            val result = try {
+                moveCurrentChapter(questId, expectedCompletedChapters)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                Log.w("QuestPlace", "Could not change the stop (${error.javaClass.simpleName})")
+                PlaceChangeState.FAILED
+            }
+            ensureActive()
+            mutablePlaceChangeState.value = result
+        }
+    }
+
+    private suspend fun moveCurrentChapter(questId: String, expectedCompletedChapters: Int): PlaceChangeState {
+        val quest = repository.latestQuest.first()
+        val current = quest?.currentChapter?.place
+        if (quest == null || current == null || quest.adventure.id != questId ||
+            quest.completedChapters != expectedCompletedChapters || quest.pendingDiscovery != null
+        ) return PlaceChangeState.IDLE
+        val stops = quest.adventure.chapters.stops
+        val replacement = places.replacementPlace(
+            unreachable = current,
+            next = quest.adventure.chapters.drop(expectedCompletedChapters + 1).stops.firstOrNull { it.id != current.id },
+            durationMinutes = quest.adventure.estimatedDurationMinutes,
+            inAdventure = stops,
+            rejectedIds = rejectedPlaces.read(questId),
+        ) ?: return PlaceChangeState.NONE_NEARBY
+        val chapter = chapterAdapter.move(quest, replacement)
+        return withContext(NonCancellable) {
+            if (repository.moveChapter(questId, expectedCompletedChapters, chapter)) {
+                rejectedPlaces.add(questId, current.id)
+                PlaceChangeState.CHANGED
+            } else {
+                PlaceChangeState.FAILED
+            }
+        }
+    }
+
+    private fun cancelPlaceChange() {
+        placeChangeJob?.cancel()
+        mutablePlaceChangeState.value = PlaceChangeState.IDLE
     }
 
     fun clearWriteResult() {
@@ -324,6 +395,8 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun onLeaveQuest() {
+        // The result of a finished change is old news on the next visit; one in progress goes on.
+        if (placeChangeState.value != PlaceChangeState.CHANGING) mutablePlaceChangeState.value = PlaceChangeState.IDLE
         // A local import or removal still belongs to the original quest and chapter after navigation.
         if (!photoState.value.savingPhoto) cancelPhotoOperation()
     }
@@ -361,6 +434,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     fun abandonQuest(questId: String, expectedCompletedChapters: Int) {
         if (mutableWriteState.value == QuestWriteState.SAVING || photoState.value.savingPhoto) return
         adaptationJob?.cancel()
+        cancelPlaceChange()
         cancelPhotoOperation()
         mutableAdaptationState.value = QuestAdaptationState.IDLE
         write {
@@ -398,6 +472,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         if (isLatest) {
             // Nothing may keep writing to an adventure that is going away.
             adaptationJob?.cancel()
+            cancelPlaceChange()
             cancelPhotoOperation()
             mutableAdaptationState.value = QuestAdaptationState.IDLE
         }
@@ -406,6 +481,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
                 withContext(NonCancellable) {
                     val photoPaths = repository.deleteQuest(questId) ?: return@withContext false
                     drafts.discard(questId)
+                    rejectedPlaces.discard(questId)
                     onDeleted()
                     photoPaths.forEach { path ->
                         try {

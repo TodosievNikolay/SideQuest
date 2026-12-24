@@ -50,6 +50,7 @@ import com.example.sidequest.feature.journal.JournalScreen
 import com.example.sidequest.feature.profile.ProfileScreen
 import com.example.sidequest.feature.quest.NarrationState
 import com.example.sidequest.feature.quest.PhotoUiState
+import com.example.sidequest.feature.quest.PlaceChangeState
 import com.example.sidequest.feature.quest.QuestAdaptationState
 import com.example.sidequest.feature.quest.QuestJournalState
 import com.example.sidequest.feature.quest.QuestLoadState
@@ -161,9 +162,10 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
     @Composable
     private fun Quest(quest: QuestProgress, modifier: Modifier) = QuestScreen(
         questState = QuestLoadState.Ready(quest, player), saving = false, saveFailed = false,
-        adaptationState = QuestAdaptationState.IDLE, photoState = PhotoUiState(), narrationState = NarrationState(),
+        adaptationState = QuestAdaptationState.IDLE, placeChangeState = PlaceChangeState.IDLE,
+        photoState = PhotoUiState(), narrationState = NarrationState(),
         onToggleNarration = { _, _ -> }, onStopNarration = {}, onCompleteMission = { _, _, _, _ -> },
-        onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> }, onPhotoSelected = { _, _, _ -> },
+        onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> }, onChangePlace = { _, _ -> }, onPhotoSelected = { _, _, _ -> },
         onAnalyzePhoto = { _, _, _ -> }, onRemovePhoto = { _, _, _ -> }, onAbandonQuest = { _, _ -> },
         onRetryLoading = {}, onBack = {}, modifier = modifier,
     )

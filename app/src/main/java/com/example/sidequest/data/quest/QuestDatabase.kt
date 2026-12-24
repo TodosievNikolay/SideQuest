@@ -14,6 +14,7 @@ import androidx.room.Relation
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.Update
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.sidequest.domain.adventure.QuestPlace
@@ -197,16 +198,46 @@ internal abstract class QuestDao {
         if (discovery.adaptationState != "PENDING") return false
         val chapters = findChapters(questId)
         if (chapters.none { it.position == expectedCompletedChapters }) return false
-        if (chapters.any {
-                it.position != expectedCompletedChapters &&
-                    (it.title.equals(title, ignoreCase = true) || it.mission.equals(mission, ignoreCase = true))
-            }
-        ) return false
+        if (chapters.repeatText(expectedCompletedChapters, title, mission)) return false
 
         check(updateChapterText(questId, expectedCompletedChapters, title, mission, completionCriteria, storyContext) == 1)
         check(resolveDiscovery(questId, expectedCompletedChapters - 1, "APPLIED") == 1)
         return true
     }
+
+    /** Replaces the chapter being played. Later chapters set at the same place move along with it. */
+    @Transaction
+    open suspend fun moveChapter(replacement: QuestChapterEntity, chapterCount: Int): Boolean {
+        val questId = replacement.questId
+        if (!isEditableChapter(questId, replacement.position, chapterCount)) return false
+        val chapters = findChapters(questId)
+        val current = chapters.firstOrNull { it.position == replacement.position } ?: return false
+        if (chapters.repeatText(replacement.position, replacement.title, replacement.mission)) return false
+
+        val oldPlace = current.place
+        val newPlace = replacement.place
+        val followers = chapters.filter { it.position > current.position && oldPlace != null && it.place?.id == oldPlace.id }
+            .map { chapter ->
+                fun renamed(text: String): String =
+                    if (oldPlace == null || newPlace == null) text else text.replace(oldPlace.name, newPlace.name)
+                chapter.copy(
+                    mission = renamed(chapter.mission),
+                    completionCriteria = renamed(chapter.completionCriteria),
+                    storyContext = chapter.storyContext?.let(::renamed),
+                    place = newPlace,
+                )
+            }
+        check(updateChapters(listOf(replacement) + followers) == 1 + followers.size)
+        return true
+    }
+
+    private fun List<QuestChapterEntity>.repeatText(position: Int, title: String, mission: String): Boolean = any {
+        it.position != position &&
+            (it.title.equals(title, ignoreCase = true) || it.mission.equals(mission, ignoreCase = true))
+    }
+
+    @Update
+    protected abstract suspend fun updateChapters(chapters: List<QuestChapterEntity>): Int
 
     @Query("SELECT * FROM quests WHERE id = :questId")
     protected abstract suspend fun findQuest(questId: String): QuestEntity?
