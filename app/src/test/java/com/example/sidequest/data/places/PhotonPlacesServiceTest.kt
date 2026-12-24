@@ -2,6 +2,8 @@ package com.example.sidequest.data.places
 
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
+import com.example.sidequest.domain.adventure.isForDaylightOnly
+import com.example.sidequest.domain.adventure.isSamePlaceAs
 import com.example.sidequest.domain.adventure.isSettlementArea
 import com.example.sidequest.domain.adventure.isSight
 import kotlin.random.Random
@@ -419,6 +421,21 @@ class PhotonPlacesServiceTest {
     }
 
     @Test
+    fun aStopIsNeverSwappedForOneAcrossTheBorder() = runBlocking {
+        // Narva and Ivangorod: the closest free square is on the other bank, in another country.
+        val service = PhotonPlacesService { _, _ ->
+            collection(
+                square(1, "Blocked", countryCode = "EE"),
+                square(2, "Abroad", latitude = village.latitude + 0.002, countryCode = "RU"),
+                square(3, "Home", latitude = village.latitude + 0.006, countryCode = "EE"),
+            )
+        }
+        val blocked = stop(1, village.latitude)
+
+        assertEquals("Home", service.replacementPlace(blocked, null, 60, listOf(blocked), emptySet())?.name)
+    }
+
+    @Test
     fun sightsAreFoundInTheirOwnSearchSoTheyNeverCrowdOutParks() = runBlocking {
         val searches = mutableListOf<List<String>>()
         val service = PhotonPlacesService { _, parameters ->
@@ -429,6 +446,7 @@ class PhotonPlacesServiceTest {
                     place(3, "Cat with a Tablet", "tourism", "artwork"), place(4, "Old Bastion", "tourism", "viewpoint"),
                     // The same fountain mapped twice, and something this search never asked for.
                     place(5, "lion fountain", "tourism", "artwork"), place(6, "Wax Museum", "tourism", "museum"),
+                    place(7, "Royal Castle", "historic", "castle"), place(8, "River Gate", "historic", "city_gate"),
                 )
             } else {
                 collection(place(2, "Lion Fountain", "amenity", "fountain"))
@@ -438,11 +456,16 @@ class PhotonPlacesServiceTest {
         val found = (1..40).flatMap { service.chapterPlaces(village, 60) }.associate { it.name to it.category }
 
         assertEquals(
-            mapOf("Cat with a Tablet" to "Artwork", "Old Bastion" to "Viewpoint", "Lion Fountain" to "Fountain"), found,
+            mapOf(
+                "Cat with a Tablet" to "Artwork", "Old Bastion" to "Viewpoint", "Lion Fountain" to "Fountain",
+                "Royal Castle" to "Castle", "River Gate" to "City gate",
+            ),
+            found,
         )
         assertEquals(
             listOf(
-                listOf("leisure:park", "place:square", "amenity:fountain"), listOf("tourism:artwork", "tourism:viewpoint"),
+                listOf("leisure:park", "place:square", "amenity:fountain"),
+                listOf("tourism:artwork", "tourism:viewpoint", "historic:castle", "historic:city_gate"),
             ),
             searches,
         )
@@ -491,6 +514,38 @@ class PhotonPlacesServiceTest {
     }
 
     @Test
+    fun anotherAdventureGoesToPlacesThePlayerHasNotSeen() {
+        val places = (1..9).map { stop(it, village.latitude + it * 0.0015) }
+        repeat(20) { seed ->
+            val random = Random(seed)
+            val earlier = mutableListOf<QuestPlace>()
+            fun walk() = pickStops(village, places, 90, random, earlierStops = earlier).also { earlier += it }
+            // Every place comes up before any of them does again, and then they take turns.
+            repeat(3) { walk() }
+            assertEquals(places.toSet(), earlier.toSet())
+            repeat(3) { walk() }
+            assertEquals(List(9) { 2 }, places.map { place -> earlier.count { it == place } })
+        }
+        // One square is often mapped as several objects, so another ID doesn't make it new.
+        val seen = places.take(6).map { it.copy(id = "way:${it.id}", longitude = it.longitude + 0.0005) }
+        assertEquals(places.drop(6).toSet(), pickStops(village, places, 90, earlierStops = seen).toSet())
+        // A far namesake is a different place.
+        assertFalse(places.first().isSamePlaceAs(places.first().copy(id = "way:1", latitude = village.latitude + 0.1)))
+        // After dark an unknown park is still no reason to leave the lit squares.
+        val parks = (10..12).map { stop(it, village.latitude + it * 0.0015).copy(category = QuestPlace.PARK_CATEGORY) }
+        assertTrue(pickStops(village, places + parks, 90, dark = true, earlierStops = places).none { it in parks })
+    }
+
+    @Test
+    fun theFirstAdventureStartsNearby() {
+        val places = (1..9).map { stop(it, village.latitude + it * 0.0015) }
+        repeat(50) { seed ->
+            val first = chapterOrder(village, pickStops(village, places, 30, Random(seed))).first()
+            assertTrue("Starts at ${first.id}", first in places.take(4))
+        }
+    }
+
+    @Test
     fun afterDarkSquaresComeBeforeParks() {
         val parks = (1..3).map { stop(it, village.latitude + it * 0.0015).copy(category = QuestPlace.PARK_CATEGORY) }
         val squares = (4..5).map { stop(it, village.latitude + it * 0.0015) }
@@ -504,6 +559,7 @@ class PhotonPlacesServiceTest {
             assertEquals(3, stops(parks).size)
         }
         // A hill with a view is for daylight, even when that leaves two stops or none to swap for.
+        assertTrue(stop(7, 0.0).copy(category = QuestPlace.CASTLE_CATEGORY).isForDaylightOnly)
         val hill = stop(7, village.latitude + 7 * 0.0015).copy(category = QuestPlace.VIEWPOINT_CATEGORY)
         assertEquals(3, pickStops(village, squares + hill, 90).size)
         assertEquals(squares.toSet(), pickStops(village, squares + hill, 90, dark = true).toSet())
@@ -877,11 +933,13 @@ class PhotonPlacesServiceTest {
         }
     """.trimIndent()
 
-    private fun square(id: Int, name: String, country: String = "Poland", countryCode: String = "PL") = """
+    private fun square(
+        id: Int, name: String, country: String = "Poland", countryCode: String = "PL", latitude: Double = 54.789,
+    ) = """
         {
             "properties":{"osm_type":"N","osm_id":$id,"name":"$name","osm_key":"place","osm_value":"square",
                 "country":"$country","countrycode":"$countryCode"},
-            "geometry":{"type":"Point","coordinates":[18.082,54.789]}
+            "geometry":{"type":"Point","coordinates":[18.082,$latitude]}
         }
     """.trimIndent()
 

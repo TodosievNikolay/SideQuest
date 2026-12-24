@@ -13,6 +13,7 @@ import com.example.sidequest.R
 import com.example.sidequest.core.ui.SideQuestTheme
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
+import com.example.sidequest.domain.adventure.PlaceNote
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
@@ -31,7 +32,7 @@ class PlaceChangeTest {
 
     private fun node(id: Int) = compose.onNodeWithText(compose.activity.getString(id))
 
-    private fun show(category: String = "Square", name: String = "Senate Square") {
+    private fun show(category: String = "Square", name: String = "Senate Square", earlierNote: PlaceNote? = null) {
         val place = QuestPlace("way:1", name, category, 55.75, 37.62, "https://www.openstreetmap.org/way/1")
         val quest = QuestProgress(
             adventure = Adventure(
@@ -52,6 +53,7 @@ class PlaceChangeTest {
                     onChangePlace = { id, completed -> changes += id to completed }, onWriteEpilogue = {},
                     onPhotoSelected = { _, _, _ -> }, onAnalyzePhoto = { _, _, _ -> }, onRemovePhoto = { _, _, _ -> },
                     onAbandonQuest = { _, _ -> }, onRetryLoading = {}, onBack = {},
+                    earlierNote = earlierNote,
                 )
             }
         }
@@ -106,6 +108,13 @@ class PlaceChangeTest {
         show(category = QuestPlace.FOUNTAIN_CATEGORY, name = "Lion fountain")
         node(R.string.place_kind_fountain).assertDoesNotExist()
         compose.onNodeWithText("Lion fountain").assertExists()
+    }
+
+    @Test
+    fun aFamiliarPlaceBringsBackTheOldNote() {
+        show(earlierNote = PlaceNote("The Paper Moon", "A clock without hands"))
+        compose.onNodeWithText(compose.activity.getString(R.string.familiar_place, "The Paper Moon")).assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.familiar_place_note, "A clock without hands")).assertExists()
     }
 
     @Test

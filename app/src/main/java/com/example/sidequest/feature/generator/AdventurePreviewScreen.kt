@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -53,12 +51,14 @@ fun AdventurePreviewScreen(
     quota: QuotaStatus,
     /** Generates a new adventure from the same setup; null when there is no setup to repeat. */
     onGenerateAnother: (() -> Unit)?,
-    regenerating: Boolean,
+    /** Set while another adventure is being written to replace this one. */
+    regenerating: GenerationStage?,
     regenerationError: AdventureGenerationError?,
     onCancelRegeneration: () -> Unit,
     modifier: Modifier = Modifier,
+    afterSunset: Boolean = false,
 ) {
-    BackHandler(enabled = regenerating, onBack = onCancelRegeneration)
+    BackHandler(enabled = regenerating != null, onBack = onCancelRegeneration)
     val stops = remember(adventure) { adventure.chapters.stops }
     Column(
         modifier = modifier
@@ -66,7 +66,7 @@ fun AdventurePreviewScreen(
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        TextButton(onClick = onBack, enabled = !startingQuest && !regenerating) {
+        TextButton(onClick = onBack, enabled = !startingQuest && regenerating == null) {
             Text(stringResource(R.string.edit_adventure_options))
         }
         Text(
@@ -99,6 +99,13 @@ fun AdventurePreviewScreen(
         }
         // Before starting: a river or a railway can make the real walk much longer than the straight line.
         WholeRouteLink(stops)
+        if (afterSunset) {
+            Text(
+                text = stringResource(R.string.walk_after_sunset),
+                color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         Text(
             text = adventure.introduction,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -107,7 +114,7 @@ fun AdventurePreviewScreen(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onStartQuest,
-                enabled = !startingQuest && !regenerating,
+                enabled = !startingQuest && regenerating == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -135,15 +142,8 @@ fun AdventurePreviewScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            if (regenerating) {
-                OutlinedButton(
-                    onClick = onCancelRegeneration,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp).size(18.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.cancel_regeneration))
-                }
+            if (regenerating != null) {
+                GenerationProgress(regenerating, stringResource(R.string.cancel_regeneration), onCancelRegeneration)
             } else if (onGenerateAnother != null && quota.canGenerate) {
                 OutlinedButton(
                     onClick = onGenerateAnother,

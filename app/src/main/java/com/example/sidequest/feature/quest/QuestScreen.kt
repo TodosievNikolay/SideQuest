@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.example.sidequest.R
@@ -57,6 +58,7 @@ import com.example.sidequest.domain.adventure.AdventureRewards
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
 import com.example.sidequest.domain.adventure.isSettlementArea
+import com.example.sidequest.domain.adventure.PlaceNote
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestArtifact
 import com.example.sidequest.domain.adventure.QuestDiscovery
@@ -91,6 +93,7 @@ fun QuestScreen(
     onRetryLoading: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    earlierNote: PlaceNote? = null,
 ) {
     val quest = (questState as? QuestLoadState.Ready)?.quest
     val pendingDiscovery = quest?.pendingDiscovery
@@ -140,6 +143,7 @@ fun QuestScreen(
                     else -> CurrentMission(
                         quest = quest,
                         chapter = chapter,
+                        earlierNote = earlierNote,
                         saving = saving || adaptationState == QuestAdaptationState.UPDATING,
                         saveFailed = saveFailed,
                         placeChangeState = placeChangeState,
@@ -166,6 +170,7 @@ fun QuestScreen(
 private fun CurrentMission(
     quest: QuestProgress,
     chapter: AdventureChapter,
+    earlierNote: PlaceNote?,
     saving: Boolean,
     saveFailed: Boolean,
     placeChangeState: PlaceChangeState,
@@ -222,6 +227,7 @@ private fun CurrentMission(
             )
         },
     )
+    earlierNote?.let { FamiliarPlace(it) }
     NarrationControl(
         state = narrationState,
         narrationKey = narrationKey(quest.adventure.id, quest.completedChapters),
@@ -342,6 +348,25 @@ private fun CurrentMission(
             MappedPlacesNotice()
         }
         AiReportControl(AiReportSource.CHAPTER, quest.adventure.chapterReportText(quest.completedChapters))
+    }
+}
+
+/** A place the player knows is a chance to compare, not just a repeat. */
+@Composable
+private fun FamiliarPlace(note: PlaceNote) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.familiar_place, note.adventureTitle),
+            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Text(
+            text = stringResource(R.string.familiar_place_note, note.text),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -850,6 +875,8 @@ private fun placeKind(place: QuestPlace): String? = when (place.category) {
     QuestPlace.FOUNTAIN_CATEGORY -> stringResource(R.string.place_kind_fountain)
     QuestPlace.VIEWPOINT_CATEGORY -> stringResource(R.string.place_kind_viewpoint)
     QuestPlace.ARTWORK_CATEGORY -> stringResource(R.string.place_kind_artwork)
+    QuestPlace.CASTLE_CATEGORY -> stringResource(R.string.place_kind_castle)
+    QuestPlace.GATE_CATEGORY -> stringResource(R.string.place_kind_gate)
     else -> null
 }?.takeUnless { place.name.contains(it, ignoreCase = true) }
 

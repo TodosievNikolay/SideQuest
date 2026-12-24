@@ -45,7 +45,6 @@
     <string name="play_in_group">Группой</string>
     <string name="optional_interests">Интересы (необязательно)</string>
     <string name="generate_adventure">Создать приключение</string>
-    <string name="generating_adventure">Создаём приключение…</string>
     <string name="retry_generation">Попробовать снова</string>
     <string name="generate_another">Другое приключение</string>
     <string name="generate_another_free_note">Тратит одно бесплатное приключение · осталось %1$d из %2$d на этой неделе</string>

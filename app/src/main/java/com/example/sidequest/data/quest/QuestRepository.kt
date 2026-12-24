@@ -12,8 +12,11 @@ import com.example.sidequest.domain.adventure.ExplorerProfile
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestArtifact
+import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.stops
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class QuestRepository internal constructor(database: QuestDatabase) {
@@ -30,6 +33,10 @@ class QuestRepository internal constructor(database: QuestDatabase) {
     val journal: Flow<List<QuestProgress>> = quests.observeJournal().map { stored -> stored.map { it.toProgress() } }
 
     val profile: Flow<ExplorerProfile> = journal.map { ExplorerProfile.fromQuests(it) }
+
+    /** Every place an adventure in the journal led to, once per adventure. */
+    suspend fun earlierStops(): List<QuestPlace> =
+        journal.first().flatMap { quest -> quest.adventure.chapters.stops.distinctBy { it.id } }
 
     suspend fun start(adventure: Adventure): Boolean {
         val chapterCount = AdventureResponseParser.CHAPTER_COUNT

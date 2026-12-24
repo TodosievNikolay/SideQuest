@@ -4,6 +4,8 @@
     <string name="place_kind_fountain">Фонтан</string>
     <string name="place_kind_viewpoint">Смотровая площадка</string>
     <string name="place_kind_artwork">Скульптура, мурал или другой арт-объект</string>
+    <string name="place_kind_castle">Замок, крепость или дворец</string>
+    <string name="place_kind_gate">Старинные городские ворота</string>
     <string name="open_whole_route">Показать весь маршрут</string>
     <string name="take_photo">Сделать фото</string>
     <string name="retake_photo">Переснять</string>
@@ -17,4 +19,7 @@
     <string name="change_place_done">Новая точка и новое задание. Проверь маршрут перед выходом.</string>
     <string name="change_place_none">Других подходящих мест рядом на карте нет. Выполни задание в любом открытом месте поблизости — это тоже засчитается.</string>
     <string name="change_place_failed">Не удалось заменить точку. Проверь интернет и попробуй ещё раз или выполни задание в любом открытом месте поблизости.</string>
+    <string name="walk_after_sunset">На улице темно или скоро стемнеет, поэтому держись освещённых улиц. Если точка не понравится, её можно заменить во время квеста.</string>
+    <string name="familiar_place">Знакомое место: приключение «%1$s»</string>
+    <string name="familiar_place_note">Твоя заметка: %1$s</string>
 </resources>

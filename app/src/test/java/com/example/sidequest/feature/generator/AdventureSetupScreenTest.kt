@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -33,6 +34,7 @@ class AdventureSetupScreenTest {
     private val gdansk = QuestCity("gdansk", "Gdańsk", "", "Poland", 54.35, 18.65, "")
     private var selected by mutableStateOf<QuestCity?>(null)
     private var search by mutableStateOf<CitySearchState>(CitySearchState.Idle)
+    private var state by mutableStateOf<AdventureGenerationState>(AdventureGenerationState.Idle)
     private val requests = mutableListOf<AdventureRequest>()
     private val searches = mutableListOf<String>()
 
@@ -41,7 +43,8 @@ class AdventureSetupScreenTest {
     private fun show() = compose.setContent {
         SideQuestTheme {
             AdventureSetupScreen(
-                state = AdventureGenerationState.Idle, onGenerate = { requests += it }, onBack = {},
+                state = state, onGenerate = { requests += it },
+                onCancelGeneration = { state = AdventureGenerationState.Idle }, onBack = {},
                 citySearchState = search, selectedCity = selected,
                 onSearchCity = { searches += it; search = CitySearchState.Found(listOf(gdansk), isPartial = false) },
                 onSelectCity = { selected = it }, onCityQueryChanged = { selected = null; search = CitySearchState.Idle },
@@ -82,6 +85,32 @@ class AdventureSetupScreenTest {
         node(R.string.generate_adventure).performScrollTo().performClick()
         assertEquals(listOf("Gdansk"), searches)
         assertEquals(listOf(gdansk), requests.map { it.city })
+    }
+
+    @Test
+    fun theWaitSaysWhatIsGoingOnAndCanBeCancelled() {
+        selected = warsaw
+        show()
+        compose.mainClock.autoAdvance = false
+        fun wait(millis: Long) {
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeBy(millis)
+        }
+        state = AdventureGenerationState.Loading()
+        wait(500)
+        node(R.string.generation_places).assertExists()
+        node(R.string.generate_adventure).assertDoesNotExist()
+
+        state = AdventureGenerationState.Loading(GenerationStage.STORY)
+        wait(9_000)
+        node(R.string.generation_story).assertExists()
+        wait(2_000)
+        node(R.string.generation_slow).assertExists()
+
+        node(R.string.generation_cancel).performClick()
+        wait(500)
+        node(R.string.generation_cancel).assertDoesNotExist()
+        node(R.string.generate_adventure).assertIsEnabled()
     }
 
     @Test

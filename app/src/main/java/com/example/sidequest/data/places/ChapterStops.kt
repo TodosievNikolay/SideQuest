@@ -5,13 +5,16 @@ import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.distanceKm
 import com.example.sidequest.domain.adventure.isForDaylightOnly
 import com.example.sidequest.domain.adventure.isOftenDark
+import com.example.sidequest.domain.adventure.isSamePlaceAs
 import com.example.sidequest.domain.adventure.isSight
 import com.example.sidequest.domain.adventure.routeKm
 import kotlin.random.Random
 
 /**
- * Up to three different stops whose walk fits the available time. Random among the routes that fit, so repeat
- * visits differ; with nothing close enough together the adventure gets fewer stops rather than a longer walk.
+ * Up to three different stops whose walk fits the available time; with nothing close enough together the adventure
+ * gets fewer stops rather than a longer walk. Among the routes that fit, the ones with the fewest places from
+ * [earlierStops] win, and a place that was used twice counts twice. Between equals it is random, but from the half
+ * that starts closer to [origin], because the way to the first stop is a walk too.
  *
  * Two stops a short walk apart are better than three side by side, so neighbours are used only when the map has
  * nothing else. When it is [dark], viewpoints are left out and as few stops as possible are parks. At most one stop
@@ -23,20 +26,27 @@ internal fun pickStops(
     durationMinutes: Int,
     random: Random = Random.Default,
     dark: Boolean = false,
+    earlierStops: List<QuestPlace> = emptyList(),
 ): List<QuestPlace> {
     require(nearby.isNotEmpty())
     val places = nearby.filterNot { dark && it.isForDaylightOnly }.ifEmpty { nearby }
     val maxKm = durationMinutes * ROUTE_KM_PER_MINUTE
+    val visits = places.associate { place -> place.id to earlierStops.count { it.isSamePlaceAs(place) } }
+    fun visits(stops: List<QuestPlace>) = stops.sumOf { visits.getValue(it.id) }
     fun best(routes: List<List<QuestPlace>>): List<QuestPlace> {
         val fewestDark = routes.minOf { stops -> stops.count { it.isOftenDark } }
         val lit = routes.filter { stops -> !dark || stops.count { it.isOftenDark } == fewestDark }
-        return lit.filter { stops -> stops.count { it.isSight } <= 1 }.ifEmpty { lit }.random(random)
+        val varied = lit.filter { stops -> stops.count { it.isSight } <= 1 }.ifEmpty { lit }
+        val fewestVisits = varied.minOf(::visits)
+        val fresh = varied.filter { visits(it) == fewestVisits }
+        return fresh.sortedBy { stops -> stops.minOf(origin::kmTo) }.take((fresh.size + 1) / 2).random(random)
     }
     for (minKm in listOf(MIN_STOP_DISTANCE_KM, 0.0)) {
         for (size in minOf(3, places.size) downTo 2) {
             val routes = combinations(places, size).filter { stops ->
-                routeKm(chapterOrder(origin, stops).distinct()) <= maxKm &&
-                    combinations(stops, 2).all { (a, b) -> a.kmTo(b) >= minKm }
+                // Cheapest first: a large city has thousands of combinations.
+                combinations(stops, 2).all { (a, b) -> a.kmTo(b) in minKm..maxKm } &&
+                    routeKm(chapterOrder(origin, stops).distinct()) <= maxKm
             }
             if (routes.isNotEmpty()) return best(routes)
         }
@@ -47,12 +57,9 @@ internal fun pickStops(
 /** Smallest straight-line total from the search point. Street access is up to the maps app. */
 internal fun chapterOrder(origin: QuestCity, stops: List<QuestPlace>): List<QuestPlace> {
     require(stops.size in 1..3)
-    fun fromOrigin(place: QuestPlace) =
-        distanceKm(origin.latitude, origin.longitude, place.latitude, place.longitude)
-
     if (stops.size == 1) return List(3) { stops.first() }
     if (stops.size == 2) {
-        val ordered = stops.sortedBy(::fromOrigin)
+        val ordered = stops.sortedBy(origin::kmTo)
         // Keep the finale at the second stop rather than sending the player back to the first.
         return ordered + ordered.last()
     }
@@ -60,7 +67,7 @@ internal fun chapterOrder(origin: QuestCity, stops: List<QuestPlace>): List<Ques
     return listOf(
         listOf(a, b, c), listOf(a, c, b), listOf(b, a, c),
         listOf(b, c, a), listOf(c, a, b), listOf(c, b, a),
-    ).minBy { order -> fromOrigin(order.first()) + routeKm(order) }
+    ).minBy { order -> origin.kmTo(order.first()) + routeKm(order) }
 }
 
 /**
@@ -89,6 +96,9 @@ internal fun pickReplacement(
     }
     return choices.firstOrNull { it.isNotEmpty() }?.minBy { routeKm(listOfNotNull(unreachable, it, next)) }
 }
+
+private fun QuestCity.kmTo(place: QuestPlace): Double =
+    distanceKm(latitude, longitude, place.latitude, place.longitude)
 
 private fun QuestPlace.kmTo(other: QuestPlace): Double =
     distanceKm(latitude, longitude, other.latitude, other.longitude)

@@ -46,7 +46,6 @@
     <string name="play_in_group">Group</string>
     <string name="optional_interests">Interests (optional)</string>
     <string name="generate_adventure">Generate adventure</string>
-    <string name="generating_adventure">Generating adventure…</string>
     <string name="retry_generation">Try again</string>
     <string name="generate_another">Generate another adventure</string>
     <string name="generate_another_free_note">Uses one free adventure · %1$d of %2$d left this week</string>

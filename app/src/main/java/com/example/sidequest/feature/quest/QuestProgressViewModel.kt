@@ -13,7 +13,6 @@ import com.example.sidequest.data.ai.FirebaseArtifactAnalyzer
 import com.example.sidequest.data.photo.ArtifactPhotoStore
 import com.example.sidequest.data.places.PhotonPlacesService
 import com.example.sidequest.data.quest.DiscoveryDraftStore
-import com.example.sidequest.data.quest.QuestRepository
 import com.example.sidequest.data.quest.RejectedPlaceStore
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureResponseParser
@@ -79,7 +78,7 @@ sealed interface QuestJournalState {
 }
 
 class QuestProgressViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = QuestRepository(application)
+    private val repository = AppServices.quests
     private val drafts = DiscoveryDraftStore(application)
     private val rejectedPlaces = RejectedPlaceStore(application)
     private val places = PhotonPlacesService()

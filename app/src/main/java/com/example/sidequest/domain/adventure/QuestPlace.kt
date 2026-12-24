@@ -15,20 +15,33 @@ data class QuestPlace(
         const val FOUNTAIN_CATEGORY = "Fountain"
         const val VIEWPOINT_CATEGORY = "Viewpoint"
         const val ARTWORK_CATEGORY = "Artwork"
+        const val CASTLE_CATEGORY = "Castle"
+        const val GATE_CATEGORY = "City gate"
     }
 }
 
 val QuestPlace.isSettlementArea: Boolean
     get() = category == QuestPlace.SETTLEMENT_AREA_CATEGORY
 
+/** Maps often split one square into several objects, so the name counts as well when they lie close together. */
+fun QuestPlace.isSamePlaceAs(other: QuestPlace): Boolean = id == other.id ||
+    (name.equals(other.name, ignoreCase = true) &&
+        distanceKm(latitude, longitude, other.latitude, other.longitude) < SAME_PLACE_KM)
+
+private const val SAME_PLACE_KM = 0.5
+
 /** A single thing to look at rather than a place to walk around. */
 internal val QuestPlace.isSight: Boolean
-    get() = category == QuestPlace.ARTWORK_CATEGORY || category == QuestPlace.VIEWPOINT_CATEGORY
+    get() = when (category) {
+        QuestPlace.ARTWORK_CATEGORY, QuestPlace.VIEWPOINT_CATEGORY,
+        QuestPlace.CASTLE_CATEGORY, QuestPlace.GATE_CATEGORY -> true
+        else -> false
+    }
 
 /** Unlike squares and streets, parks are often unlit. */
 internal val QuestPlace.isOftenDark: Boolean
     get() = category == QuestPlace.PARK_CATEGORY
 
-/** Viewpoints are up steep paths and beside drops, and in the dark there is no view either. */
+/** Viewpoints and castles are often up steep, unlit paths, and in the dark there is little to see from there either. */
 internal val QuestPlace.isForDaylightOnly: Boolean
-    get() = category == QuestPlace.VIEWPOINT_CATEGORY
+    get() = category == QuestPlace.VIEWPOINT_CATEGORY || category == QuestPlace.CASTLE_CATEGORY

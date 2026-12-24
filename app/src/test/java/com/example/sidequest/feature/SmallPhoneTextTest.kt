@@ -70,7 +70,7 @@ class SmallPhoneTextTest {
         compose.setContent {
             SideQuestTheme {
                 AdventureSetupScreen(
-                    state = AdventureGenerationState.Idle, onGenerate = {}, onBack = {},
+                    state = AdventureGenerationState.Idle, onGenerate = {}, onCancelGeneration = {}, onBack = {},
                     citySearchState = CitySearchState.Idle, selectedCity = city, onSearchCity = {}, onSelectCity = {},
                     onCityQueryChanged = {}, onUseLocation = {}, onLocationDenied = {},
                     quota = QuotaStatus(premium = false, remaining = 3, limit = 3, nextResetAtMillis = null), onOpenPremium = {},

@@ -127,7 +127,7 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
     @Test
     fun setup() = capture("2-setup") {
         AdventureSetupScreen(
-            state = AdventureGenerationState.Idle, onGenerate = {}, onBack = {},
+            state = AdventureGenerationState.Idle, onGenerate = {}, onCancelGeneration = {}, onBack = {},
             citySearchState = CitySearchState.Idle, selectedCity = sample.city,
             onSearchCity = {}, onSelectCity = {}, onCityQueryChanged = {}, onUseLocation = {}, onLocationDenied = {},
             quota = QuotaStatus(premium = false, remaining = 3, limit = 3, nextResetAtMillis = null),

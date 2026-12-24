@@ -73,6 +73,7 @@ private val MoodLabels = mapOf(
 fun AdventureSetupScreen(
     state: AdventureGenerationState,
     onGenerate: (AdventureRequest) -> Unit,
+    onCancelGeneration: () -> Unit,
     onBack: () -> Unit,
     citySearchState: CitySearchState,
     selectedCity: QuestCity?,
@@ -95,13 +96,19 @@ fun AdventureSetupScreen(
     var changingCity by rememberSaveable(selectedCity?.id) { mutableStateOf(false) }
     val cityFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    val generating = state == AdventureGenerationState.Loading
+    val generating = state is AdventureGenerationState.Loading
     val lookupBusy = citySearchState == CitySearchState.Loading || citySearchState == CitySearchState.Locating
     val failure = state as? AdventureGenerationState.Failed
 
+    val scroll = rememberScrollState()
+    // The progress is taller than the button it replaces, which stands at the very bottom.
+    LaunchedEffect(generating) {
+        if (generating) scroll.animateScrollTo(scroll.maxValue)
+    }
+
     Column(
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -276,6 +283,10 @@ fun AdventureSetupScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            if (state is AdventureGenerationState.Loading) {
+                GenerationProgress(state.stage, stringResource(R.string.generation_cancel), onCancelGeneration)
+                return@Column
+            }
             QuotaNotice(quota = quota, onOpenPremium = onOpenPremium)
             Button(
                 onClick = {
@@ -294,20 +305,13 @@ fun AdventureSetupScreen(
                         )
                     }
                 },
-                enabled = selectedCity != null && !lookupBusy && !generating && !limitReached,
+                enabled = selectedCity != null && !lookupBusy && !limitReached,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
             ) {
-                if (generating) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.padding(end = 8.dp).size(18.dp),
-                        strokeWidth = 2.dp,
-                    )
-                }
                 val label = when {
-                    generating -> R.string.generating_adventure
                     limitReached -> R.string.generate_adventure
                     failure != null -> R.string.retry_generation
                     else -> R.string.generate_adventure
