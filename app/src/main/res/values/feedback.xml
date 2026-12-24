@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_open">Write to the developer</string>
+    <string name="feedback_title">Write to the developer</string>
+    <string name="feedback_question">What is it about?</string>
+    <string name="feedback_problem">Something doesn’t work</string>
+    <string name="feedback_idea">An idea or a wish</string>
+    <string name="feedback_other">Something else</string>
+    <string name="feedback_message">Your message</string>
+    <string name="feedback_contents">The developer receives your message, the app’s language and version, your phone’s model and its Android version. Your name and adventures aren’t added, so there is no way to reply. Please leave out personal details.</string>
+    <string name="feedback_sent">Thanks, your message was sent.</string>
+    <string name="feedback_error">The message wasn’t sent. Check your connection and try again.</string>
+</resources>

@@ -7,7 +7,7 @@ import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.data.location.DeviceLocator
 import com.example.sidequest.data.quest.QuestRepository
-import com.example.sidequest.data.report.AiReportSender
+import com.example.sidequest.data.report.ReportSender
 import com.google.firebase.FirebaseApp
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 
@@ -23,7 +23,7 @@ object AppServices {
         private set
     lateinit var quests: QuestRepository
         private set
-    val reports: AiReportSender by lazy { AiReportSender() }
+    val reports: ReportSender by lazy { ReportSender() }
 
     @Volatile private var initialized = false
 

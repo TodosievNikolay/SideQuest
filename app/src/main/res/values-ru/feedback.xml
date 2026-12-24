@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feedback_open">Написать разработчику</string>
+    <string name="feedback_title">Сообщение разработчику</string>
+    <string name="feedback_question">О чём хочешь написать?</string>
+    <string name="feedback_problem">Что-то не работает</string>
+    <string name="feedback_idea">Идея или пожелание</string>
+    <string name="feedback_other">Другое</string>
+    <string name="feedback_message">Твоё сообщение</string>
+    <string name="feedback_contents">Разработчик получит сообщение, язык и версию приложения, модель телефона и версию Android. Имя и приключения не добавляются, поэтому ответить на сообщение не получится. Не пиши здесь личные данные.</string>
+    <string name="feedback_sent">Спасибо, сообщение отправлено.</string>
+    <string name="feedback_error">Сообщение не отправлено. Проверь интернет и попробуй ещё раз.</string>
+</resources>

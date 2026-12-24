@@ -13,7 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class AiReportTest {
+class PlayerReportTest {
     private val report = AiReport(
         source = AiReportSource.CHAPTER,
         reason = AiReportReason.UNSAFE,
@@ -23,10 +23,14 @@ class AiReportTest {
         appVersion = "1.0.9",
     )
 
-    private fun fields(report: AiReport) =
+    private val feedback = Feedback(
+        FeedbackKind.IDEA, "  More castles, please ", "English", "1.0.17", android = "16", device = "Google Pixel 8",
+    )
+
+    private fun fields(report: PlayerReport) =
         report.toFirestoreDocument("2026-12-23T10:00:00Z").getValue("fields").jsonObject
 
-    private fun string(report: AiReport, name: String) =
+    private fun string(report: PlayerReport, name: String) =
         fields(report).getValue(name).jsonObject.getValue("stringValue").jsonPrimitive.content
 
     @Test
@@ -46,6 +50,19 @@ class AiReportTest {
     }
 
     @Test
+    fun feedbackHoldsTheMessageAndThePhoneButNothingAboutThePlayer() {
+        assertEquals(
+            setOf("kind", "message", "language", "appVersion", "android", "device", "createdAt"), fields(feedback).keys,
+        )
+        assertEquals("IDEA", string(feedback, "kind"))
+        assertEquals("More castles, please", string(feedback, "message"))
+        assertEquals("Google Pixel 8", string(feedback, "device"))
+        val long = feedback.copy(message = "a".repeat(Feedback.MAX_MESSAGE_LENGTH + 1), device = "b".repeat(300))
+        assertEquals(Feedback.MAX_MESSAGE_LENGTH, string(long, "message").length)
+        assertEquals(Feedback.MAX_DEVICE_LENGTH, string(long, "device").length)
+    }
+
+    @Test
     fun longTextIsCutWithoutBreakingACharacter() {
         val long = report.copy(text = "a".repeat(AiReport.MAX_TEXT_LENGTH - 1) + "🙂🙂", comment = "b".repeat(900))
         assertEquals(AiReport.MAX_TEXT_LENGTH - 1, string(long, "text").length)
@@ -61,6 +78,11 @@ class AiReportTest {
         fields(report).keys.forEach { assertTrue(it, "'$it'" in rules) }
         assertTrue("isText(report.text, 1, ${AiReport.MAX_TEXT_LENGTH})" in rules)
         assertTrue("isText(report.comment, 0, ${AiReport.MAX_COMMENT_LENGTH})" in rules)
+        FeedbackKind.entries.forEach { assertTrue("$it", "'$it'" in rules) }
+        fields(feedback).keys.forEach { assertTrue(it, "'$it'" in rules) }
+        assertTrue("isText(feedback.message, 1, ${Feedback.MAX_MESSAGE_LENGTH})" in rules)
+        assertTrue("isText(feedback.device, 1, ${Feedback.MAX_DEVICE_LENGTH})" in rules)
+        listOf(report, feedback).forEach { assertTrue(it.collection, "match /${it.collection}/" in rules) }
     }
 
     @Test
@@ -77,7 +99,7 @@ class AiReportTest {
     @Test
     fun sendsToTheReportsCollectionWithTheAppCheckToken() = runBlocking {
         val calls = mutableListOf<Triple<String, String, String>>()
-        val sender = AiReportSender(
+        val sender = ReportSender(
             projectId = { "demo" },
             appCheckToken = { "token" },
             post = { url, token, body -> calls += Triple(url, token, body); 200 },
@@ -88,12 +110,14 @@ class AiReportTest {
         assertEquals("https://firestore.googleapis.com/v1/projects/demo/databases/(default)/documents/aiReports", url)
         assertEquals("token", token)
         assertEquals(report.toFirestoreDocument("2026-12-23T10:00:00Z"), Json.parseToJsonElement(body))
+        assertTrue(sender.send(feedback))
+        assertTrue(calls.last().first.endsWith("/documents/feedback"))
     }
 
     @Test
     fun anythingButAStoredReportIsAFailure() = runBlocking {
         fun sender(project: String? = "demo", post: suspend (String, String, String) -> Int) =
-            AiReportSender(projectId = { project }, appCheckToken = { "token" }, post = post, warn = {})
+            ReportSender(projectId = { project }, appCheckToken = { "token" }, post = post, warn = {})
         assertFalse(sender { _, _, _ -> 403 }.send(report))
         assertFalse(sender { _, _, _ -> throw java.io.IOException("offline") }.send(report))
         assertFalse(sender(project = null) { _, _, _ -> 200 }.send(report))

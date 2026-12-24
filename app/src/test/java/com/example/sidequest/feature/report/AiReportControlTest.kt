@@ -13,6 +13,8 @@ import com.example.sidequest.core.ui.SideQuestTheme
 import com.example.sidequest.data.report.AiReport
 import com.example.sidequest.data.report.AiReportReason
 import com.example.sidequest.data.report.AiReportSource
+import com.example.sidequest.data.report.Feedback
+import com.example.sidequest.data.report.FeedbackKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -77,6 +79,27 @@ class AiReportControlTest {
         compose.waitForIdle()
         assertEquals(2, reports.size)
         compose.onNodeWithText(string(R.string.report_sent)).assertExists()
+    }
+
+    @Test
+    fun feedbackNeedsAMessageAndSurvivesClosingTheDialog() {
+        val sent = mutableListOf<Feedback>()
+        compose.setContent { SideQuestTheme { FeedbackControl { sent += it; true } } }
+        fun open() = compose.onNodeWithText(string(R.string.feedback_open)).performClick()
+        open()
+        compose.onNodeWithText(string(R.string.feedback_idea)).performClick()
+        // A kind alone tells the developer nothing.
+        compose.onNodeWithText(string(R.string.report_send)).assertIsNotEnabled()
+        compose.onNodeWithText(string(R.string.feedback_message)).performScrollTo().performTextInput("More castles")
+        compose.onNodeWithText(string(R.string.report_cancel)).performClick()
+        open()
+        compose.onNodeWithText("More castles").assertExists()
+        compose.onNodeWithText(string(R.string.report_send)).assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        assertEquals(FeedbackKind.IDEA to "More castles", sent.single().let { it.kind to it.message })
+        assertTrue(sent.single().android.isNotBlank() && sent.single().device.isNotBlank())
+        compose.onNodeWithText(string(R.string.feedback_sent)).assertExists()
     }
 
     @Test

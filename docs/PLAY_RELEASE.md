@@ -1,4 +1,4 @@
-# Google Play release checklist (1.0.16)
+# Google Play release checklist (1.0.17)
 
 The steps below need your accounts and cannot be done from the repository.
 
@@ -26,12 +26,12 @@ The application ID changed from `com.example.sidequest` (rejected by Play) to `i
 3. **Upgrade the project to the Blaze plan.** The Gemini Developer API free tier has low rate limits, is unavailable in some regions, and Google may use free-tier data to improve its products, which the privacy policy does not allow for. Set a budget alert in Cloud Billing.
 4. **App Check › Apps**: register the new app with Play Integrity. Add the SHA-256 of the **Play app signing key** (Play Console › Test and release › App integrity) and of your upload key. In **App Check › APIs**, make sure Firebase AI Logic is enforced. Google starts enforcing it by itself on 21 January 2027: from then on, a build that fails App Check cannot create stories. Register a new debug token for the emulator, because the debug app now has a different ID.
 5. **Crashlytics**: open the dashboard once; the first crash from a build with the plugin activates it. Release builds upload R8 mapping files automatically.
-6. **Firestore for reports about AI text.** Play [requires AI apps](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en) to let players report offensive text without leaving the app. Without this database **Report AI text** always ends with "The report wasn't sent". Steps 1–3 and the debug build in step 4 were done on 23 December 2026, with the database in Warsaw (`europe-central2`).
+6. **Firestore for reports about AI text and messages from players.** Play [requires AI apps](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en) to let players report offensive text without leaving the app. Without this database **Report AI text** always ends with "The report wasn't sent". Steps 1–3 and the debug build in step 4 were done on 23 December 2026, with the database in Warsaw (`europe-central2`).
    1. Create a **Firestore Database** with the ID `(default)`, in production mode, in a European location. The location cannot be changed later.
-   2. Replace the text in its **Rules** tab with [`firestore.rules`](../firestore.rules) and publish. The app can add reports; it cannot read, change or delete them.
+   2. Replace the text in its **Rules** tab with [`firestore.rules`](../firestore.rules) and publish. The app can add reports (`aiReports`) and messages (`feedback`); it cannot read, change or delete them.
    3. **App Check › APIs › Cloud Firestore**: turn enforcement on. Without it anyone who knows the project ID could add reports.
    4. Send a report from a debug build whose App Check token is registered, and find it in the `aiReports` collection. Repeat with the build from Play.
-   5. Read new reports regularly, at least weekly, and delete them within 12 months, as the privacy policy promises.
+   5. Read new reports and messages regularly, at least weekly, and delete them within 12 months, as the privacy policy promises.
 
 ## 2. Play Console app
 
@@ -52,7 +52,7 @@ Then:
    The bundle is `dist/SideQuest-<version>.aab`. Every upload needs a higher `versionCode` in `app/build.gradle.kts`. The build stops with an error while `sidequest.unlimitedGenerations` is `true`, because that turns the adventure limits off. Use Play App Signing; the existing PKCS12 key becomes the upload key. Keep a private backup of the key.
    The bundle keeps English and Russian together (`bundle.language.enableSplit = false`), so the per-app language setting and the launcher shortcuts always find both.
    The in-app rating prompt shows only for a build installed from Play: check it on the internal or closed testing track by finishing two adventures with a tester account that has not reviewed the app.
-3. **New personal developer accounts** must run a closed test with at least 12 testers for 14 continuous days before applying for production access.
+3. **New personal developer accounts** must run a closed test with at least 12 testers for 14 continuous days before applying for production access. Ask them to use **Write to the developer** in **Explorer profile › Settings** and to play at least twice: the application asks what feedback you collected and what you changed because of it.
 
 ## 3. Premium subscription
 
@@ -84,7 +84,7 @@ Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 2
 
   | Data type | Collected | Shared | Purpose | Optional |
   | --- | --- | --- | --- | --- |
-  | Other user-generated content (typed city search, interests, discovery notes; reports about AI text with an optional comment) | Yes. Not ephemeral: reports are stored for up to 12 months, the rest is only processed | No | App functionality | No |
+  | Other user-generated content (typed city search, interests, discovery notes; reports about AI text with an optional comment; messages to the developer) | Yes. Not ephemeral: reports and messages are stored for up to 12 months, the rest is only processed | No | App functionality | No |
   | Photos | Yes, ephemeral, only on Analyze photo | No | App functionality | Yes |
   | Crash logs, diagnostics | Yes | No | Analytics (crash reporting) | Yes (toggle) |
   | Device or other IDs (Crashlytics installation ID) | Yes | No | Analytics (crash reporting) | Yes (toggle) |
