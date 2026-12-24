@@ -23,6 +23,7 @@ class JournalSearchTest {
     private val completed = quest.copy(
         adventure = quest.adventure.copy(id = "2", title = "The key", cityName = "Łódź"),
         completedChapters = 3,
+        epilogue = "Фонарщик гасит последнюю звезду.",
     )
     private val ended = quest.copy(adventure = quest.adventure.copy(id = "3", cityName = null), abandonedAtEpochMillis = 1L)
     private val all = listOf(quest, completed, ended)
@@ -32,6 +33,7 @@ class JournalSearchTest {
     fun combinesWordsAcrossNamesLocationsAndDiscoveries() {
         assertEquals(listOf(quest), search.find("   WROCLAW  riverside желтый ", JournalFilter.ALL))
         assertEquals(listOf(completed), search.find("key lodz", JournalFilter.ALL))
+        assertEquals(listOf(completed), search.find("фонарщик звезду", JournalFilter.ALL))
         assertTrue(search.find("dusk lodz", JournalFilter.ALL).isEmpty())
     }
 

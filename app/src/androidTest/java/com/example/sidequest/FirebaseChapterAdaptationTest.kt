@@ -9,6 +9,7 @@ import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
+import com.example.sidequest.domain.adventure.EpilogueParser
 import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
@@ -87,5 +88,44 @@ class FirebaseChapterAdaptationTest {
         val movedText = "${moved.title} ${moved.storyContext} ${moved.mission} ${moved.completionCriteria}"
         assertFalse("The moved chapter must not send the player to the old place.", movedText.contains(place.name))
         Log.i("ChapterAdaptationCheck", "Moved chapter: $movedText")
+    }
+
+    @Test
+    fun theEndingUsesWhatThePlayerFound(): Unit = runBlocking {
+        assumeTrue(
+            "Enable explicitly to have an ending written by Firebase.",
+            InstrumentationRegistry.getArguments().getString("adaptationSmokeTest") == "true",
+        )
+        val finished = QuestProgress(
+            adventure = Adventure(
+                id = "ending-cloud-check",
+                title = "The Clockmaker's Missing Minute",
+                introduction = "A clockmaker has lost one minute of the city's time. Follow three traces and decide where it has been hiding.",
+                estimatedDurationMinutes = 45,
+                estimatedCostPln = 0,
+                chapters = listOf(
+                    AdventureChapter("The Quiet Bench", "Sit for sixty seconds and list every sound.", "Three sounds.", "The minute was last heard here."),
+                    AdventureChapter("The Slow Bell", "Walk one loop and pick the oldest detail.", "One old detail.", "Someone is stretching the minute."),
+                    AdventureChapter("Sixty Seconds Home", "Choose where the minute should live.", "A home for the minute.", "The minute wants a home."),
+                ),
+                cityName = "Warsaw, Poland",
+            ),
+            completedChapters = 3,
+            discoveries = listOf(
+                QuestDiscovery(0, "A woodpecker and a squeaky bicycle.", DiscoveryChoice.EXAMINE, DiscoveryAdaptationState.APPLIED),
+                QuestDiscovery(1, "A rusty anchor on the wall.", DiscoveryChoice.CONNECT, DiscoveryAdaptationState.APPLIED),
+                QuestDiscovery(2, "The minute lives in the turquoise lantern.", null, DiscoveryAdaptationState.KEPT_ORIGINAL),
+            ),
+        )
+
+        val ending = FirebaseChapterAdapter().conclude(finished)
+
+        Log.i("ChapterAdaptationCheck", "Ending: $ending")
+        assertTrue(ending.length in 1..EpilogueParser.MAX_LENGTH)
+        assertTrue("The last discovery decides the ending: $ending", ending.contains("lantern", ignoreCase = true))
+        assertTrue(
+            "Earlier discoveries belong in the ending: $ending",
+            listOf("woodpecker", "bicycle", "squeak", "anchor", "rust").any { ending.contains(it, ignoreCase = true) },
+        )
     }
 }

@@ -2,6 +2,7 @@ package com.example.sidequest.data.report
 
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
+import com.example.sidequest.domain.adventure.QuestProgress
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -54,6 +55,10 @@ internal fun Adventure.reportText(): String =
 /** One chapter with the introduction it continues, so the report can be judged on its own. */
 internal fun Adventure.chapterReportText(chapterIndex: Int): String =
     (listOf(title, introduction) + listOfNotNull(chapters.getOrNull(chapterIndex)?.reportText())).joinToString("\n\n")
+
+/** The ending with the introduction whose problem it resolves. */
+internal fun QuestProgress.endingReportText(): String =
+    listOfNotNull(adventure.title, adventure.introduction, epilogue).joinToString("\n\n")
 
 private fun AdventureChapter.reportText(): String =
     listOfNotNull(title, place?.name, storyContext, mission, completionCriteria)

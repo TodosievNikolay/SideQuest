@@ -32,6 +32,7 @@ internal class JournalSearch(quests: List<QuestProgress>) {
                 add(chapter.title)
             }
             quest.discoveries.forEach { add(it.text) }
+            quest.epilogue?.let(::add)
         }.joinToString(" ").searchKey()
         quest to text
     }

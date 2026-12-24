@@ -75,7 +75,7 @@
     <string name="quest_xp_earned">+%1$d XP earned</string>
     <string name="your_discovery">Your discovery</string>
     <string name="discovery_story_hint">Describe what you found. Your note and chosen direction go to AI to shape the next chapter.</string>
-    <string name="discovery_final_hint">Record the result of your final mission to keep with this adventure.</string>
+    <string name="discovery_final_hint">Record the result of your final mission. Your note goes to AI to write the ending of the story.</string>
     <string name="discovery_character_count">%1$d / %2$d</string>
     <string name="discovery_choose_direction">Choose where the story goes next</string>
     <string name="discovery_choice_examine">Look closer</string>
@@ -256,7 +256,7 @@
     <!-- Onboarding -->
     <string name="onboarding_title">Your city is a quest</string>
     <string name="onboarding_play_title">Explore in three chapters</string>
-    <string name="onboarding_play_body">Choose a city, your time, and a mood. AI writes a short adventure set in real parks and squares nearby, and each discovery you record shapes the next chapter.</string>
+    <string name="onboarding_play_body">Choose a city, your time, and a mood. AI writes a short adventure set in real parks and squares nearby, and each discovery you record shapes the next chapter and the ending.</string>
     <string name="onboarding_safety_title">Stay safe out there</string>
     <string name="onboarding_safety_body">Watch for traffic and stay on public paths. Never enter private or closed areas, and don’t photograph people. Map data and AI can be wrong, so check access and the route yourself. You are responsible for your own safety.</string>
     <string name="onboarding_data_title">Your data</string>

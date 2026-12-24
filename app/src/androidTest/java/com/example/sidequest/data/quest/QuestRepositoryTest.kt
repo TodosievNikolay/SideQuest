@@ -8,6 +8,7 @@ import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
+import com.example.sidequest.domain.adventure.EpilogueParser
 import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import java.util.UUID
@@ -47,6 +48,30 @@ class QuestRepositoryTest {
             assertEquals(if (startedFirst) firstQuest else secondQuest, saved.adventure)
             assertEquals(0, saved.completedChapters)
             assertPlayerProgress(repository, xp = 0, level = 1, xpToNextLevel = 100)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun onlyAFinishedAdventureKeepsItsFirstEnding() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, QuestDatabase::class.java).build()
+        try {
+            val repository = QuestRepository(database)
+            val quest = adventure("ending")
+            assertTrue(repository.start(quest))
+            assertFalse(repository.saveEpilogue(quest.id, "Too early."))
+            for (chapter in 0 until 3) {
+                assertTrue(repository.completeChapter(quest.id, chapter, "Note $chapter", DiscoveryChoice.CONNECT.takeIf { chapter < 2 }))
+                if (chapter < 2) assertTrue(repository.keepOriginalChapter(quest.id, chapter + 1))
+            }
+
+            assertFalse(repository.saveEpilogue(quest.id, " "))
+            assertFalse(repository.saveEpilogue(quest.id, "a".repeat(EpilogueParser.MAX_LENGTH + 1)))
+            assertFalse(repository.saveEpilogue("unknown", "The end."))
+            assertTrue(repository.saveEpilogue(quest.id, " The end. "))
+            assertFalse(repository.saveEpilogue(quest.id, "Another end."))
+            assertEquals("The end.", repository.latestQuest.first()?.epilogue)
         } finally {
             database.close()
         }

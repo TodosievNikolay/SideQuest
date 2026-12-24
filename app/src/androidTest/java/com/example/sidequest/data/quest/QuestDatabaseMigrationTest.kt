@@ -48,7 +48,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_1_2, QuestDatabase.MIGRATION_2_3, QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5)
+                .addMigrations(QuestDatabase.MIGRATION_1_2, QuestDatabase.MIGRATION_2_3, QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6)
                 .build()
             try {
                 val repository = QuestRepository(database)
@@ -101,7 +101,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_2_3, QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5)
+                .addMigrations(QuestDatabase.MIGRATION_2_3, QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6)
                 .build()
             try {
                 val repository = QuestRepository(database)
@@ -157,7 +157,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5)
+                .addMigrations(QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6)
                 .build()
             try {
                 val repository = QuestRepository(database)
@@ -223,7 +223,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_4_5)
+                .addMigrations(QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6)
                 .build()
             try {
                 val repository = QuestRepository(database)
@@ -239,6 +239,7 @@ class QuestDatabaseMigrationTest {
                 assertNull(restored.startedAtEpochMillis)
                 assertNull(restored.completedAtEpochMillis)
                 assertNull(restored.abandonedAtEpochMillis)
+                assertNull(restored.epilogue)
 
                 assertTrue(repository.abandonQuest("photo-ready", 1))
                 val abandoned = requireNotNull(repository.latestQuest.first())
@@ -247,6 +248,47 @@ class QuestDatabaseMigrationTest {
                 assertNull(abandoned.pendingDiscovery)
                 assertEquals(50L, repository.playerProgress.first().totalXp)
                 assertEquals(DiscoveryAdaptationState.KEPT_ORIGINAL, abandoned.discoveries.single().adaptationState)
+            } finally {
+                database.close()
+            }
+        } finally {
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun anAdventureFinishedBeforeEndingsExistedCanGetOne() = runBlocking {
+        val databaseName = "sidequest-ending-migration-${UUID.randomUUID()}.db"
+        try {
+            migrationHelper.createDatabase(databaseName, 5).use { database ->
+                database.execSQL(
+                    """
+                    INSERT INTO quests
+                        (id, title, introduction, estimatedDurationMinutes, estimatedCostPln, completedChapters, completedAtEpochMillis)
+                    VALUES ('finished', 'Saved signal', 'Follow the signal.', 30, 0, 3, 1000)
+                    """.trimIndent(),
+                )
+                for (position in 0 until 3) {
+                    database.execSQL(
+                        "INSERT INTO quest_chapters (questId, position, title, mission, completionCriteria) VALUES ('finished', ?, ?, ?, 'Done.')",
+                        arrayOf<Any?>(position, "Signal ${position + 1}", "Observe detail ${position + 1}."),
+                    )
+                }
+            }
+
+            val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
+                .addMigrations(QuestDatabase.MIGRATION_5_6)
+                .build()
+            try {
+                val repository = QuestRepository(database)
+                val restored = requireNotNull(repository.latestQuest.first())
+                assertTrue(restored.isComplete)
+                assertEquals(1000L, restored.completedAtEpochMillis)
+                assertNull(restored.epilogue)
+
+                assertTrue(repository.saveEpilogue("finished", "The signal fades into the morning."))
+                assertEquals("The signal fades into the morning.", repository.latestQuest.first()?.epilogue)
+                assertEquals(150L, repository.playerProgress.first().totalXp)
             } finally {
                 database.close()
             }

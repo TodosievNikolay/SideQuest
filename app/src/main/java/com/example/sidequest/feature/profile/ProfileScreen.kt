@@ -158,18 +158,20 @@ private fun ProfileStat(label: String, value: String) {
     }
 }
 
+internal fun Achievement.titleResource(): Int = when (this) {
+    Achievement.FIRST_QUEST -> R.string.achievement_first_quest
+    Achievement.THREE_QUESTS -> R.string.achievement_three_quests
+    Achievement.FIVE_DISCOVERIES -> R.string.achievement_five_discoveries
+    Achievement.FIRST_PHOTO -> R.string.achievement_first_photo
+    Achievement.THREE_CITIES -> R.string.achievement_three_cities
+    Achievement.THREE_WEEK_STREAK -> R.string.achievement_three_week_streak
+    Achievement.FIVE_PHOTOS -> R.string.achievement_five_photos
+    Achievement.TEN_QUESTS -> R.string.achievement_ten_quests
+}
+
 @Composable
 private fun AchievementCard(achievement: Achievement, unlocked: Boolean) {
-    val title = when (achievement) {
-        Achievement.FIRST_QUEST -> R.string.achievement_first_quest
-        Achievement.THREE_QUESTS -> R.string.achievement_three_quests
-        Achievement.FIVE_DISCOVERIES -> R.string.achievement_five_discoveries
-        Achievement.FIRST_PHOTO -> R.string.achievement_first_photo
-        Achievement.THREE_CITIES -> R.string.achievement_three_cities
-        Achievement.THREE_WEEK_STREAK -> R.string.achievement_three_week_streak
-        Achievement.FIVE_PHOTOS -> R.string.achievement_five_photos
-        Achievement.TEN_QUESTS -> R.string.achievement_ten_quests
-    }
+    val title = achievement.titleResource()
     val description = when (achievement) {
         Achievement.FIRST_QUEST -> R.string.achievement_first_quest_description
         Achievement.THREE_QUESTS -> R.string.achievement_three_quests_description

@@ -4,7 +4,7 @@ import com.example.sidequest.domain.adventure.QuestProgress
 
 /**
  * Plain text for the Android share sheet: the adventure, the chapters the player finished with their
- * places, and the player's own discovery notes. Nothing is sent anywhere unless the player shares it.
+ * places, the player's own discovery notes and the ending written from them. Nothing is sent anywhere unless the player shares it.
  */
 internal fun adventureShareText(quest: QuestProgress, heading: String, footer: String): String = buildString {
     appendLine(heading)
@@ -17,6 +17,10 @@ internal fun adventureShareText(quest: QuestProgress, heading: String, footer: S
         quest.discoveries.firstOrNull { it.chapterIndex == index }?.text?.trim()?.takeIf(String::isNotEmpty)?.let {
             appendLine("   “$it”")
         }
+    }
+    quest.epilogue?.let {
+        appendLine()
+        appendLine(it)
     }
     appendLine()
     append(footer)

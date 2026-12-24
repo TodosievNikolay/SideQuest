@@ -53,5 +53,15 @@ class AdventureShareTextTest {
         )
     }
 
+    @Test
+    fun endsWithTheEndingWhenThereIsOne() {
+        val quest = QuestProgress(adventure = adventure, completedChapters = 3, epilogue = "The gale finally lets go.")
+
+        assertEquals(
+            "3. Final Word · Park Oliwski\n\nThe gale finally lets go.\n\nFooter",
+            adventureShareText(quest, "My SideQuest adventure:", "Footer").substringAfter("2. Audio Trapper\n\n"),
+        )
+    }
+
     private fun place(name: String) = QuestPlace(name, name, "Park", 54.0, 18.0, "https://www.openstreetmap.org/way/1")
 }

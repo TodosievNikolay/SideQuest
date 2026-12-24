@@ -1,0 +1,13 @@
+<resources>
+    <string name="ending_title">Чем всё закончилось</string>
+    <string name="ending_writing">Пишем развязку по твоим находкам…</string>
+    <string name="ending_offer">ИИ может написать развязку этого приключения по твоим находкам.</string>
+    <string name="ending_write">Написать развязку</string>
+    <string name="ending_failed">Не удалось написать развязку. Приключение сохранено, поэтому попробовать можно и сейчас, и позже.</string>
+    <string name="ending_read_aloud">Прочитать развязку вслух</string>
+    <string name="reward_new_level">Новый уровень: %1$d</string>
+    <string name="reward_achievement">Получено достижение: «%1$s»</string>
+    <string name="complete_needs_note_and_direction">Чтобы завершить миссию, опиши находку и выбери, куда пойдёт история.</string>
+    <string name="complete_needs_note">Чтобы завершить миссию, опиши находку.</string>
+    <string name="complete_needs_direction">Чтобы завершить миссию, выбери, куда пойдёт история.</string>
+</resources>

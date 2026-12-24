@@ -8,6 +8,8 @@ data class QuestProgress(
     val startedAtEpochMillis: Long? = null,
     val completedAtEpochMillis: Long? = null,
     val abandonedAtEpochMillis: Long? = null,
+    /** The ending AI wrote from the player's discoveries; null until it is written. */
+    val epilogue: String? = null,
 ) {
     val currentChapter: AdventureChapter?
         get() = if (isActive) adventure.chapters.getOrNull(completedChapters) else null

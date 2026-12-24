@@ -1,0 +1,13 @@
+<resources>
+    <string name="ending_title">How it ended</string>
+    <string name="ending_writing">Writing the ending from your discoveries…</string>
+    <string name="ending_offer">AI can write an ending for this adventure from your discoveries.</string>
+    <string name="ending_write">Write the ending</string>
+    <string name="ending_failed">The ending couldn\'t be written. Your adventure is saved, so you can try again now or later.</string>
+    <string name="ending_read_aloud">Read the ending aloud</string>
+    <string name="reward_new_level">New level: %1$d</string>
+    <string name="reward_achievement">Achievement unlocked: %1$s</string>
+    <string name="complete_needs_note_and_direction">To complete the mission, write down your discovery and choose where the story goes next.</string>
+    <string name="complete_needs_note">To complete the mission, write down your discovery.</string>
+    <string name="complete_needs_direction">To complete the mission, choose where the story goes next.</string>
+</resources>
