@@ -6,7 +6,8 @@ import com.example.sidequest.BuildConfig
 import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.data.location.DeviceLocator
-import com.example.sidequest.data.report.AiReportSender
+import com.example.sidequest.data.quest.QuestRepository
+import com.example.sidequest.data.report.ReportSender
 import com.google.firebase.FirebaseApp
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 
@@ -20,7 +21,9 @@ object AppServices {
         private set
     lateinit var locator: DeviceLocator
         private set
-    val reports: AiReportSender by lazy { AiReportSender() }
+    lateinit var quests: QuestRepository
+        private set
+    val reports: ReportSender by lazy { ReportSender() }
 
     @Volatile private var initialized = false
 
@@ -37,6 +40,7 @@ object AppServices {
                 unlimited = BuildConfig.UNLIMITED_GENERATIONS,
             )
             locator = DeviceLocator(context)
+            quests = QuestRepository(context)
             initialized = true
         }
     }

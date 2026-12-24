@@ -47,7 +47,10 @@ private enum class PlaceGroup(val photonTags: List<String>, val nominatimAmeniti
     WALKS(listOf("leisure:park", "place:square", "amenity:fountain"), listOf("park", "square")),
 
     /** Searched apart from the first group: some old towns have dozens of sculptures that would crowd out the parks. */
-    SIGHTS(listOf("tourism:artwork", "tourism:viewpoint"), listOf("artwork", "viewpoint")),
+    SIGHTS(
+        listOf("tourism:artwork", "tourism:viewpoint", "historic:castle", "historic:city_gate"),
+        listOf("artwork", "viewpoint", "castle"),
+    ),
 }
 
 private val PLACE_CATEGORIES = mapOf(
@@ -56,6 +59,8 @@ private val PLACE_CATEGORIES = mapOf(
     ("amenity" to "fountain") to QuestPlace.FOUNTAIN_CATEGORY,
     ("tourism" to "viewpoint") to QuestPlace.VIEWPOINT_CATEGORY,
     ("tourism" to "artwork") to QuestPlace.ARTWORK_CATEGORY,
+    ("historic" to "castle") to QuestPlace.CASTLE_CATEGORY,
+    ("historic" to "city_gate") to QuestPlace.GATE_CATEGORY,
 )
 
 /**
@@ -235,7 +240,12 @@ class PhotonPlacesService internal constructor(
         return System.nanoTime() - failedAt < COOLDOWN_NANOS
     }
 
-    suspend fun chapterPlaces(city: QuestCity, durationMinutes: Int, dark: Boolean = false): List<QuestPlace> {
+    suspend fun chapterPlaces(
+        city: QuestCity,
+        durationMinutes: Int,
+        dark: Boolean = false,
+        earlierStops: List<QuestPlace> = emptyList(),
+    ): List<QuestPlace> {
         val radiusKm = searchRadiusKm(durationMinutes)
         val language = language()
         val key = "$language:${city.id}:${city.latitude}:${city.longitude}:$radiusKm"
@@ -263,7 +273,9 @@ class PhotonPlacesService internal constructor(
             places
         }
         // Vary the stops on repeat visits, but order them before the story is written.
-        return chapterOrder(city, pickStops(city, nearby, durationMinutes, dark = dark))
+        return withContext(Dispatchers.Default) {
+            chapterOrder(city, pickStops(city, nearby, durationMinutes, dark = dark, earlierStops = earlierStops))
+        }
     }
 
     /**
@@ -327,7 +339,7 @@ class PhotonPlacesService internal constructor(
                         "lat" to city.latitude.toString(),
                         "lon" to city.longitude.toString(),
                         "radius" to radiusKm.toString(),
-                        "limit" to "20",
+                        "limit" to "50",
                         "lang" to photonLanguage,
                     ) + group.photonTags.map { "osm_tag" to it },
                 )
@@ -502,14 +514,20 @@ internal object PhotonResponseParser {
         )
     }.distinctBy(QuestCity::id)
 
-    fun places(json: String, city: QuestCity, radiusKm: Double): List<QuestPlace> =
-        features(json).mapNotNull { feature ->
+    fun places(json: String, city: QuestCity, radiusKm: Double): List<QuestPlace> {
+        val features = features(json)
+        val home = if (city.countryCode.isBlank() && city.country.isBlank()) {
+            city.copy(countryCode = countryCodeAt(city, features))
+        } else {
+            city
+        }
+        return features.mapNotNull { feature ->
             val properties = feature["properties"] as? JsonObject ?: return@mapNotNull null
             val category = placeCategory(
                 properties.text("osm_key"), properties.text("osm_value"),
                 properties.text("name"), properties.text("housenumber"),
             ) ?: return@mapNotNull null
-            if (properties.isAbroadFrom(city)) return@mapNotNull null
+            if (properties.isAbroadFrom(home)) return@mapNotNull null
             val coordinates = feature.coordinates() ?: return@mapNotNull null
             if (distanceKm(city.latitude, city.longitude, coordinates.first, coordinates.second) > radiusKm) {
                 return@mapNotNull null
@@ -525,6 +543,16 @@ internal object PhotonResponseParser {
                 sourceUrl = source.second,
             )
         }.nearestTo(city)
+    }
+
+    /** A search around a stop doesn't know its country, but the nearest mapped place, often the stop itself, does. */
+    private fun countryCodeAt(center: QuestCity, features: List<JsonObject>): String = features
+        .mapNotNull { feature ->
+            val code = (feature["properties"] as? JsonObject)?.text("countrycode").orEmpty()
+            feature.coordinates()?.takeIf { code.isNotBlank() }?.let { code to it }
+        }
+        .minByOrNull { (_, at) -> distanceKm(center.latitude, center.longitude, at.first, at.second) }
+        ?.first.orEmpty()
 
     /** Country names depend on the language, so they are compared only for a city saved without its code. */
     private fun JsonObject.isAbroadFrom(city: QuestCity): Boolean {
@@ -679,7 +707,8 @@ internal object NominatimResponseParser {
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
 }
 
-private const val MAX_NEARBY_PLACES = 12
+/** For each of the two groups. Enough for a city's players to keep getting new stops. */
+private const val MAX_NEARBY_PLACES = 24
 private const val TWIN_DISTANCE_KM = 30.0
 
 /** Some places are mapped as "парк Шевченко"; as a heading and in stories the name starts with a capital. */

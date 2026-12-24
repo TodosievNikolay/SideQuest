@@ -46,7 +46,6 @@
     <string name="play_in_group">Group</string>
     <string name="optional_interests">Interests (optional)</string>
     <string name="generate_adventure">Generate adventure</string>
-    <string name="generating_adventure">Generating adventure…</string>
     <string name="retry_generation">Try again</string>
     <string name="generate_another">Generate another adventure</string>
     <string name="generate_another_free_note">Uses one free adventure · %1$d of %2$d left this week</string>
@@ -251,7 +250,7 @@
     <string name="crash_reports_description">Helps fix bugs. Reports contain technical details about the crash and your device, never your notes, photos, or location.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="terms_of_use">Terms of use</string>
-    <string name="support">Help and feedback</string>
+    <string name="support">Help on GitHub</string>
     <string name="app_version">Version %1$s</string>
 
     <!-- Onboarding -->

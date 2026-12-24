@@ -14,6 +14,22 @@ enum class AiReportSource { PREVIEW, CHAPTER, SAVED_STORY, PHOTO }
 /** Why the player reports it. The names are stored in reports and checked by firestore.rules. */
 enum class AiReportReason { OFFENSIVE, UNSAFE, WRONG, OTHER }
 
+/** Something the player sends to the developer: one document in the project's Firestore database. */
+sealed interface PlayerReport {
+    /** Each collection has its own rules in firestore.rules. */
+    val collection: String
+
+    /** The document in the shape Firestore's REST API expects. Keep the limits in step with firestore.rules. */
+    fun toFirestoreDocument(createdAt: String): JsonObject
+}
+
+private fun firestoreDocument(createdAt: String, vararg strings: Pair<String, String>): JsonObject = buildJsonObject {
+    putJsonObject("fields") {
+        strings.forEach { (name, value) -> putJsonObject(name) { put("stringValue", value) } }
+        putJsonObject("createdAt") { put("timestampValue", createdAt) }
+    }
+}
+
 /** A player's complaint about AI-written text. It carries nothing that identifies the player or phone. */
 data class AiReport(
     val source: AiReportSource,
@@ -22,24 +38,52 @@ data class AiReport(
     val comment: String,
     val language: String,
     val appVersion: String,
-) {
-    /** The document in the shape Firestore's REST API expects. Keep the limits in step with firestore.rules. */
-    fun toFirestoreDocument(createdAt: String): JsonObject = buildJsonObject {
-        putJsonObject("fields") {
-            fun string(name: String, value: String) = putJsonObject(name) { put("stringValue", value) }
-            string("source", source.name)
-            string("reason", reason.name)
-            string("text", text.trim().limited(MAX_TEXT_LENGTH))
-            string("comment", comment.trim().limited(MAX_COMMENT_LENGTH))
-            string("language", language)
-            string("appVersion", appVersion)
-            putJsonObject("createdAt") { put("timestampValue", createdAt) }
-        }
-    }
+) : PlayerReport {
+    override val collection get() = "aiReports"
+
+    override fun toFirestoreDocument(createdAt: String): JsonObject = firestoreDocument(
+        createdAt,
+        "source" to source.name,
+        "reason" to reason.name,
+        "text" to text.trim().limited(MAX_TEXT_LENGTH),
+        "comment" to comment.trim().limited(MAX_COMMENT_LENGTH),
+        "language" to language,
+        "appVersion" to appVersion,
+    )
 
     companion object {
         const val MAX_TEXT_LENGTH = 6_000
         const val MAX_COMMENT_LENGTH = 500
+    }
+}
+
+/** What the message is about. The names are stored and checked by firestore.rules. */
+enum class FeedbackKind { PROBLEM, IDEA, OTHER }
+
+/** A message about the app itself. The phone's model and Android version help to repeat a problem. */
+data class Feedback(
+    val kind: FeedbackKind,
+    val message: String,
+    val language: String,
+    val appVersion: String,
+    val android: String,
+    val device: String,
+) : PlayerReport {
+    override val collection get() = "feedback"
+
+    override fun toFirestoreDocument(createdAt: String): JsonObject = firestoreDocument(
+        createdAt,
+        "kind" to kind.name,
+        "message" to message.trim().limited(MAX_MESSAGE_LENGTH),
+        "language" to language,
+        "appVersion" to appVersion,
+        "android" to android.limited(MAX_DEVICE_LENGTH),
+        "device" to device.limited(MAX_DEVICE_LENGTH),
+    )
+
+    companion object {
+        const val MAX_MESSAGE_LENGTH = 2_000
+        const val MAX_DEVICE_LENGTH = 100
     }
 }
 

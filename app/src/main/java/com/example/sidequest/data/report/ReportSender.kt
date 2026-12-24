@@ -16,21 +16,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Adds a report to the project's Firestore collection `aiReports`, which the developer reads in the
- * Firebase console. firestore.rules let the app create reports but never read them back, and App Check
- * keeps other clients out. One write doesn't justify the Firestore SDK, so this uses its REST API.
+ * Adds a report about AI text or a message about the app to the project's Firestore database, which the
+ * developer reads in the Firebase console. firestore.rules let the app create them but never read them back, and
+ * App Check keeps other clients out. One write doesn't justify the Firestore SDK, so this uses its REST API.
  */
-class AiReportSender internal constructor(
+class ReportSender internal constructor(
     private val projectId: () -> String?,
     private val appCheckToken: suspend () -> String,
     private val post: suspend (url: String, appCheckToken: String, body: String) -> Int,
     private val now: () -> Instant = Instant::now,
-    private val warn: (String) -> Unit = { Log.w("AiReport", it) },
+    private val warn: (String) -> Unit = { Log.w("PlayerReport", it) },
 ) {
     constructor() : this(::firebaseProjectId, ::firebaseAppCheckToken, ::postJson)
 
     /** True once the report is stored. False means the player should try again. */
-    suspend fun send(report: AiReport): Boolean = try {
+    suspend fun send(report: PlayerReport): Boolean = try {
         val project = projectId()
         if (project.isNullOrBlank()) {
             warn("Firebase is not configured")
@@ -38,7 +38,7 @@ class AiReportSender internal constructor(
         } else {
             val status = withTimeoutOrNull(TIMEOUT_MILLIS) {
                 post(
-                    "https://firestore.googleapis.com/v1/projects/$project/databases/(default)/documents/$COLLECTION",
+                    "https://firestore.googleapis.com/v1/projects/$project/databases/(default)/documents/${report.collection}",
                     appCheckToken(),
                     report.toFirestoreDocument(now().toString()).toString(),
                 )
@@ -54,7 +54,6 @@ class AiReportSender internal constructor(
     }
 
     private companion object {
-        const val COLLECTION = "aiReports"
         const val TIMEOUT_MILLIS = 20_000L
     }
 }

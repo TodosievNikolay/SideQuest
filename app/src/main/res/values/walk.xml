@@ -4,6 +4,8 @@
     <string name="place_kind_fountain">Fountain</string>
     <string name="place_kind_viewpoint">Viewpoint</string>
     <string name="place_kind_artwork">Sculpture, mural or other public art</string>
+    <string name="place_kind_castle">Castle, fortress or palace</string>
+    <string name="place_kind_gate">Historic city gate</string>
     <string name="open_whole_route">Show the whole route</string>
     <string name="take_photo">Take photo</string>
     <string name="retake_photo">Take a new photo</string>
@@ -17,4 +19,7 @@
     <string name="change_place_done">New stop, new task. Check the route before you go.</string>
     <string name="change_place_none">There is no other suitable place on the map nearby. Do the task at any open public spot around you; it counts too.</string>
     <string name="change_place_failed">Couldn\'t swap the stop. Check your connection and try again, or do the task at any open public spot around you.</string>
+    <string name="walk_after_sunset">It’s dark or getting dark, so keep to lit streets. If a stop doesn’t feel right, you can swap it during the quest.</string>
+    <string name="familiar_place">You know this place from “%1$s”</string>
+    <string name="familiar_place_note">Your note: %1$s</string>
 </resources>

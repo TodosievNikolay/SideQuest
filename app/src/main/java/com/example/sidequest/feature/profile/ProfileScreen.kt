@@ -51,6 +51,7 @@ import com.example.sidequest.domain.adventure.ExplorerProfile
 import com.example.sidequest.domain.adventure.OnDeviceAvailability
 import com.example.sidequest.feature.quest.PhotoUiState
 import com.example.sidequest.feature.quest.QuestJournalState
+import com.example.sidequest.feature.report.FeedbackControl
 
 @Composable
 fun ProfileScreen(
@@ -297,6 +298,7 @@ private fun SettingsCard(
                 }
                 Switch(checked = crashReportsEnabled, onCheckedChange = null)
             }
+            FeedbackControl()
             TextButton(onClick = { ExternalLinks.open(context, ExternalLinks.PRIVACY_POLICY) }) {
                 Text(stringResource(R.string.privacy_policy))
             }

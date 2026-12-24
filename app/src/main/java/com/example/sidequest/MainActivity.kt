@@ -44,6 +44,8 @@ import com.example.sidequest.core.ui.ThemeMode
 import com.example.sidequest.core.ui.applyWindowTheme
 import com.example.sidequest.data.billing.SubscriptionPlan
 import com.example.sidequest.domain.adventure.AdventureRewards
+import com.example.sidequest.domain.adventure.earlierNoteHere
+import com.example.sidequest.domain.adventure.isWalkAfterSunset
 import com.example.sidequest.feature.onboarding.OnboardingScreen
 import com.example.sidequest.feature.paywall.PaywallScreen
 import com.example.sidequest.feature.generator.AdventureGenerationState
@@ -227,6 +229,9 @@ private fun SideQuestApp(
         if (displayedQuest == null || journal == null || selectedQuestId != null) null
         else AdventureRewards.of(displayedQuest, journal)
     }
+    val earlierNote = remember(displayedQuest, journalState) {
+        displayedQuest?.earlierNoteHere((journalState as? QuestJournalState.Ready)?.quests.orEmpty())
+    }
     // Room loads asynchronously; its loading screen must not consume a restored quest draft.
     val questUiStateKey = when (displayedQuestState) {
         QuestLoadState.Loading -> "quest:loading"
@@ -270,6 +275,8 @@ private fun SideQuestApp(
             if (destination == Destination.PAYWALL) {
                 adventureViewModel.refreshQuota()
                 destination = paywallReturn
+            } else if (destination == Destination.SETUP && generationState is AdventureGenerationState.Loading) {
+                adventureViewModel.cancelGeneration()
             } else if (destination == Destination.SETUP && preview != null) {
                 editAdventure()
             } else if (destination == Destination.QUEST) {
@@ -442,6 +449,7 @@ private fun SideQuestApp(
                         placeChangeState = placeChangeState,
                         epilogueStatus = epilogueStatuses[displayedQuest?.adventure?.id] ?: EpilogueStatus.IDLE,
                         rewards = rewards,
+                        earlierNote = earlierNote,
                         photoState = photoState,
                         narrationState = narrationState,
                         onToggleNarration = questViewModel::toggleNarration,
@@ -478,14 +486,16 @@ private fun SideQuestApp(
                         },
                         regenerating = previewState.regenerating,
                         regenerationError = previewState.regenerationError,
-                        onCancelRegeneration = adventureViewModel::cancelRegeneration,
+                        onCancelRegeneration = adventureViewModel::cancelGeneration,
                         modifier = contentModifier,
+                        afterSunset = remember(preview.id) { preview.isWalkAfterSunset() },
                     )
                 }
                 else -> saveableStateHolder.SaveableStateProvider("adventureSetup") {
                     AdventureSetupScreen(
                         state = generationState,
                         onGenerate = adventureViewModel::generate,
+                        onCancelGeneration = adventureViewModel::cancelGeneration,
                         onBack = goHome,
                         citySearchState = citySearchState,
                         selectedCity = selectedCity,

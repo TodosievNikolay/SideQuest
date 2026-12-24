@@ -70,14 +70,14 @@ class FirebaseChapterAdapter {
             throw AdventureAiUnavailableException(error)
         }
         val ai = Firebase.ai(app = app, backend = GenerativeBackend.googleAI())
+        val storyLanguage = quest.storyLanguage()
         val config = generationConfig {
             responseMimeType = "application/json"
             responseSchema = schema
             maxOutputTokens = 1_024
-            this.temperature = temperature
+            this.temperature = storyTemperature(storyLanguage, usual = temperature)
         }
         val context = quest.contextJson(newPlace)
-        val storyLanguage = quest.storyLanguage()
         val placeNames = (quest.adventure.chapters.map { it.place } + newPlace).mapNotNull { it?.name }
         val prompt = "$task Write every text field in $storyLanguage.${languageHint(storyLanguage, placeNames)}\n$context"
 

@@ -12,16 +12,20 @@ import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.data.location.DeviceLocator
 import com.example.sidequest.data.ai.FirebaseAdventureGenerator
+import com.example.sidequest.data.ai.StoryIdeas
 import com.example.sidequest.data.ai.isAdventureGenerationTimeout
 import com.example.sidequest.data.ai.isAdventureServiceBusy
 import com.example.sidequest.data.ai.isBlockedBySafetyFilter
 import com.example.sidequest.data.places.PhotonPlacesService
 import com.example.sidequest.data.places.PlaceLookupError
 import com.example.sidequest.data.places.PlaceLookupException
+import com.example.sidequest.data.quest.QuestRepository
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureRequest
 import com.example.sidequest.domain.adventure.InvalidAdventureResponseException
 import com.example.sidequest.domain.adventure.QuestCity
+import com.example.sidequest.domain.adventure.QuestPlace
+import com.example.sidequest.domain.adventure.stops
 import com.google.firebase.ai.type.APINotConfiguredException
 import com.google.firebase.ai.type.ContentBlockedException
 import com.google.firebase.ai.type.InvalidAPIKeyException
@@ -42,14 +46,18 @@ import kotlinx.coroutines.launch
 
 sealed interface AdventureGenerationState {
     data object Idle : AdventureGenerationState
-    data object Loading : AdventureGenerationState
+    data class Loading(val stage: GenerationStage = GenerationStage.PLACES) : AdventureGenerationState
     data class Failed(val error: AdventureGenerationError) : AdventureGenerationState
     data class Ready(
         val adventure: Adventure,
-        val regenerating: Boolean = false,
+        /** Set while another adventure is being written; this one stays until that succeeds. */
+        val regenerating: GenerationStage? = null,
         val regenerationError: AdventureGenerationError? = null,
     ) : AdventureGenerationState
 }
+
+/** What the player is waiting for. */
+enum class GenerationStage { PLACES, STORY }
 
 enum class AdventureGenerationError {
     UNAVAILABLE,
@@ -89,11 +97,16 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
     private val quota: GenerationQuota = AppServices.quota,
     private val preferences: AppPreferences = AppServices.preferences,
     private val locator: DeviceLocator = AppServices.locator,
+    private val quests: QuestRepository = AppServices.quests,
 ) : ViewModel() {
     /** Options from the previous generation, used as the setup screen's starting values. */
     val savedSetup: SavedSetup? = preferences.lastSetup
     private val places = PhotonPlacesService()
-    private val generator = FirebaseAdventureGenerator(places)
+    private val generator = FirebaseAdventureGenerator(
+        places, StoryIdeas(load = { preferences.recentStoryIdeas }, save = { preferences.recentStoryIdeas = it }),
+    )
+    /** Stops of adventures the player was shown but may not have started, so they aren't in the journal. */
+    private val offeredStops = mutableListOf<QuestPlace>()
     private val mutableState = MutableStateFlow<AdventureGenerationState>(AdventureGenerationState.Idle)
     val state = mutableState.asStateFlow()
     private var generationJob: Job? = null
@@ -115,6 +128,7 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
             lastRequest = restored.request
             mutableSelectedCity.value = restored.request.city
             mutableState.value = AdventureGenerationState.Ready(restored.adventure)
+            offeredStops += restored.adventure.chapters.stops.distinctBy { it.id }
         }
         viewModelScope.launch { billing.premium.collect { refreshQuota() } }
     }
@@ -227,7 +241,7 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
         if (generationJob?.isActive == true) return
         val previous = mutableState.value as? AdventureGenerationState.Ready
         fun reportFailure(error: AdventureGenerationError) {
-            mutableState.value = previous?.copy(regenerating = false, regenerationError = error)
+            mutableState.value = previous?.copy(regenerating = null, regenerationError = error)
                 ?: AdventureGenerationState.Failed(error)
         }
         refreshQuota()
@@ -238,12 +252,23 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
 
         preferences.lastSetup = SavedSetup.from(request)
         lastRequest = request
-        mutableState.value = previous?.copy(regenerating = true, regenerationError = null)
-            ?: AdventureGenerationState.Loading
+        fun showStage(stage: GenerationStage) {
+            mutableState.value = previous?.copy(regenerating = stage, regenerationError = null)
+                ?: AdventureGenerationState.Loading(stage)
+        }
+        showStage(GenerationStage.PLACES)
         generationJob = viewModelScope.launch {
             try {
-                val adventure = generator.generate(request)
+                val adventure = generator.generate(
+                    request,
+                    earlierStops = earlierStops() + offeredStops,
+                    onWriting = {
+                        ensureActive()
+                        showStage(GenerationStage.STORY)
+                    },
+                )
                 ensureActive()
+                offeredStops += adventure.chapters.stops.distinctBy { it.id }
                 savedState[PREVIEW] = SavedAdventurePreview(adventure, request).encode()
                 quota.recordGeneration()
                 refreshQuota()
@@ -259,6 +284,16 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
         }
     }
 
+    /** New places are a bonus: a journal that can't be read must not stop a new adventure. */
+    private suspend fun earlierStops(): List<QuestPlace> = try {
+        quests.earlierStops()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Log.w("AdventureGeneration", "Could not read earlier stops (${error.javaClass.simpleName})")
+        emptyList()
+    }
+
     /** True once a setup was submitted, so the preview can ask for another adventure from it. */
     val canGenerateAnother: Boolean get() = lastRequest != null
 
@@ -266,12 +301,15 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
         if (mutableState.value is AdventureGenerationState.Ready) lastRequest?.let(::generate)
     }
 
-    fun cancelRegeneration() {
-        val preview = mutableState.value as? AdventureGenerationState.Ready ?: return
-        if (!preview.regenerating) return
+    /** Back to the setup, or to the adventure that was about to be replaced. Nothing is counted against the limit. */
+    fun cancelGeneration() {
+        mutableState.value = when (val current = mutableState.value) {
+            is AdventureGenerationState.Loading -> AdventureGenerationState.Idle
+            is AdventureGenerationState.Ready -> if (current.regenerating == null) return else current.copy(regenerating = null)
+            else -> return
+        }
         generationJob?.cancel()
         generationJob = null
-        mutableState.value = preview.copy(regenerating = false)
     }
 
     fun reset() {

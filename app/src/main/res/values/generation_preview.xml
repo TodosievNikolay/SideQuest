@@ -1,3 +1,7 @@
 <resources>
     <string name="cancel_regeneration">Cancel and keep this adventure</string>
+    <string name="generation_places">Looking for places to walk…</string>
+    <string name="generation_story">Writing your story…</string>
+    <string name="generation_slow">This is taking longer than usual. Almost there…</string>
+    <string name="generation_cancel">Cancel</string>
 </resources>

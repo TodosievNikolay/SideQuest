@@ -73,7 +73,13 @@ class AppPreferences(context: Context) {
             if (value == null) remove(KEY_LAST_SETUP) else putString(KEY_LAST_SETUP, SetupMemoryCodec.encodeSetup(value))
         }
 
+    /** Ideas of the latest stories, newest first; see StoryIdeas. */
+    var recentStoryIdeas: List<String>
+        get() = prefs.getString(KEY_STORY_IDEAS, null)?.lines().orEmpty()
+        set(value) = prefs.edit { putString(KEY_STORY_IDEAS, value.joinToString("\n")) }
+
     private companion object {
+        const val KEY_STORY_IDEAS = "recent_story_ideas"
         const val KEY_LAST_CITY = "last_city_v1"
         const val KEY_LAST_SETUP = "last_setup_v1"
         const val KEY_ONBOARDING = "onboarding_completed_v1"

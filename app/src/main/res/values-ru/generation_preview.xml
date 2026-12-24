@@ -1,3 +1,7 @@
 <resources>
     <string name="cancel_regeneration">Отменить и оставить это приключение</string>
+    <string name="generation_places">Ищем места для прогулки…</string>
+    <string name="generation_story">Пишем твою историю…</string>
+    <string name="generation_slow">Это занимает дольше обычного. Ещё немного…</string>
+    <string name="generation_cancel">Отменить</string>
 </resources>

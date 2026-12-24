@@ -229,6 +229,24 @@ class AdventureGenerationAttemptsTest {
     }
 
     @Test
+    fun storyIdeasComeBackOnlyAfterAWhile() {
+        for (light in WalkLight.entries) repeat(20) { round ->
+            var saved = emptyList<String>()
+            val ideas = StoryIdeas(load = { saved }, save = { saved = it })
+            val random = Random(round)
+            val stories = List(30) { ideas.next(light, random).also(ideas::used) }
+            stories.windowed(12) { latest ->
+                assertEquals(latest.size, latest.map { it.genre }.toSet().size)
+                assertEquals(latest.size, latest.map { it.hook }.toSet().size)
+            }
+            stories.zipWithNext { a, b -> assertTrue((a.taskStyles intersect b.taskStyles.toSet()).isEmpty()) }
+            assertTrue("The memory grew to ${saved.size}.", saved.size <= 75)
+        }
+        // Ideas that an update removed don't get in the way.
+        assertEquals(3, StorySeed.random(recent = List(75) { "old idea $it" }).taskStyles.size)
+    }
+
+    @Test
     fun recognizesBothOverloadMessages() {
         assertTrue(isBusyMessage("This model is currently experiencing high demand. Spikes in demand are usually temporary."))
         assertTrue(isBusyMessage("Gemini Developer API is overloaded. Please try again later."))

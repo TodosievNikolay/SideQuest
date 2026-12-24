@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureRequest
 import com.example.sidequest.domain.adventure.AdventureResponseParser
+import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.WalkConditions
 import com.example.sidequest.domain.adventure.WalkLight
 import com.example.sidequest.data.places.PhotonPlacesService
@@ -26,8 +27,16 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.random.Random
 
-class FirebaseAdventureGenerator(private val places: PhotonPlacesService = PhotonPlacesService()) {
-    suspend fun generate(request: AdventureRequest): Adventure {
+class FirebaseAdventureGenerator(
+    private val places: PhotonPlacesService = PhotonPlacesService(),
+    private val ideas: StoryIdeas = StoryIdeas(load = { emptyList() }, save = {}),
+) {
+    /** Leads to places outside [earlierStops] where the map has them. Calls [onWriting] once the stops are chosen. */
+    suspend fun generate(
+        request: AdventureRequest,
+        earlierStops: List<QuestPlace> = emptyList(),
+        onWriting: () -> Unit = {},
+    ): Adventure {
         val city = request.city ?: throw PlaceLookupException(PlaceLookupError.NOT_FOUND)
         val app = try {
             FirebaseApp.getInstance()
@@ -40,19 +49,19 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
             city.latitude, city.longitude, Instant.now() + Duration.ofMinutes(request.durationMinutes / 2L),
         )
         val chapterPlaces = places.chapterPlaces(
-            city, request.durationMinutes, dark = conditions.light != WalkLight.DAYLIGHT,
+            city, request.durationMinutes, dark = conditions.light != WalkLight.DAYLIGHT, earlierStops = earlierStops,
         )
+        onWriting()
         val schema = adventureSchema(request)
         val instructions = content { text(AdventureInstructions) }
         val config = generationConfig {
             responseMimeType = "application/json"
             responseSchema = schema
             maxOutputTokens = 2_048
-            // Russian comes out with misspelled words at the higher value; the story seed already adds variety.
-            temperature = if (request.storyLanguage == "Russian") 0.85f else 1.15f
+            temperature = storyTemperature(request.storyLanguage, usual = 1.15f)
             topP = 0.95f
         }
-        val seed = StorySeed.random(conditions.light)
+        val seed = ideas.next(conditions.light)
         val preferences = buildJsonObject {
             put("availableMinutes", request.durationMinutes)
             put("mood", request.mood.name)
@@ -94,7 +103,7 @@ class FirebaseAdventureGenerator(private val places: PhotonPlacesService = Photo
                 requestOptions = RequestOptions(timeoutInMillis = timeoutMillis),
             )
             AdventureResponseParser.parse(model.generateContent(message).text.orEmpty(), request, chapterPlaces)
-        }
+        }.also { ideas.used(seed) }
     }
 }
 
@@ -151,7 +160,9 @@ internal val PlaceTypeRules = """
     A Park or Square is a named mapped place. A Fountain may be switched off, so never depend on running
     water. A Viewpoint is a spot with a view. An Artwork is a sculpture, mural, or other public art, and
     everything known about it is its name: never state how it looks, what it is made of, who made it, or
-    its history, and let the player discover that by looking. When the name of a place suggests a memorial,
+    its history, and let the player discover that by looking. A Castle is a castle, fortress, or palace, perhaps
+    closed or in ruins: the player looks at it from the public paths outside and never enters or climbs it. A
+    City gate is a historic gate in a street, or what is left of one. When the name of a place suggests a memorial,
     a war, a grave, or worship, keep the task there quiet and respectful, and never joke about the place.
     When it is a person's name, never turn that person into a character or invent anything about them.
 """.trimIndent()
@@ -164,6 +175,7 @@ internal val WalkConditionRules = """
     on lit paths, and never send them into or towards a dark corner, nook, alley, or path, even in the story.
     They may be walking alone at night, so keep the mood cosy: nobody watches, follows, hunts, or threatens them.
     The player keeps their eyes open and stays aware of the surroundings, also while listening.
+    Never have them face or look at the sun, in any light: directions come from shadows or the wind.
 """.trimIndent()
 
 private val AdventureInstructions = """
@@ -216,12 +228,20 @@ private val AdventureInstructions = """
     All activities must be free and outdoors, so report zero estimated cost.
 """.trimIndent() + "\n\n$PlaceTypeRules\n\n$WalkConditionRules"
 
+/**
+ * Russian comes out with misspelled words, stray English ones, and odd phrases at the [usual] value.
+ * Stories stay different from each other, because each has its own seed.
+ */
+internal fun storyTemperature(storyLanguage: String, usual: Float): Float =
+    if (storyLanguage.equals("Russian", ignoreCase = true)) minOf(0.5f, usual) else usual
+
 /** Only Russian requests see Cyrillic examples, so they cannot pull an English story into Russian. */
 internal fun languageHint(storyLanguage: String, placeNames: List<String>): String =
     if (storyLanguage.equals("Russian", ignoreCase = true)) {
         " Address the player as \"ты\", never \"вы\". The player's gender is unknown: never describe the player with " +
             "past-tense verbs, short adjectives or nouns that show gender (not \"ты нашёл\", \"ты должен\", \"герой\"). " +
             "Use the present, the imperative or a noun instead (\"найди\", \"тебе нужно\", \"твоя находка\"). " +
+            "Every word is a correctly spelled Russian word: never leave a foreign word inside a sentence. " +
             "Do not write the names of the mapped places in any chapter field, because the app shows the name above " +
             "each chapter: call the place \"здесь\", \"площадь\", \"сквер\", \"парк\" or \"фонтан\" in the right case."
     } else if (placeNames.any { it.hasOtherLettersThanLatin() }) {
@@ -238,7 +258,7 @@ private fun String.hasOtherLettersThanLatin(): Boolean = codePoints().anyMatch {
 
 internal data class StorySeed(val genre: String, val hook: String, val taskStyles: List<String>) {
     companion object {
-        private const val SUN_TASK = "track a direction using the sun, wind, or shadows"
+        private const val SUN_TASK = "track a direction using shadows or the wind"
         private const val SECRET_BASE_TASK = "choose a secret base and justify it"
 
         /** The first needs shadows, and the second sends the player looking for a hidden corner. */
@@ -262,7 +282,7 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
             "a stranger's diary describes this place differently", "a statue is bored and wants a story",
         )
         private val taskStyles = listOf(
-            "listen with open eyes and note three different sounds", "count something and use the number",
+            "listen with open eyes and write down three sounds", "count something and use the number",
             "time how long something takes", "pick a winner between two things by your own criteria",
             "invent a name and a backstory for an object", "walk a small loop and note what changes",
             "find something older than the player and something newer", "make a tiny map of the spot",
@@ -273,10 +293,24 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
             SUN_TASK, "leave an imaginary mark of the quest",
         )
 
-        fun random(light: WalkLight = WalkLight.DAYLIGHT, random: Random = Random.Default): StorySeed = StorySeed(
-            genre = genres.random(random),
-            hook = hooks.random(random),
-            taskStyles = taskStyles.filter { light == WalkLight.DAYLIGHT || it !in DAYLIGHT_TASKS }.shuffled(random).take(3),
-        )
+        /** Leaves out what is in [recent], newest first, as long as there is still something to choose from. */
+        fun random(
+            light: WalkLight = WalkLight.DAYLIGHT,
+            random: Random = Random.Default,
+            recent: List<String> = emptyList(),
+        ): StorySeed {
+            fun List<String>.fresh(): List<String> {
+                val used = recent.filter { it in this }.distinct()
+                return this - used.take(size - MIN_CHOICES).toSet()
+            }
+            return StorySeed(
+                genre = genres.fresh().random(random),
+                hook = hooks.fresh().random(random),
+                taskStyles = taskStyles.filter { light == WalkLight.DAYLIGHT || it !in DAYLIGHT_TASKS }
+                    .fresh().shuffled(random).take(3),
+            )
+        }
+
+        private const val MIN_CHOICES = 5
     }
 }

@@ -1,5 +1,6 @@
 package com.example.sidequest.domain.adventure
 
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.math.abs
@@ -9,6 +10,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 enum class WalkLight { DAYLIGHT, TWILIGHT, DARK }
+
+/** Whether an adventure started now is mostly walked without daylight. */
+fun Adventure.isWalkAfterSunset(now: Instant = Instant.now()): Boolean {
+    val start = chapters.stops.firstOrNull() ?: return false
+    val middle = now + Duration.ofMinutes(estimatedDurationMinutes / 2L)
+    return WalkConditions.at(start.latitude, start.longitude, middle).light != WalkLight.DAYLIGHT
+}
 
 /** What it is like outside: [season] is null in the tropics, where the four seasons mean little. */
 data class WalkConditions(val season: String?, val light: WalkLight) {
