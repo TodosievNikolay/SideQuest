@@ -97,7 +97,7 @@ internal fun JsonObject.requiredText(key: String, maxLength: Int): String {
     if (value?.isString != true) {
         throw InvalidAdventureResponseException("$key must be a string.")
     }
-    val trimmed = value.content.trim()
+    val trimmed = value.content.trim().withInformalCommands()
     if (trimmed.isEmpty() || trimmed.length > maxLength) {
         throw InvalidAdventureResponseException("$key has ${trimmed.length} characters, expected 1 to $maxLength.")
     }

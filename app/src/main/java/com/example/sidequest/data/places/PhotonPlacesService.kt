@@ -62,9 +62,11 @@ private val PLACE_CATEGORIES = mapOf(
  * The kind of place, or null for one that is no use as a stop. A sight with a house number belongs to a building:
  * such sculptures are often indoors and such viewpoints on a roof with an entrance fee, so they are left out.
  */
-private fun placeCategory(key: String, value: String, houseNumber: String): String? =
-    PLACE_CATEGORIES[key to value]?.takeUnless {
-        houseNumber.isNotBlank() && (it == QuestPlace.ARTWORK_CATEGORY || it == QuestPlace.VIEWPOINT_CATEGORY)
+private fun placeCategory(key: String, value: String, name: String, houseNumber: String): String? =
+    when (val category = PLACE_CATEGORIES[key to value]) {
+        QuestPlace.ARTWORK_CATEGORY -> category.takeUnless { houseNumber.isNotBlank() || isSolemnName(name) }
+        QuestPlace.VIEWPOINT_CATEGORY -> category.takeUnless { houseNumber.isNotBlank() }
+        else -> category
     }
 
 /**
@@ -504,7 +506,8 @@ internal object PhotonResponseParser {
         features(json).mapNotNull { feature ->
             val properties = feature["properties"] as? JsonObject ?: return@mapNotNull null
             val category = placeCategory(
-                properties.text("osm_key"), properties.text("osm_value"), properties.text("housenumber"),
+                properties.text("osm_key"), properties.text("osm_value"),
+                properties.text("name"), properties.text("housenumber"),
             ) ?: return@mapNotNull null
             if (properties.isAbroadFrom(city)) return@mapNotNull null
             val coordinates = feature.coordinates() ?: return@mapNotNull null
@@ -628,7 +631,7 @@ internal object NominatimResponseParser {
     fun places(json: String, city: QuestCity, radiusKm: Double): List<QuestPlace> =
         entries(json).mapNotNull { entry ->
             val houseNumber = (entry["address"] as? JsonObject)?.text("house_number").orEmpty()
-            val category = placeCategory(entry.text("category"), entry.text("type"), houseNumber)
+            val category = placeCategory(entry.text("category"), entry.text("type"), entry.text("name"), houseNumber)
                 ?: return@mapNotNull null
             val coordinates = entry.coordinates() ?: return@mapNotNull null
             if (distanceKm(city.latitude, city.longitude, coordinates.first, coordinates.second) > radiusKm) {

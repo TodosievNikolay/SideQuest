@@ -70,6 +70,19 @@ class PhotonResponseParserTest {
     }
 
     @Test
+    fun aReligiousSculptureIsNoStopButAParkOrAViewMayHaveSuchAName() {
+        val places = PhotonResponseParser.places(
+            collection(
+                feature(1, "Figura Maryi", "tourism", "artwork", "Poland", 21.001, 52.23),
+                feature(2, "Memorial Park", "leisure", "park", "Poland", 21.001, 52.23),
+                feature(3, "Wzgórze Trzech Krzyży", "tourism", "viewpoint", "Poland", 21.001, 52.23),
+            ),
+            city, 1.0,
+        )
+        assertEquals(setOf("Memorial Park", "Wzgórze Trzech Krzyży"), places.map { it.name }.toSet())
+    }
+
+    @Test
     fun aSightInsideABuildingIsNoStop() {
         fun photon(id: Int, value: String, address: String) = """{"properties":{"osm_type":"N","osm_id":$id,
             "name":"Sight $id","osm_key":"tourism","osm_value":"$value","country":"Poland"$address},

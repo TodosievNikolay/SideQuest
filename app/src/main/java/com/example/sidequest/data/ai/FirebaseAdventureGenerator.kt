@@ -160,8 +160,8 @@ internal val WalkConditionRules = """
     season and light describe the walk. Fit the story and the tasks to them without naming a date. In
     winter, choose tasks that keep the player moving and need only a few written words, and never depend on
     leaves, flowers, snow, or sitting down. When light is TWILIGHT or DARK, never depend on the sun, shadows,
-    or anything distant or unlit: use sounds, street lamps, lit windows, and things close by, and keep the
-    player on lit paths.
+    or anything distant or unlit: use sounds, street lamps, lit windows, and things close by. Keep the player
+    on lit paths, and never send them into or towards a dark corner, nook, alley, or path, even in the story.
 """.trimIndent()
 
 private val AdventureInstructions = """
