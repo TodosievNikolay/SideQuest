@@ -1,17 +1,20 @@
 <resources>
     <string name="walk_at_least_m">Между точками от %1$d м</string>
     <string name="walk_at_least_km">Между точками от %1$s км</string>
+    <string name="place_kind_fountain">Фонтан</string>
+    <string name="place_kind_viewpoint">Смотровая площадка</string>
+    <string name="place_kind_artwork">Скульптура, мурал или другой арт-объект</string>
     <string name="open_whole_route">Показать весь маршрут</string>
     <string name="take_photo">Сделать фото</string>
     <string name="retake_photo">Переснять</string>
     <string name="camera_unavailable">Приложение камеры не найдено. Выбери готовое фото.</string>
     <string name="change_place">Сюда не попасть?</string>
     <string name="change_place_title">Заменить эту точку?</string>
-    <string name="change_place_message">SideQuest найдёт рядом другой парк или площадь, а ИИ придумает новое задание. Заметка и фото этой главы останутся.</string>
+    <string name="change_place_message">SideQuest найдёт рядом другое место, а ИИ придумает новое задание. Заметка и фото этой главы останутся.</string>
     <string name="change_place_confirm">Заменить</string>
     <string name="change_place_cancel">Оставить эту</string>
     <string name="change_place_working">Ищем другую точку…</string>
     <string name="change_place_done">Новая точка и новое задание. Проверь маршрут перед выходом.</string>
-    <string name="change_place_none">Других парков и площадей рядом на карте нет. Выполни задание в любом открытом месте поблизости — это тоже засчитается.</string>
+    <string name="change_place_none">Других подходящих мест рядом на карте нет. Выполни задание в любом открытом месте поблизости — это тоже засчитается.</string>
     <string name="change_place_failed">Не удалось заменить точку. Проверь интернет и попробуй ещё раз или выполни задание в любом открытом месте поблизости.</string>
 </resources>

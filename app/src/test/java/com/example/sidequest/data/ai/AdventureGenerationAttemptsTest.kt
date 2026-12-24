@@ -3,9 +3,11 @@ package com.example.sidequest.data.ai
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.InvalidAdventureResponseException
+import com.example.sidequest.domain.adventure.WalkLight
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -216,6 +218,15 @@ class AdventureGenerationAttemptsTest {
         assertTrue("Never copy" in languageHint("English", listOf("City Garden", "Рибна площа")))
         assertTrue("Never copy" in languageHint("English", listOf("Πλατεία Συντάγματος")))
         assertFalse("Never copy" in languageHint("Russian", listOf("Рибна площа")))
+    }
+
+    @Test
+    fun afterDarkNoTaskNeedsTheSun() {
+        fun styles(light: WalkLight) = (0..200).flatMap { StorySeed.random(light, Random(it)).taskStyles }.toSet()
+
+        assertTrue(StorySeed.SUN_TASK in styles(WalkLight.DAYLIGHT))
+        assertEquals(setOf(StorySeed.SUN_TASK), styles(WalkLight.DAYLIGHT) - styles(WalkLight.DARK))
+        assertEquals(styles(WalkLight.DARK), styles(WalkLight.TWILIGHT))
     }
 
     @Test

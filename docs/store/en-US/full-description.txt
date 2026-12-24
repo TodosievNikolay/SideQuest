@@ -1,4 +1,4 @@
-SideQuest turns an ordinary walk into a small adventure. Choose a city, how much time you have and the mood you’re in, and AI writes a story in three chapters. Each chapter takes you to a real park or square on the map and gives you something to do there: listen, count, sketch, look closer.
+SideQuest turns an ordinary walk into a small adventure. Choose a city, how much time you have and the mood you’re in, and AI writes a story in three chapters. Each chapter takes you to a real place on the map, such as a park, a square, a fountain or a sculpture, and gives you something to do there: listen, count, sketch, look closer.
 
 YOUR DISCOVERIES CHANGE THE STORY
 After each task, write down what you noticed. The next chapter picks up your discovery, and the ending brings all three together, so two people on the same walk end up with different stories.
@@ -10,6 +10,7 @@ MADE FOR WALKING
 • A stop is closed or hard to reach? Swap it for another one nearby
 • Have the chapter read aloud and keep your phone in your pocket
 • An adventure you’ve started can be played offline
+• After dark, stops on squares come before parks, and the tasks suit the season
 • Light theme for a sunny street, dark theme for the evening
 
 KEEP WHAT YOU FIND

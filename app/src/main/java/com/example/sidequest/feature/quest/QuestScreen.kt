@@ -795,6 +795,13 @@ internal fun QuestChapterCard(
                         color = MaterialTheme.colorScheme.secondary,
                         style = MaterialTheme.typography.titleMedium,
                     )
+                    placeKind(place)?.let { kind ->
+                        Text(
+                            text = kind,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     if (place.isSettlementArea) {
                         Text(
                             text = stringResource(R.string.settlement_area_note),
@@ -836,6 +843,15 @@ internal fun QuestChapterCard(
         }
     }
 }
+
+/** What to look for on arrival, when the name alone doesn't tell: "Cat with a tablet" is a sculpture. */
+@Composable
+private fun placeKind(place: QuestPlace): String? = when (place.category) {
+    QuestPlace.FOUNTAIN_CATEGORY -> stringResource(R.string.place_kind_fountain)
+    QuestPlace.VIEWPOINT_CATEGORY -> stringResource(R.string.place_kind_viewpoint)
+    QuestPlace.ARTWORK_CATEGORY -> stringResource(R.string.place_kind_artwork)
+    else -> null
+}?.takeUnless { place.name.contains(it, ignoreCase = true) }
 
 @Composable
 internal fun MappedPlacesNotice() {

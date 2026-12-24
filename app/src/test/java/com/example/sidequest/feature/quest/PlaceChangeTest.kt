@@ -31,8 +31,8 @@ class PlaceChangeTest {
 
     private fun node(id: Int) = compose.onNodeWithText(compose.activity.getString(id))
 
-    private fun show(category: String = "Square") {
-        val place = QuestPlace("way:1", "Senate Square", category, 55.75, 37.62, "https://www.openstreetmap.org/way/1")
+    private fun show(category: String = "Square", name: String = "Senate Square") {
+        val place = QuestPlace("way:1", name, category, 55.75, 37.62, "https://www.openstreetmap.org/way/1")
         val quest = QuestProgress(
             adventure = Adventure(
                 id = "quest", title = "The Bell", introduction = "Find the bell.",
@@ -92,6 +92,20 @@ class PlaceChangeTest {
         compose.waitForIdle()
         node(R.string.change_place_failed).assertExists()
         node(R.string.change_place).assertExists()
+    }
+
+    @Test
+    fun aSightSaysWhatToLookFor() {
+        show(category = QuestPlace.ARTWORK_CATEGORY, name = "Cat with a Tablet")
+        node(R.string.place_kind_artwork).assertExists()
+        node(R.string.change_place).assertExists()
+    }
+
+    @Test
+    fun aNameThatAlreadySaysTheKindIsNotRepeated() {
+        show(category = QuestPlace.FOUNTAIN_CATEGORY, name = "Lion fountain")
+        node(R.string.place_kind_fountain).assertDoesNotExist()
+        compose.onNodeWithText("Lion fountain").assertExists()
     }
 
     @Test

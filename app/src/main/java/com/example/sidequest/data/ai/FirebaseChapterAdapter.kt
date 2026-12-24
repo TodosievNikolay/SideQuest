@@ -7,6 +7,7 @@ import com.example.sidequest.domain.adventure.EpilogueParser
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.domain.adventure.StoryScript
+import com.example.sidequest.domain.adventure.WalkConditions
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
@@ -108,6 +109,8 @@ private fun QuestProgress.contextJson(newPlace: QuestPlace? = null): JsonObject 
     put("totalAdventureCostPln", adventure.estimatedCostPln)
     if (!isComplete) put(if (newPlace == null) "chapterToAdapt" else "chapterToMove", completedChapters + 1)
     newPlace?.let { put("newLocation", it.toJson()) }
+    // The sun may have set since the adventure was written.
+    (newPlace ?: currentChapter?.place)?.let { putConditions(WalkConditions.at(it.latitude, it.longitude)) }
     put("chapters", buildJsonArray {
         adventure.chapters.forEachIndexed { index, chapter ->
             add(buildJsonObject {
@@ -198,16 +201,15 @@ private val adaptationInstructions = """
 """.trimIndent() + "\n\n$untrustedDataRules\n\n" + """
     The app owns the mapped location, progression, and rewards. Adapt the task at the original location
     of chapterToAdapt. Never create destinations, coordinates, addresses, travel routes, businesses, hours,
-    prices, or claims of verified access. Park and Square are named mapped places. Settlement area is a
-    settlement reference point: continue at the same public spot the player chose nearby. Reaching that
+    prices, or claims of verified access. Settlement area is a settlement reference point: continue at the same public spot the player chose nearby. Reaching that
     exact pin is unnecessary. For a chapter without a mapped location, use the existing public surroundings
     and give no real-world destination. The app displays location and map links separately.
-""".trimIndent() + "\n\n$taskRules"
+""".trimIndent() + "\n\n$PlaceTypeRules\n\n$WalkConditionRules\n\n$taskRules"
 
 private val moveInstructions = """
     Rewrite exactly one chapter of this fictional exploration adventure, chapterToMove, in vivid, concise
     prose, written in the same language as adventureTitle and promisedGoal. The player could not get to the
-    chapter's mappedLocation, so the app has chosen newLocation, a public park or square nearby. Set the
+    chapter's mappedLocation, so the app has chosen newLocation, another public place nearby. Set the
     whole chapter at newLocation and never mention the old place, a closure, or a change of plan.
     Address the player informally and consistently. Keep the genre, tone, and narrator voice.
 
@@ -221,7 +223,7 @@ private val moveInstructions = """
     The app owns the mapped location, progression, and rewards, and displays the place name and map links
     separately. Never create destinations, coordinates, addresses, travel routes, businesses, hours, prices,
     facts about landmarks, or claims of verified access.
-""".trimIndent() + "\n\n$untrustedDataRules\n\n$taskRules"
+""".trimIndent() + "\n\n$PlaceTypeRules\n\n$WalkConditionRules\n\n$untrustedDataRules\n\n$taskRules"
 
 private val endingInstructions = """
     Write the closing scene of this fictional exploration adventure in the same language as adventureTitle and

@@ -58,7 +58,7 @@ class PhotonResponseParserTest {
             feature(2, "Central Square", "place", "square", "Poland", 21.001, 52.23),
             feature(3, "Outside Radius", "leisure", "park", "Poland", 23.0, 52.23),
             feature(4, "Different Country", "leisure", "park", "Germany", 21.001, 52.23),
-            feature(5, "Inside a Museum", "tourism", "artwork", "Poland", 21.001, 52.23),
+            feature(5, "City Museum", "tourism", "museum", "Poland", 21.001, 52.23),
             feature(0, "Invalid Source", "leisure", "park", "Poland", 21.001, 52.23),
             feature(2, "Duplicate Square", "place", "square", "Poland", 21.001, 52.23),
         )
@@ -67,6 +67,36 @@ class PhotonResponseParserTest {
 
         assertEquals(listOf("Central Square", "Further Park"), places.map { it.name })
         assertEquals(listOf("Square", "Park"), places.map { it.category })
+    }
+
+    @Test
+    fun aSightInsideABuildingIsNoStop() {
+        fun photon(id: Int, value: String, address: String) = """{"properties":{"osm_type":"N","osm_id":$id,
+            "name":"Sight $id","osm_key":"tourism","osm_value":"$value","country":"Poland"$address},
+            "geometry":{"type":"Point","coordinates":[21.001,52.23]}}"""
+        fun nominatim(id: Int, type: String, address: String) = """{"osm_type":"node","osm_id":$id,"lat":"52.23",
+            "lon":"21.001","category":"tourism","type":"$type","name":"Sight $id","address":{$address}}"""
+
+        val street = ""","street":"Long Street""""
+        val fromPhoton = PhotonResponseParser.places(
+            collection(
+                photon(1, "artwork", street), photon(2, "artwork", street + ""","housenumber":"4""""),
+                photon(3, "viewpoint", street), photon(4, "viewpoint", street + ""","housenumber":"1""""),
+            ),
+            city, 1.0,
+        )
+        val fromNominatim = NominatimResponseParser.places(
+            "[" + listOf(
+                nominatim(1, "artwork", """"road":"Long Street""""),
+                nominatim(2, "artwork", """"road":"Long Street","house_number":"4""""),
+                nominatim(3, "viewpoint", ""), nominatim(4, "viewpoint", """"house_number":"1""""),
+            ).joinToString() + "]",
+            city, 1.0,
+        )
+
+        val expected = mapOf("Sight 1" to "Artwork", "Sight 3" to "Viewpoint")
+        assertEquals(expected, fromPhoton.associate { it.name to it.category })
+        assertEquals(expected, fromNominatim.associate { it.name to it.category })
     }
 
     @Test
