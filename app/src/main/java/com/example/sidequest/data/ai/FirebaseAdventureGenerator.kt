@@ -132,7 +132,7 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
                         "Why this step matters to the story. At most ${AdventureResponseParser.ASKED_STORY_CONTEXT_LENGTH} characters.",
                     ),
                     "mission" to Schema.string(
-                        "One specific action in a public space. At most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
+                        "One specific action in a public space, done with open eyes. At most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
                     ),
                     "completionCriteria" to Schema.string(
                         "An observable result that marks the task done. At most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
@@ -163,7 +163,7 @@ internal val WalkConditionRules = """
     or anything distant or unlit: use sounds, street lamps, lit windows, and things close by. Keep the player
     on lit paths, and never send them into or towards a dark corner, nook, alley, or path, even in the story.
     They may be walking alone at night, so keep the mood cosy: nobody watches, follows, hunts, or threatens them.
-    Never ask the player to close their eyes, by day either.
+    The player keeps their eyes open and stays aware of the surroundings, also while listening.
 """.trimIndent()
 
 private val AdventureInstructions = """
@@ -262,7 +262,7 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
             "a stranger's diary describes this place differently", "a statue is bored and wants a story",
         )
         private val taskStyles = listOf(
-            "listen and record three different sounds", "count something and use the number",
+            "listen with open eyes and note three different sounds", "count something and use the number",
             "time how long something takes", "pick a winner between two things by your own criteria",
             "invent a name and a backstory for an object", "walk a small loop and note what changes",
             "find something older than the player and something newer", "make a tiny map of the spot",

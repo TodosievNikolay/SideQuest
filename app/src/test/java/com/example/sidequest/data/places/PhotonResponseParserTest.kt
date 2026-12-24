@@ -70,11 +70,12 @@ class PhotonResponseParserTest {
     }
 
     @Test
-    fun aReligiousSculptureIsNoStopButAParkOrAViewMayHaveSuchAName() {
+    fun aReligiousSculptureOrASquareOfVictimsIsNoStop() {
         val places = PhotonResponseParser.places(
             collection(
                 feature(1, "Figura Maryi", "tourism", "artwork", "Poland", 21.001, 52.23),
                 feature(2, "Memorial Park", "leisure", "park", "Poland", 21.001, 52.23),
+                feature(4, "Plac Ofiar Getta", "place", "square", "Poland", 21.001, 52.23),
                 feature(3, "Wzgórze Trzech Krzyży", "tourism", "viewpoint", "Poland", 21.001, 52.23),
             ),
             city, 1.0,

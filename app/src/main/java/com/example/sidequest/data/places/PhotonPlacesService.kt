@@ -66,7 +66,7 @@ private fun placeCategory(key: String, value: String, name: String, houseNumber:
     when (val category = PLACE_CATEGORIES[key to value]) {
         QuestPlace.ARTWORK_CATEGORY -> category.takeUnless { houseNumber.isNotBlank() || isSolemnName(name) }
         QuestPlace.VIEWPOINT_CATEGORY -> category.takeUnless { houseNumber.isNotBlank() }
-        else -> category
+        else -> category.takeUnless { isPlaceOfMourning(name) }
     }
 
 /**

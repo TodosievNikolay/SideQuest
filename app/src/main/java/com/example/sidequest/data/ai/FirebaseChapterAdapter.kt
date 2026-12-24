@@ -149,7 +149,7 @@ private val chapterSchema = Schema.obj(
             "Why this step matters to the story now, using a recorded observation when there is one, at most ${AdventureResponseParser.ASKED_STORY_CONTEXT_LENGTH} characters.",
         ),
         "mission" to Schema.string(
-            "One concrete action at the chapter's location, at most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
+            "One concrete action at the chapter's location, done with open eyes, at most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
         ),
         "completionCriteria" to Schema.string(
             "An observable result, at most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
