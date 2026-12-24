@@ -4,6 +4,7 @@ import com.example.sidequest.BuildConfig
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.distanceKm
+import com.example.sidequest.domain.adventure.isCyrillic
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketTimeoutException

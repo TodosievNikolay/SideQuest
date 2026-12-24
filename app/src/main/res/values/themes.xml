@@ -1,6 +1,8 @@
 <resources>
-    <style name="Theme.SideQuest" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Base.SideQuest" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/app_background</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
+
+    <style name="Theme.SideQuest" parent="Base.SideQuest" />
 </resources>

@@ -77,6 +77,25 @@ class ExplorerProfileTest {
     }
 
     @Test
+    fun aCityVisitedInTwoLanguagesCountsOnce() {
+        val time = at(2026, 12, 1, 10)
+        fun visit(id: String, city: String, latitude: Double) = completed(id, time, city).let { quest ->
+            val stop = QuestPlace("node:$id", "Stop $id", "Square", latitude, 18.65, "https://www.openstreetmap.org/node/$id")
+            quest.copy(adventure = quest.adventure.copy(chapters = quest.adventure.chapters.map { it.copy(place = stop) }))
+        }
+        val twoCities = listOf(
+            visit("1", "Gdańsk, Pomeranian Voivodeship, Poland", 54.350),
+            visit("2", "Гданьск, Поморское воеводство, Польша", 54.355),
+            visit("3", "Гданьск, Поморское воеводство, Польша", 54.420),
+            visit("4", "Sopot, Pomeranian Voivodeship, Poland", 54.440),
+        )
+        assertFalse(Achievement.THREE_CITIES in ExplorerProfile.fromQuests(twoCities, now, zone).achievements)
+        // Neighbouring towns named in one alphabet stay different cities.
+        val threeCities = twoCities + visit("5", "Gdynia, Pomeranian Voivodeship, Poland", 54.450)
+        assertTrue(Achievement.THREE_CITIES in ExplorerProfile.fromQuests(threeCities, now, zone).achievements)
+    }
+
+    @Test
     fun photoAndQuestMilestonesUnlockAtTheirThresholds() {
         val time = at(2026, 12, 1, 10)
         val photoQuests = (1..5).map { number ->

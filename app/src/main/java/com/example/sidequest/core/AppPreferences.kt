@@ -3,6 +3,7 @@ package com.example.sidequest.core
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.example.sidequest.core.ui.ThemeMode
 import com.example.sidequest.domain.adventure.QuestCity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,16 @@ class AppPreferences(context: Context) {
 
     private val mutableCrashReportsEnabled = MutableStateFlow(prefs.getBoolean(KEY_CRASH_REPORTS, true))
     val crashReportsEnabled: StateFlow<Boolean> = mutableCrashReportsEnabled.asStateFlow()
+
+    private val mutableThemeMode = MutableStateFlow(
+        prefs.getString(KEY_THEME, null).let { saved -> ThemeMode.entries.firstOrNull { it.name == saved } } ?: ThemeMode.SYSTEM,
+    )
+    val themeMode: StateFlow<ThemeMode> = mutableThemeMode.asStateFlow()
+
+    fun setThemeMode(mode: ThemeMode) {
+        prefs.edit { putString(KEY_THEME, mode.name) }
+        mutableThemeMode.value = mode
+    }
 
     fun completeOnboarding() {
         prefs.edit { putBoolean(KEY_ONBOARDING, true) }
@@ -69,6 +80,7 @@ class AppPreferences(context: Context) {
         const val KEY_CRASH_REPORTS = "crash_reports_enabled"
         const val KEY_CACHED_PREMIUM = "cached_premium"
         const val KEY_GENERATIONS = "generation_timestamps"
+        const val KEY_THEME = "theme_mode"
         const val KEY_LAST_REVIEW_PROMPT = "last_review_prompt_at"
     }
 }

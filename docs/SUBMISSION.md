@@ -34,7 +34,7 @@ Photo input is optional. Selection creates a bounded private JPEG copy; the orig
 
 Interpretations describe visible details. They do not verify where a photograph was taken or prove that a mission was completed. Activities focus on quiet public-space observation, notes, and sketches. The app does not verify current public access, walking routes, hours, or prices. It asks the player to check access and the route before setting off.
 
-The journal is local to the device. Automatic Android backup and device transfer are disabled; there is no cloud journal sync. Uninstalling the app removes local data.
+The journal is local to the device. It is never part of a cloud backup and moves only straight to a new phone during its setup; there is no cloud journal sync. Uninstalling the app removes local data.
 
 ## Challenges and learning
 

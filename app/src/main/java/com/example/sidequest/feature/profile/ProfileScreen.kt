@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.example.sidequest.BuildConfig
 import com.example.sidequest.R
 import com.example.sidequest.core.ExternalLinks
+import com.example.sidequest.core.ui.ThemeMode
 import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.domain.adventure.Achievement
 import com.example.sidequest.domain.adventure.ExplorerProfile
@@ -62,6 +63,8 @@ fun ProfileScreen(
     premium: Boolean,
     crashReportsEnabled: Boolean,
     onCrashReportsChange: (Boolean) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onOpenPremium: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -90,7 +93,7 @@ fun ProfileScreen(
             )
         }
         if (showSettings) {
-            SettingsCard(premium, crashReportsEnabled, onCrashReportsChange, onOpenPremium)
+            SettingsCard(premium, crashReportsEnabled, onCrashReportsChange, themeMode, onThemeModeChange, onOpenPremium)
             val onDeviceRelevant = photoState.modelDownloading || photoState.modelDownloadFailed ||
                 photoState.availability == OnDeviceAvailability.AVAILABLE ||
                 photoState.availability == OnDeviceAvailability.DOWNLOADABLE ||
@@ -245,6 +248,8 @@ private fun SettingsCard(
     premium: Boolean,
     crashReportsEnabled: Boolean,
     onCrashReportsChange: (Boolean) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onOpenPremium: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -254,6 +259,7 @@ private fun SettingsCard(
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) AppLanguagePicker()
+            ThemePicker(themeMode, onThemeModeChange)
             Text(
                 text = when {
                     premium -> stringResource(R.string.premium_active)
@@ -302,6 +308,36 @@ private fun SettingsCard(
                 text = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemePicker(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Text(
+        stringResource(R.string.profile_theme),
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ThemeMode.entries.forEach { mode ->
+            FilterChip(
+                selected = mode == selected,
+                onClick = { if (mode != selected) onSelect(mode) },
+                label = {
+                    Text(
+                        stringResource(
+                            when (mode) {
+                                ThemeMode.SYSTEM -> R.string.profile_theme_system
+                                ThemeMode.LIGHT -> R.string.profile_theme_light
+                                ThemeMode.DARK -> R.string.profile_theme_dark
+                            },
+                        ),
+                    )
+                },
             )
         }
     }

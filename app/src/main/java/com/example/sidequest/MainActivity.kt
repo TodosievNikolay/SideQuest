@@ -1,15 +1,14 @@
 package com.example.sidequest
 
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +39,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.sidequest.core.AppServices
 import com.example.sidequest.core.AppShortcut
 import com.example.sidequest.core.ui.SideQuestTheme
+import com.example.sidequest.core.ui.ThemeMode
+import com.example.sidequest.core.ui.applyWindowTheme
 import com.example.sidequest.data.billing.SubscriptionPlan
 import com.example.sidequest.feature.onboarding.OnboardingScreen
 import com.example.sidequest.feature.paywall.PaywallScreen
@@ -87,12 +88,18 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        val systemInDark =
+            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        with(AppServices.preferences.themeMode.value) {
+            // The choice may have moved here from an old phone, but Android's own copy of it stays there.
+            applyToLaunchScreen(this@MainActivity)
+            applyWindowTheme(isDark(systemInDark))
+        }
         setContent {
-            SideQuestTheme {
+            val themeMode by AppServices.preferences.themeMode.collectAsStateWithLifecycle()
+            val dark = themeMode.isDark(isSystemInDarkTheme())
+            LaunchedEffect(dark) { applyWindowTheme(dark) }
+            SideQuestTheme(dark) {
                 val shortcut by shortcutRequest.collectAsStateWithLifecycle()
                 SideQuestApp(
                     adventureViewModel,
@@ -160,12 +167,17 @@ private fun SideQuestApp(
     val onboardingCompleted by AppServices.preferences.onboardingCompleted.collectAsStateWithLifecycle()
     val crashReportsEnabled by AppServices.preferences.crashReportsEnabled.collectAsStateWithLifecycle()
     val premium by AppServices.billing.premium.collectAsStateWithLifecycle()
+    val themeMode by AppServices.preferences.themeMode.collectAsStateWithLifecycle()
     val storeState by AppServices.billing.storeState.collectAsStateWithLifecycle()
     val purchaseState by AppServices.billing.purchaseState.collectAsStateWithLifecycle()
     val quotaStatus by adventureViewModel.quotaStatus.collectAsStateWithLifecycle()
     val setCrashReports = { enabled: Boolean ->
         AppServices.preferences.setCrashReportsEnabled(enabled)
         AppServices.applyCrashReportingConsent(context)
+    }
+    val setThemeMode = { mode: ThemeMode ->
+        AppServices.preferences.setThemeMode(mode)
+        mode.applyToLaunchScreen(context)
     }
     val openPremium = {
         if (destination != Destination.PAYWALL) paywallReturn = destination
@@ -404,6 +416,8 @@ private fun SideQuestApp(
                         premium = premium,
                         crashReportsEnabled = crashReportsEnabled,
                         onCrashReportsChange = setCrashReports,
+                        themeMode = themeMode,
+                        onThemeModeChange = setThemeMode,
                         onOpenPremium = openPremium,
                         onBack = goHome,
                         modifier = contentModifier,

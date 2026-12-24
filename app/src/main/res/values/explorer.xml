@@ -22,4 +22,8 @@
     <string name="profile_language_system">Device default</string>
     <string name="profile_language_english">English</string>
     <string name="profile_language_russian">Русский</string>
+    <string name="profile_theme">Theme</string>
+    <string name="profile_theme_system">Device default</string>
+    <string name="profile_theme_light">Light</string>
+    <string name="profile_theme_dark">Dark</string>
 </resources>

@@ -9,6 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -22,7 +24,13 @@ fun Brand(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(painterResource(R.drawable.ic_trail), contentDescription = null, modifier = Modifier.size(32.dp))
+        Image(
+            painterResource(R.drawable.ic_trail),
+            contentDescription = null,
+            modifier = Modifier.size(32.dp),
+            // The two pale colours of the trail are made for a dark background.
+            colorFilter = MaterialTheme.colorScheme.run { if (background.luminance() > 0.5f) ColorFilter.tint(primary) else null },
+        )
         Text(
             text = stringResource(R.string.app_name),
             color = MaterialTheme.colorScheme.primary,

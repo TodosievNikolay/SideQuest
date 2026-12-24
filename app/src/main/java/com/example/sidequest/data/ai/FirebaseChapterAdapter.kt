@@ -28,7 +28,6 @@ class FirebaseChapterAdapter {
             quest = quest,
             task = "Adapt the next chapter using this saved adventure and discovery data.",
             instructions = adaptationInstructions,
-            context = quest.contextJson(),
         ) { ChapterAdaptationParser.parse(it, quest) }
     }
 
@@ -37,14 +36,14 @@ class FirebaseChapterAdapter {
         quest = quest,
         task = "Rewrite the current chapter of this saved adventure for newLocation.",
         instructions = moveInstructions,
-        context = quest.contextJson(newPlace = place),
+        newPlace = place,
     ) { ChapterAdaptationParser.parseMoved(it, quest, place) }
 
     private suspend fun request(
         quest: QuestProgress,
         task: String,
         instructions: String,
-        context: JsonObject,
+        newPlace: QuestPlace? = null,
         parse: (String) -> AdventureChapter,
     ): AdventureChapter {
         val app = try {
@@ -59,8 +58,10 @@ class FirebaseChapterAdapter {
             maxOutputTokens = 1_024
             temperature = 0.9f
         }
+        val context = quest.contextJson(newPlace)
         val storyLanguage = quest.storyLanguage()
-        val prompt = "$task Write every text field in $storyLanguage.${languageHint(storyLanguage)}\n$context"
+        val placeNames = (quest.adventure.chapters.map { it.place } + newPlace).mapNotNull { it?.name }
+        val prompt = "$task Write every text field in $storyLanguage.${languageHint(storyLanguage, placeNames)}\n$context"
 
         return requestAdventureWithFallback(prompt) { modelName, timeoutMillis, message ->
             val model = ai.generativeModel(
