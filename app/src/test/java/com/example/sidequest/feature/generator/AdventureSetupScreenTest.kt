@@ -13,7 +13,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextInput
 import com.example.sidequest.R
 import com.example.sidequest.core.ui.SideQuestTheme
 import com.example.sidequest.data.billing.QuotaStatus
@@ -34,6 +34,7 @@ class AdventureSetupScreenTest {
     private var selected by mutableStateOf<QuestCity?>(null)
     private var search by mutableStateOf<CitySearchState>(CitySearchState.Idle)
     private val requests = mutableListOf<AdventureRequest>()
+    private val searches = mutableListOf<String>()
 
     private fun node(id: Int) = compose.onNodeWithText(compose.activity.getString(id))
 
@@ -42,7 +43,7 @@ class AdventureSetupScreenTest {
             AdventureSetupScreen(
                 state = AdventureGenerationState.Idle, onGenerate = { requests += it }, onBack = {},
                 citySearchState = search, selectedCity = selected,
-                onSearchCity = { search = CitySearchState.Found(listOf(gdansk), isPartial = false) },
+                onSearchCity = { searches += it; search = CitySearchState.Found(listOf(gdansk), isPartial = false) },
                 onSelectCity = { selected = it }, onCityQueryChanged = { selected = null; search = CitySearchState.Idle },
                 onUseLocation = {}, onLocationDenied = {},
                 quota = QuotaStatus(premium = false, remaining = 3, limit = 3, nextResetAtMillis = null), onOpenPremium = {},
@@ -71,14 +72,25 @@ class AdventureSetupScreenTest {
         node(R.string.find_city).assertDoesNotExist()
 
         node(R.string.change_city).performClick()
-        val field = compose.onNode(hasSetTextAction() and hasText("Warsaw"))
-        field.assertIsFocused().performTextReplacement("Gdansk")
+        // Typed at the cursor, the way a player does it.
+        node(R.string.city).assertIsFocused().performTextInput("Gdansk")
         compose.onNode(hasSetTextAction() and hasText("Gdansk")).assertIsFocused()
         node(R.string.find_city).performClick()
         compose.onNodeWithText("Gdańsk, Poland").performScrollTo().performClick()
 
         node(R.string.find_city).assertDoesNotExist()
         node(R.string.generate_adventure).performScrollTo().performClick()
+        assertEquals(listOf("Gdansk"), searches)
         assertEquals(listOf(gdansk), requests.map { it.city })
+    }
+
+    @Test
+    fun theOldCityStaysChosenUntilAnotherNameIsTyped() {
+        selected = warsaw
+        show()
+        node(R.string.change_city).performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.selected_city, "Warsaw, Poland")).assertExists()
+        node(R.string.generate_adventure).performScrollTo().performClick()
+        assertEquals(listOf(warsaw), requests.map { it.city })
     }
 }

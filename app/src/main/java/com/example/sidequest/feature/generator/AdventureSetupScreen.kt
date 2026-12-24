@@ -90,11 +90,7 @@ fun AdventureSetupScreen(
     var mood by rememberSaveable { mutableStateOf(savedSetup?.mood ?: AdventureMood.ADVENTURE) }
     var isGroup by rememberSaveable { mutableStateOf(savedSetup?.party == AdventureParty.GROUP) }
     var interests by rememberSaveable { mutableStateOf(savedSetup?.interests.orEmpty()) }
-    var cityQuery by rememberSaveable { mutableStateOf(selectedCity?.name.orEmpty()) }
-    // A city picked from the results or found by location fills the field with its proper name.
-    LaunchedEffect(selectedCity) {
-        selectedCity?.let { cityQuery = it.name }
-    }
+    var cityQuery by rememberSaveable { mutableStateOf("") }
     // A city from last time, a search or the location is settled: the search only comes back when asked for.
     var changingCity by rememberSaveable(selectedCity?.id) { mutableStateOf(false) }
     val cityFocus = remember { FocusRequester() }
@@ -119,7 +115,11 @@ fun AdventureSetupScreen(
             fontWeight = FontWeight.Black,
         )
         if (selectedCity != null && !changingCity) {
-            SelectedCity(selectedCity, enabled = !generating, onChange = { changingCity = true })
+            SelectedCity(selectedCity, enabled = !generating, onChange = {
+                // Empty, because a new name would otherwise be typed next to the old one. The city stays chosen meanwhile.
+                cityQuery = ""
+                changingCity = true
+            })
         } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LaunchedEffect(Unit) { if (changingCity) cityFocus.requestFocus() }
             OutlinedTextField(
