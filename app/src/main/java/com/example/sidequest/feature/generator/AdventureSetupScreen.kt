@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,9 +19,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,10 +34,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -87,6 +94,9 @@ fun AdventureSetupScreen(
     LaunchedEffect(selectedCity) {
         selectedCity?.let { cityQuery = it.name }
     }
+    // A city from last time, a search or the location is settled: the search only comes back when asked for.
+    var changingCity by rememberSaveable(selectedCity?.id) { mutableStateOf(false) }
+    val cityFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val generating = state == AdventureGenerationState.Loading
     val lookupBusy = citySearchState == CitySearchState.Loading || citySearchState == CitySearchState.Locating
@@ -107,14 +117,17 @@ fun AdventureSetupScreen(
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Black,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (selectedCity != null && !changingCity) {
+            SelectedCity(selectedCity, enabled = !generating, onChange = { changingCity = true })
+        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LaunchedEffect(Unit) { if (changingCity) cityFocus.requestFocus() }
             OutlinedTextField(
                 value = cityQuery,
                 onValueChange = {
                     cityQuery = it.take(100)
                     onCityQueryChanged()
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(cityFocus),
                 label = { Text(stringResource(R.string.city)) },
                 supportingText = { Text(stringResource(R.string.city_search_hint)) },
                 enabled = !generating,
@@ -300,6 +313,37 @@ fun AdventureSetupScreen(
                 }
                 Text(stringResource(label))
             }
+            // A greyed-out button alone doesn't tell what is still missing.
+            if (selectedCity == null && !limitReached) {
+                Text(
+                    text = stringResource(R.string.generate_needs_city),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectedCity(city: QuestCity, enabled: Boolean, onChange: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_city), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary)
+            Text(
+                text = city.displayName,
+                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            TextButton(onClick = onChange, enabled = enabled) { Text(stringResource(R.string.change_city)) }
         }
     }
 }

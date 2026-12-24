@@ -1,0 +1,7 @@
+<resources>
+    <string name="share_picture">Отправить картинку</string>
+    <string name="share_text">Отправить текстом</string>
+    <string name="share_picture_drawing">Без фото</string>
+    <string name="share_picture_description">Картинка с названием и развязкой приключения «%1$s»</string>
+    <string name="share_picture_failed">Не удалось подготовить картинку. Приключение можно отправить текстом.</string>
+</resources>

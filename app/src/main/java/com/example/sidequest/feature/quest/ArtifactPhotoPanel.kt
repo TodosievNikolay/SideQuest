@@ -10,6 +10,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -49,6 +52,7 @@ import com.example.sidequest.feature.report.AiReportControl
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ArtifactPhotoPanel(
     questId: String,
@@ -104,14 +108,9 @@ internal fun ArtifactPhotoPanel(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
-                text = stringResource(R.string.photo_optional_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             artifact?.let { ArtifactPhotoPreview(it) }
-            if (hasCamera) {
-                OutlinedButton(
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (hasCamera) OutlinedButton(
                     onClick = {
                         cameraMissing = try {
                             val uri = store.newCapture()
@@ -129,29 +128,31 @@ internal fun ArtifactPhotoPanel(
                         }
                     },
                     enabled = !saving && !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                 ) {
                     Text(stringResource(if (artifact == null) R.string.take_photo else R.string.retake_photo))
                 }
-                if (cameraMissing) {
-                    Text(
-                        text = stringResource(R.string.camera_unavailable),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                OutlinedButton(
+                    onClick = {
+                        pickerQuestId = questId
+                        pickerChapterIndex = chapterIndex
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    enabled = !saving && !busy,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                ) {
+                    Text(stringResource(if (artifact == null) R.string.choose_photo else R.string.change_photo))
                 }
             }
-            OutlinedButton(
-                onClick = {
-                    pickerQuestId = questId
-                    pickerChapterIndex = chapterIndex
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
-                enabled = !saving && !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(if (artifact == null) R.string.choose_photo else R.string.change_photo))
+            if (cameraMissing) {
+                Text(
+                    text = stringResource(R.string.camera_unavailable),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             when (photoState.operation) {
                 PhotoOperation.IMPORTING -> PhotoProgress(R.string.photo_importing)

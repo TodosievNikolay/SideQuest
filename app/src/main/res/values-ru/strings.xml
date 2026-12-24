@@ -24,6 +24,8 @@
     <string name="location_unavailable">Не удалось определить местоположение. Включи геолокацию или введи город.</string>
     <string name="location_denied">Доступ к геолокации не разрешён. Введи город или разреши примерное местоположение в настройках.</string>
     <string name="location_not_found">Рядом не найден населённый пункт на карте. Введи город вручную.</string>
+    <string name="generate_needs_city">Чтобы создать приключение, сначала выбери город.</string>
+    <string name="change_city">Изменить</string>
     <string name="selected_city">Выбрано · %1$s</string>
     <string name="city_not_found">Такой город не найден. Попробуй добавить страну.</string>
     <string name="city_network_error">Не удалось найти города. Проверь подключение к интернету и попробуй снова.</string>
@@ -90,6 +92,7 @@
     <string name="adaptation_keep_original">Продолжить исходную главу</string>
     <string name="adaptation_applied">История обновлена по твоей находке</string>
     <string name="adaptation_original_kept">Продолжаем исходную главу. Твоя находка сохранена.</string>
+    <string name="story_so_far">Что было раньше</string>
     <string name="quest_discoveries">Твои находки</string>
     <string name="share_adventure">Поделиться приключением</string>
     <string name="share_adventure_heading">Моё приключение в SideQuest:</string>
@@ -107,7 +110,6 @@
     <string name="shortcut_journal_long">Журнал приключений</string>
     <string name="shortcut_continue_short">Продолжить</string>
     <string name="shortcut_continue_long">Продолжить приключение</string>
-    <string name="open_map">OpenStreetMap</string>
     <string name="settlement_area_name">Окрестности: %1$s</string>
     <string name="settlement_area_note">Метка показывает район населённого пункта. Выбери рядом общедоступное место и выполни там все три задания.</string>
     <string name="mapped_places_note">Места взяты из картографических данных. Перед выходом проверь доступ и пеший маршрут.</string>
@@ -158,9 +160,8 @@
     <string name="achievement_five_photos_description">Заверши пять миссий с фото находки.</string>
     <string name="achievement_ten_quests">Легенда города</string>
     <string name="achievement_ten_quests_description">Заверши десять приключений.</string>
-    <string name="artifact_photo">Фото находки</string>
+    <string name="artifact_photo">Фото находки (необязательно)</string>
     <string name="artifact_photo_description">Фото твоей находки</string>
-    <string name="photo_optional_hint">Можешь приложить фото найденного предмета или детали.</string>
     <string name="choose_photo">Выбрать фото</string>
     <string name="change_photo">Заменить фото</string>
     <string name="remove_photo">Удалить фото</string>

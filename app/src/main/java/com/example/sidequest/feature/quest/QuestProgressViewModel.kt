@@ -519,6 +519,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
                     val photoPaths = repository.deleteQuest(questId) ?: return@withContext false
                     drafts.discard(questId)
                     rejectedPlaces.discard(questId)
+                    AdventurePostcard.discard(getApplication())
                     onDeleted()
                     photoPaths.forEach { path ->
                         try {

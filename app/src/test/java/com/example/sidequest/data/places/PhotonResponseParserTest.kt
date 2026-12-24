@@ -106,6 +106,16 @@ class PhotonResponseParserTest {
         assertEquals("Warsaw, Poland", city.copy(region = "").displayName)
     }
 
+    @Test
+    fun placeNamesStartWithACapitalLikeAnyHeading() {
+        val photon = collection(feature(1, "парк Шевченка", "leisure", "park", "Poland", 21.001, 52.23))
+        assertEquals(listOf("Парк Шевченка"), PhotonResponseParser.places(photon, city, 2.0).map { it.name })
+
+        val nominatim = """[{"osm_type":"way","osm_id":2,"lat":"52.23","lon":"21.001",
+            "category":"leisure","type":"park","name":"сквер імені Лесі"}]"""
+        assertEquals(listOf("Сквер імені Лесі"), NominatimResponseParser.places(nominatim, city, 2.0).map { it.name })
+    }
+
     private fun collection(vararg features: String) = """{"features":[${features.joinToString()}]}"""
 
     private fun feature(

@@ -1,0 +1,7 @@
+<resources>
+    <string name="share_picture">Send picture</string>
+    <string name="share_text">Send as text</string>
+    <string name="share_picture_drawing">No photo</string>
+    <string name="share_picture_description">Picture with the title and ending of “%1$s”</string>
+    <string name="share_picture_failed">The picture couldn\'t be prepared. You can send the adventure as text.</string>
+</resources>

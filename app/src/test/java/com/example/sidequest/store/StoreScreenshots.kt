@@ -32,6 +32,8 @@ import com.example.sidequest.R
 import com.example.sidequest.core.ui.SideQuestTheme
 import com.example.sidequest.core.ui.ThemeMode
 import com.example.sidequest.data.billing.QuotaStatus
+import com.example.sidequest.data.quest.DiscoveryDraft
+import com.example.sidequest.data.quest.DiscoveryDraftStore
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
@@ -137,7 +139,12 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
     fun firstChapter() = capture("3-chapter") { Quest(active.copy(completedChapters = 0, discoveries = emptyList()), it) }
 
     @Test
-    fun changedChapter() = capture("4-discovery", scrollTo = R.string.report_ai_text) { Quest(active, it) }
+    fun changedChapter() {
+        // A chapter that follows from the first note, with the second one written and ready to be completed.
+        DiscoveryDraftStore(compose.activity)
+            .save(active.adventure.id, 1, DiscoveryDraft(sample.laterDiscoveries.first(), DiscoveryChoice.CONNECT))
+        capture("4-discovery", scrollTo = R.string.complete_mission) { Quest(active, it) }
+    }
 
     @Test
     fun journal() = capture("5-journal") {
