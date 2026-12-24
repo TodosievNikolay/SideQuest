@@ -32,6 +32,7 @@ internal data class QuestEntity(
     val startedAtEpochMillis: Long? = null,
     val completedAtEpochMillis: Long? = null,
     val abandonedAtEpochMillis: Long? = null,
+    val epilogue: String? = null,
 )
 
 @Entity(
@@ -375,6 +376,10 @@ internal abstract class QuestDao {
     @Query("UPDATE quest_discoveries SET adaptationState = 'KEPT_ORIGINAL' WHERE questId = :questId AND adaptationState = 'PENDING'")
     protected abstract suspend fun resolvePendingOnAbandon(questId: String): Int
 
+    /** Keeps the first ending written for a finished adventure. */
+    @Query("UPDATE quests SET epilogue = :epilogue WHERE id = :questId AND completedChapters = :chapterCount AND epilogue IS NULL")
+    abstract suspend fun saveEpilogue(questId: String, epilogue: String, chapterCount: Int): Int
+
     /**
      * Deletes a quest; chapters, discoveries and artifact rows go with it through the cascading foreign keys.
      * Returns the artifact photo paths the caller should remove, or null when no such quest existed.
@@ -394,7 +399,7 @@ internal abstract class QuestDao {
 
 @Database(
     entities = [QuestEntity::class, QuestChapterEntity::class, QuestDiscoveryEntity::class, QuestArtifactEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 internal abstract class QuestDatabase : RoomDatabase() {
@@ -463,6 +468,12 @@ internal abstract class QuestDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE quests ADD COLUMN epilogue TEXT")
+            }
+        }
+
         @Volatile
         private var instance: QuestDatabase? = null
 
@@ -471,7 +482,7 @@ internal abstract class QuestDatabase : RoomDatabase() {
                 context.applicationContext,
                 QuestDatabase::class.java,
                 "sidequest.db",
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build().also { instance = it }
         }
     }
 }

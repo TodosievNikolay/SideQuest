@@ -167,6 +167,8 @@ class StoryNarrator(context: Context) {
 
 /** The text read for a chapter: the adventure's introduction before the first one, then its story and task. */
 internal fun chapterNarration(quest: QuestProgress, chapterIndex: Int): List<String> {
+    // The ending follows the last chapter.
+    if (chapterIndex == quest.adventure.chapters.size) return listOfNotNull(quest.epilogue)
     val chapter: AdventureChapter = quest.adventure.chapters.getOrNull(chapterIndex) ?: return emptyList()
     return buildList {
         if (chapterIndex == 0) add(quest.adventure.introduction)

@@ -54,6 +54,9 @@ enum class QuestAdaptationState { IDLE, UPDATING, FAILED }
 /** Swapping the current chapter's stop for another one nearby. */
 enum class PlaceChangeState { IDLE, CHANGING, CHANGED, NONE_NEARBY, FAILED }
 
+/** Writing the ending of a finished adventure; whether it has one already is stored with the adventure. */
+enum class EpilogueStatus { IDLE, WRITING, FAILED }
+
 enum class PhotoOperation { IDLE, IMPORTING, ANALYZING }
 enum class PhotoError { IMPORT_FAILED, ANALYSIS_FAILED }
 
@@ -83,6 +86,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private val artifactAnalyzer = FirebaseArtifactAnalyzer()
     private var adaptationJob: Job? = null
     private var placeChangeJob: Job? = null
+    private val epilogueJobs = mutableMapOf<String, Job>()
     private var photoJob: Job? = null
     private var availabilityJob: Job? = null
     private var modelDownloadJob: Job? = null
@@ -121,6 +125,10 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private val mutablePlaceChangeState = MutableStateFlow(PlaceChangeState.IDLE)
     val placeChangeState = mutablePlaceChangeState.asStateFlow()
 
+    private val mutableEpilogueStatuses = MutableStateFlow<Map<String, EpilogueStatus>>(emptyMap())
+    /** By adventure ID, since an older adventure's ending can be written while another one is in progress. */
+    val epilogueStatuses = mutableEpilogueStatuses.asStateFlow()
+
     private val mutablePhotoState = MutableStateFlow(PhotoUiState())
     val photoState = mutablePhotoState.asStateFlow()
 
@@ -131,8 +139,9 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     private val mutableDeleteFailed = MutableStateFlow(false)
     val deleteFailed = mutableDeleteFailed.asStateFlow()
 
+    private var finishedAdventure = false
     private val mutableReviewRequested = MutableStateFlow(false)
-    /** True right after an adventure is finished when it is time to ask for a Play rating ([ReviewPolicy]). */
+    /** True after the player leaves a just finished adventure when it is time to ask for a Play rating ([ReviewPolicy]). */
     val reviewRequested = mutableReviewRequested.asStateFlow()
 
     init {
@@ -180,7 +189,8 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         if (expectedCompletedChapters + 1 < AdventureResponseParser.CHAPTER_COUNT) {
             launchAdaptation(questId, expectedCompletedChapters + 1)
         } else {
-            considerReviewPrompt()
+            finishedAdventure = true
+            writeEpilogue(questId)
         }
         QuestWriteState.IDLE
     }
@@ -193,7 +203,6 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     }
 
     private suspend fun considerReviewPrompt() {
-        // The adventure is already saved: a failure here must not report the chapter as unsaved.
         try {
             val completed = repository.journal.first().count(QuestProgress::isComplete)
             if (ReviewPolicy.shouldAsk(completed, AppServices.preferences.lastReviewPromptAt, System.currentTimeMillis())) {
@@ -203,6 +212,27 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
             throw error
         } catch (error: Exception) {
             Log.w("PlayReview", "Could not check the rating prompt (${error.javaClass.simpleName})")
+        }
+    }
+
+    /** Has the ending of a finished adventure written from its discoveries and saves it with the adventure. */
+    fun writeEpilogue(questId: String) {
+        if (epilogueJobs[questId]?.isActive == true) return
+        mutableEpilogueStatuses.update { it + (questId to EpilogueStatus.WRITING) }
+        epilogueJobs[questId] = viewModelScope.launch {
+            try {
+                val quest = repository.journal.first().firstOrNull { it.adventure.id == questId }
+                // Once saved, the ending replaces the status on the screen, so there is nothing to reset.
+                if (quest != null && quest.isComplete && quest.epilogue == null) {
+                    repository.saveEpilogue(questId, chapterAdapter.conclude(quest))
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                Log.w("QuestEnding", "Could not write the ending (${error.javaClass.simpleName})")
+                mutableEpilogueStatuses.update { it + (questId to EpilogueStatus.FAILED) }
+            }
         }
     }
 
@@ -399,6 +429,11 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         if (placeChangeState.value != PlaceChangeState.CHANGING) mutablePlaceChangeState.value = PlaceChangeState.IDLE
         // A local import or removal still belongs to the original quest and chapter after navigation.
         if (!photoState.value.savingPhoto) cancelPhotoOperation()
+        // Not earlier: Play's sheet would cover the ending of the story.
+        if (finishedAdventure) {
+            finishedAdventure = false
+            viewModelScope.launch { considerReviewPrompt() }
+        }
     }
 
     private fun cancelPhotoOperation() {
@@ -444,7 +479,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    /** Starts reading a chapter aloud, or stops if that chapter is already being read. */
+    /** Starts reading a chapter aloud, or stops if it is already being read. The ending follows the last chapter. */
     fun toggleNarration(quest: QuestProgress, chapterIndex: Int) {
         val key = narrationKey(quest.adventure.id, chapterIndex)
         if (narrator.state.value.isPlaying(key)) {
@@ -468,6 +503,8 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
     fun deleteQuest(questId: String, onDeleted: () -> Unit = {}) {
         if (deleteJob?.isActive == true) return
         mutableDeleteFailed.value = false
+        epilogueJobs.remove(questId)?.cancel()
+        mutableEpilogueStatuses.update { it - questId }
         val isLatest = (questState.value as? QuestLoadState.Ready)?.quest?.adventure?.id == questId
         if (isLatest) {
             // Nothing may keep writing to an adventure that is going away.

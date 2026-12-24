@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -42,6 +43,7 @@ import com.example.sidequest.core.ui.SideQuestTheme
 import com.example.sidequest.core.ui.ThemeMode
 import com.example.sidequest.core.ui.applyWindowTheme
 import com.example.sidequest.data.billing.SubscriptionPlan
+import com.example.sidequest.domain.adventure.AdventureRewards
 import com.example.sidequest.feature.onboarding.OnboardingScreen
 import com.example.sidequest.feature.paywall.PaywallScreen
 import com.example.sidequest.feature.generator.AdventureGenerationState
@@ -51,6 +53,7 @@ import com.example.sidequest.feature.generator.AdventureSetupScreen
 import com.example.sidequest.feature.home.HomeScreen
 import com.example.sidequest.feature.journal.JournalScreen
 import com.example.sidequest.feature.profile.ProfileScreen
+import com.example.sidequest.feature.quest.EpilogueStatus
 import com.example.sidequest.feature.quest.QuestJournalState
 import com.example.sidequest.feature.quest.QuestLoadState
 import com.example.sidequest.feature.quest.QuestProgressViewModel
@@ -81,7 +84,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 questViewModel.reviewRequested.filter { it }.collect {
-                    // Lets the finished-adventure screen appear before Play's sheet slides over it.
+                    // Lets the next screen appear before Play's sheet slides over it.
                     delay(REVIEW_PROMPT_DELAY_MS)
                     questViewModel.reviewPromptHandled()
                     requestPlayReview()
@@ -193,6 +196,7 @@ private fun SideQuestApp(
     val questWriteState by questViewModel.writeState.collectAsStateWithLifecycle()
     val adaptationState by questViewModel.adaptationState.collectAsStateWithLifecycle()
     val placeChangeState by questViewModel.placeChangeState.collectAsStateWithLifecycle()
+    val epilogueStatuses by questViewModel.epilogueStatuses.collectAsStateWithLifecycle()
     val photoState by questViewModel.photoState.collectAsStateWithLifecycle()
     val journalState by questViewModel.journalState.collectAsStateWithLifecycle()
     val deleteFailed by questViewModel.deleteFailed.collectAsStateWithLifecycle()
@@ -217,6 +221,12 @@ private fun SideQuestApp(
         )
     }
     val displayedQuest = (displayedQuestState as? QuestLoadState.Ready)?.quest
+    // Only for the latest adventure: an old one opened from the journal has nothing new to announce.
+    val rewards = remember(displayedQuest, journalState, selectedQuestId) {
+        val journal = (journalState as? QuestJournalState.Ready)?.quests
+        if (displayedQuest == null || journal == null || selectedQuestId != null) null
+        else AdventureRewards.of(displayedQuest, journal)
+    }
     // Room loads asynchronously; its loading screen must not consume a restored quest draft.
     val questUiStateKey = when (displayedQuestState) {
         QuestLoadState.Loading -> "quest:loading"
@@ -430,6 +440,8 @@ private fun SideQuestApp(
                         saveFailed = questWriteState == QuestWriteState.FAILED,
                         adaptationState = adaptationState,
                         placeChangeState = placeChangeState,
+                        epilogueStatus = epilogueStatuses[displayedQuest?.adventure?.id] ?: EpilogueStatus.IDLE,
+                        rewards = rewards,
                         photoState = photoState,
                         narrationState = narrationState,
                         onToggleNarration = questViewModel::toggleNarration,
@@ -438,6 +450,7 @@ private fun SideQuestApp(
                         onAdaptStory = questViewModel::adaptStory,
                         onKeepOriginalChapter = questViewModel::keepOriginalChapter,
                         onChangePlace = questViewModel::changePlace,
+                        onWriteEpilogue = questViewModel::writeEpilogue,
                         onPhotoSelected = questViewModel::selectPhoto,
                         onAnalyzePhoto = questViewModel::analyzePhoto,
                         onRemovePhoto = questViewModel::removePhoto,

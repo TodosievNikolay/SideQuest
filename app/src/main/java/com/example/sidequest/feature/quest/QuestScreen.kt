@@ -50,8 +50,10 @@ import com.example.sidequest.data.quest.DiscoveryDraft
 import com.example.sidequest.data.quest.DiscoveryDraftStore
 import com.example.sidequest.data.report.AiReportSource
 import com.example.sidequest.data.report.chapterReportText
+import com.example.sidequest.data.report.endingReportText
 import com.example.sidequest.data.report.reportText
 import com.example.sidequest.domain.adventure.AdventureChapter
+import com.example.sidequest.domain.adventure.AdventureRewards
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
 import com.example.sidequest.domain.adventure.isSettlementArea
@@ -61,6 +63,7 @@ import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.domain.adventure.stops
+import com.example.sidequest.feature.profile.titleResource
 import com.example.sidequest.feature.report.AiReportControl
 
 @Composable
@@ -70,6 +73,8 @@ fun QuestScreen(
     saveFailed: Boolean,
     adaptationState: QuestAdaptationState,
     placeChangeState: PlaceChangeState,
+    epilogueStatus: EpilogueStatus,
+    rewards: AdventureRewards?,
     photoState: PhotoUiState,
     narrationState: NarrationState,
     onToggleNarration: (QuestProgress, Int) -> Unit,
@@ -78,6 +83,7 @@ fun QuestScreen(
     onAdaptStory: (String, Int) -> Unit,
     onKeepOriginalChapter: (String, Int) -> Unit,
     onChangePlace: (String, Int) -> Unit,
+    onWriteEpilogue: (String) -> Unit,
     onPhotoSelected: (String, Int, Uri) -> Unit,
     onAnalyzePhoto: (String, Int, String) -> Unit,
     onRemovePhoto: (String, Int, String) -> Unit,
@@ -96,7 +102,16 @@ fun QuestScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             if (quest != null && !quest.isActive) {
-                CompletedQuest(quest = quest, onBack = onBack)
+                CompletedQuest(quest = quest, rewards = rewards, onBack = onBack) {
+                    EpilogueCard(
+                        quest = quest,
+                        status = epilogueStatus,
+                        onWriteEpilogue = onWriteEpilogue,
+                        narrationState = narrationState,
+                        onToggleNarration = onToggleNarration,
+                        onStopNarration = onStopNarration,
+                    )
+                }
             } else {
                 TextButton(onClick = onBack, enabled = !saving) {
                     Text(stringResource(R.string.back))
@@ -321,6 +336,15 @@ private fun CurrentMission(
         ) {
             Text(stringResource(if (saving) R.string.quest_saving_progress else R.string.complete_mission))
         }
+        // A greyed-out button alone doesn't tell what is still missing.
+        val missing = when {
+            validDiscovery || saving || changingPlace || photoState.operation != PhotoOperation.IDLE -> null
+            discoveryText.isNotBlank() -> R.string.complete_needs_direction
+            hasNextChapter && choice == null -> R.string.complete_needs_note_and_direction
+            else -> R.string.complete_needs_note
+        }
+        // It always takes the same space: otherwise the choices would move under the finger once it is gone.
+        QuestStatus(missing, minLines = 2)
         if (saveFailed) {
             QuestStatus(R.string.quest_progress_error, error = true)
         }
@@ -467,7 +491,12 @@ private fun DiscoveryChoice.labelResource(): Int = when (this) {
 }
 
 @Composable
-private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
+private fun CompletedQuest(
+    quest: QuestProgress,
+    rewards: AdventureRewards?,
+    onBack: () -> Unit,
+    epilogue: @Composable () -> Unit,
+) {
     Text(
         text = stringResource(if (quest.isAbandoned) R.string.quest_ended else R.string.quest_completed),
         modifier = Modifier.semantics {
@@ -478,6 +507,7 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
         style = MaterialTheme.typography.headlineLarge,
         fontWeight = FontWeight.Black,
     )
+    if (quest.isComplete) epilogue()
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -516,6 +546,10 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.secondary,
                 style = MaterialTheme.typography.titleMedium,
             )
+            rewards?.newLevel?.let { Reward(stringResource(R.string.reward_new_level, it)) }
+            rewards?.achievements?.forEach {
+                Reward(stringResource(R.string.reward_achievement, stringResource(it.titleResource())))
+            }
         }
     }
     if (quest.isAbandoned) {
@@ -589,6 +623,74 @@ private fun CompletedQuest(quest: QuestProgress, onBack: () -> Unit) {
 }
 
 @Composable
+private fun Reward(text: String) {
+    Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+}
+
+/** How the story ended, or a way to have the ending written: it needs a connection and older adventures have none. */
+@Composable
+private fun EpilogueCard(
+    quest: QuestProgress,
+    status: EpilogueStatus,
+    onWriteEpilogue: (String) -> Unit,
+    narrationState: NarrationState,
+    onToggleNarration: (QuestProgress, Int) -> Unit,
+    onStopNarration: () -> Unit,
+) {
+    DisposableEffect(Unit) { onDispose { onStopNarration() } }
+    val epilogue = quest.epilogue
+    val afterLastChapter = quest.adventure.chapters.size
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.ending_title),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            when {
+                epilogue != null -> Text(
+                    text = epilogue,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                status == EpilogueStatus.WRITING -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    QuestStatus(R.string.ending_writing)
+                }
+                else -> {
+                    val failed = status == EpilogueStatus.FAILED
+                    QuestStatus(if (failed) R.string.ending_failed else R.string.ending_offer, error = failed)
+                    Button(
+                        onClick = { onWriteEpilogue(quest.adventure.id) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(stringResource(if (failed) R.string.retry_generation else R.string.ending_write)) }
+                }
+            }
+        }
+    }
+    if (epilogue != null) {
+        NarrationControl(
+            state = narrationState,
+            narrationKey = narrationKey(quest.adventure.id, afterLastChapter),
+            enabled = true,
+            onToggle = { onToggleNarration(quest, afterLastChapter) },
+            playLabel = R.string.ending_read_aloud,
+        )
+        AiReportControl(AiReportSource.SAVED_STORY, quest.endingReportText())
+    }
+}
+
+@Composable
 private fun EndAdventureControl(
     quest: QuestProgress,
     saving: Boolean,
@@ -631,12 +733,13 @@ private fun EndAdventureControl(
 }
 
 @Composable
-private fun QuestStatus(message: Int, error: Boolean = false) {
+private fun QuestStatus(message: Int?, error: Boolean = false, minLines: Int = 1) {
     val colors = MaterialTheme.colorScheme
     Text(
-        text = stringResource(message),
+        text = message?.let { stringResource(it) }.orEmpty(),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         color = if (error) colors.error else colors.onSurfaceVariant,
+        minLines = minLines,
         style = MaterialTheme.typography.bodyMedium,
     )
 }
@@ -865,13 +968,14 @@ private fun ExternalMapLink(label: String, uri: String) {
     }
 }
 
-/** Reads the current chapter aloud with the phone's own voice, handy with the phone in a pocket. */
+/** Reads the current chapter or the ending aloud with the phone's own voice, handy with the phone in a pocket. */
 @Composable
 private fun NarrationControl(
     state: NarrationState,
     narrationKey: String,
     enabled: Boolean,
     onToggle: () -> Unit,
+    playLabel: Int = R.string.narration_play,
 ) {
     val playing = state.isPlaying(narrationKey)
     val problem = when {
@@ -886,7 +990,7 @@ private fun NarrationControl(
             onClick = onToggle,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(if (playing) R.string.narration_stop else R.string.narration_play)) }
+        ) { Text(stringResource(if (playing) R.string.narration_stop else playLabel)) }
         if (problem != null) {
             Text(
                 text = stringResource(problem),

@@ -45,6 +45,7 @@ class StoryNarrationTextTest {
             chapterNarration(quest, 1),
         )
         assertEquals(emptyList<String>(), chapterNarration(quest, 3))
+        assertEquals(listOf("The end."), chapterNarration(quest.copy(epilogue = "The end."), 3))
     }
 
     @Test

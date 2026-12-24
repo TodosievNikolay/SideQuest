@@ -46,10 +46,10 @@ class PlaceChangeTest {
                 QuestScreen(
                     questState = QuestLoadState.Ready(quest, PlayerProgress.fromCompletedChapters(0)),
                     saving = false, saveFailed = false, adaptationState = QuestAdaptationState.IDLE,
-                    placeChangeState = state, photoState = PhotoUiState(), narrationState = NarrationState(),
+                    placeChangeState = state, epilogueStatus = EpilogueStatus.IDLE, rewards = null, photoState = PhotoUiState(), narrationState = NarrationState(),
                     onToggleNarration = { _, _ -> }, onStopNarration = {}, onCompleteMission = { _, _, _, _ -> },
                     onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> },
-                    onChangePlace = { id, completed -> changes += id to completed },
+                    onChangePlace = { id, completed -> changes += id to completed }, onWriteEpilogue = {},
                     onPhotoSelected = { _, _, _ -> }, onAnalyzePhoto = { _, _, _ -> }, onRemovePhoto = { _, _, _ -> },
                     onAbandonQuest = { _, _ -> }, onRetryLoading = {}, onBack = {},
                 )

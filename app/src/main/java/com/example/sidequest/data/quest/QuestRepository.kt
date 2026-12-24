@@ -7,6 +7,7 @@ import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.AiInferenceSource
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
+import com.example.sidequest.domain.adventure.EpilogueParser
 import com.example.sidequest.domain.adventure.ExplorerProfile
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestDiscovery
@@ -143,6 +144,13 @@ class QuestRepository internal constructor(database: QuestDatabase) {
         return quests.abandonQuest(questId, expectedCompletedChapters, chapterCount)
     }
 
+    /** Saves the ending of a finished adventure; false when it isn't finished or already has one. */
+    suspend fun saveEpilogue(questId: String, epilogue: String): Boolean {
+        val text = epilogue.trim()
+        return text.fits(EpilogueParser.MAX_LENGTH) &&
+            quests.saveEpilogue(questId, text, AdventureResponseParser.CHAPTER_COUNT) == 1
+    }
+
     suspend fun attachArtifact(questId: String, expectedChapterIndex: Int, artifact: QuestArtifact): Boolean {
         val chapterCount = AdventureResponseParser.CHAPTER_COUNT
         if (expectedChapterIndex !in 0 until chapterCount || artifact.chapterIndex != expectedChapterIndex ||
@@ -247,4 +255,5 @@ private fun QuestWithChapters.toProgress() = QuestProgress(
     startedAtEpochMillis = quest.startedAtEpochMillis,
     completedAtEpochMillis = quest.completedAtEpochMillis,
     abandonedAtEpochMillis = quest.abandonedAtEpochMillis,
+    epilogue = quest.epilogue,
 )

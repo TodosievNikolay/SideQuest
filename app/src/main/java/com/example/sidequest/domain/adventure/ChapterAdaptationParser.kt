@@ -1,10 +1,6 @@
 package com.example.sidequest.domain.adventure
 
 import java.util.Locale
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 object ChapterAdaptationParser {
     fun validateRequest(quest: QuestProgress) {
@@ -38,11 +34,7 @@ object ChapterAdaptationParser {
     }
 
     private fun parseCurrentChapter(json: String, quest: QuestProgress, place: QuestPlace?): AdventureChapter {
-        val response = try {
-            Json.parseToJsonElement(json) as? JsonObject
-        } catch (error: SerializationException) {
-            throw InvalidAdventureResponseException("The chapter response contains invalid JSON.", error)
-        } ?: throw InvalidAdventureResponseException("The chapter response must be an object.")
+        val response = parseResponseObject(json)
 
         val chapter = AdventureChapter(
             title = response.requiredText("title", AdventureResponseParser.MAX_TITLE_LENGTH),
@@ -71,17 +63,5 @@ object ChapterAdaptationParser {
             throw InvalidAdventureResponseException("The next chapter needs a distinct title and mission.")
         }
         return chapter
-    }
-
-    private fun JsonObject.requiredText(key: String, maxLength: Int): String {
-        val value = this[key] as? JsonPrimitive
-        if (value?.isString != true) {
-            throw InvalidAdventureResponseException("$key must be a string.")
-        }
-        val text = value.content.trim()
-        if (text.isEmpty() || text.length > maxLength) {
-            throw InvalidAdventureResponseException("$key has ${text.length} characters, expected 1 to $maxLength.")
-        }
-        return text
     }
 }

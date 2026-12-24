@@ -6,13 +6,13 @@ SideQuest is a native Android game that turns everyday urban exploration into th
 
 After completion, **View last adventure** reopens the latest completed quest. **Adventure journal** opens all saved adventures, including their discoveries and photos. These records remain available after restarting offline.
 
-Search the journal by city, place, title or discovery, and filter by **Active**, **Completed** or **Ended early**. For example, searching for `Wroclaw` also finds `Wrocław`. Open a finished adventure and tap **View chapters and places** to revisit the story and map links.
+Search the journal by city, place, title, discovery or ending, and filter by **Active**, **Completed** or **Ended early**. For example, searching for `Wroclaw` also finds `Wrocław`. Open a finished adventure and tap **View chapters and places** to revisit the story and map links.
 
 The app saves unfinished notes and story choices locally for the active chapter. Returning to the journal while a photo is being imported lets the import finish. Applying a photo description asks for confirmation before replacing an existing note. If you cancel a new generation or it fails, you can still start the adventure from the previous preview.
 
 Record a short **Your discovery** note when completing each mission. For the first two chapters, choose **Look closer** or **Connect clues** to guide the story. SideQuest saves the note, choice, chapter progress, and XP before sending the discovery to Firebase AI Logic to adapt the next chapter. The update preserves the quest, completed missions, mapped locations, and rewards. Player notes describe the player's own observations; AI does not verify that a mission was completed or that an object was found at a particular location.
 
-The next chapter opens after the update is saved. If the update fails, use **Retry story update** or **Continue original chapter**. The original chapter remains playable offline, and the discovery stays saved. After an app restart, a pending update offers **Update next chapter** and the same original-chapter option. Completing the final chapter saves the last note and shows the collected discoveries.
+The next chapter opens after the update is saved. If the update fails, use **Retry story update** or **Continue original chapter**. The original chapter remains playable offline, and the discovery stays saved. After an app restart, a pending update offers **Update next chapter** and the same original-chapter option. Completing the final chapter saves the last note, and AI writes **How it ended**: a closing scene of four or five sentences built from all three discoveries. It is saved with the adventure, can be read aloud, shared and reported, and doesn't count towards the adventure limit. Without a connection the adventure still counts as completed, and the ending can be written later; adventures finished in earlier versions offer **Write the ending** too. Adventures ended early have none. The same screen shows a new level and the achievements that this adventure unlocked (`AdventureRewards`), without AI.
 
 ## Photo discoveries and hybrid AI
 
@@ -32,14 +32,14 @@ Each completed chapter earns 50 XP. The player starts at level 1 and gains a lev
 
 ## Launcher shortcuts and rating prompt
 
-Long-press the SideQuest icon for **New adventure**, **Adventure journal** and, while an adventure is in progress, **Continue adventure**; the labels follow the phone's language. After the player finishes their second adventure, the app asks Google Play for its in-app rating prompt, at most once every 120 days (`ReviewPolicy`); Play decides whether the sheet appears, and only for builds installed from Play.
+Long-press the SideQuest icon for **New adventure**, **Adventure journal** and, while an adventure is in progress, **Continue adventure**; the labels follow the phone's language. When the player leaves the ending of their second or a later adventure, the app asks Google Play for its in-app rating prompt, at most once every 120 days (`ReviewPolicy`); Play decides whether the sheet appears, and only for builds installed from Play.
 
 
 ## Languages, Premium, and privacy
 
 The app is available in English and Russian. On Android 13 and later, use **Profile › Settings › App language** to override the phone's language. **Theme** in the same place offers a light and a dark theme, or follows the phone. New adventures and photo descriptions use the app language. Chapter updates and narration follow the saved story, even when the map uses a different alphabet.
 
-The free plan includes 3 new adventures per rolling week. **SideQuest Premium**, an auto-renewing Google Play subscription (`sidequest_premium`, `monthly` and `yearly` base plans), raises this to a fair-use limit of 20 per day. Chapter updates, photo discoveries, the journal, and achievements are available on both plans. The paywall shows prices and trials from Google Play and offers restore and subscription management.
+The free plan includes 3 new adventures per rolling week. **SideQuest Premium**, an auto-renewing Google Play subscription (`sidequest_premium`, `monthly` and `yearly` base plans), raises this to a fair-use limit of 20 per day. Chapter updates, endings, photo discoveries, the journal, and achievements are available on both plans. The paywall shows prices and trials from Google Play and offers restore and subscription management.
 
 For testing, `sidequest.unlimitedGenerations=true` in `gradle.properties` turns both limits off in every build (the setup screen and profile then say "Test build · no adventure limit") and nothing is counted. `:app:bundleRelease` refuses to build a Play bundle until it is set back to `false`.
 

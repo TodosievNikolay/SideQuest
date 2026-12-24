@@ -35,8 +35,10 @@ import com.example.sidequest.data.billing.QuotaStatus
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
+import com.example.sidequest.domain.adventure.AdventureRewards
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
+import com.example.sidequest.domain.adventure.EpilogueParser
 import com.example.sidequest.domain.adventure.ExplorerProfile
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestCity
@@ -49,6 +51,7 @@ import com.example.sidequest.feature.generator.CitySearchState
 import com.example.sidequest.feature.home.HomeScreen
 import com.example.sidequest.feature.journal.JournalScreen
 import com.example.sidequest.feature.profile.ProfileScreen
+import com.example.sidequest.feature.quest.EpilogueStatus
 import com.example.sidequest.feature.quest.NarrationState
 import com.example.sidequest.feature.quest.PhotoUiState
 import com.example.sidequest.feature.quest.PlaceChangeState
@@ -77,6 +80,8 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
         val city: QuestCity,
         val adventure: Adventure,
         val discovery: String,
+        val laterDiscoveries: List<String>,
+        val epilogue: String,
         val finished: List<Pair<Adventure, List<String>>>,
     )
 
@@ -101,6 +106,14 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
             completedAtEpochMillis = finishedAt,
         )
     }
+    private val ended = active.copy(
+        completedChapters = 3,
+        discoveries = (listOf(sample.discovery) + sample.laterDiscoveries).mapIndexed { chapter, text ->
+            QuestDiscovery(chapter, text, DiscoveryChoice.EXAMINE.takeIf { chapter < 2 }, DiscoveryAdaptationState.APPLIED)
+        },
+        completedAtEpochMillis = now,
+        epilogue = sample.epilogue,
+    )
     private val profile = ExplorerProfile.fromQuests(journal)
     private val player = PlayerProgress.fromCompletedChapters(journal.sumOf { it.completedChapters }.toLong())
 
@@ -142,6 +155,9 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
     }
 
     @Test
+    fun ending() = capture("7-ending") { Quest(ended, it) }
+
+    @Test
     @Config(qualifiers = "+w1024dp-h500dp-land-mdpi")
     fun featureGraphic() {
         compose.setContent { SideQuestTheme { FeatureGraphic() } }
@@ -150,6 +166,7 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
 
     @Test
     fun sampleStoriesFitTheLimitsOfRealOnes() {
+        assertTrue(sample.epilogue.length <= EpilogueParser.MAX_LENGTH)
         (sample.finished.map { it.first } + sample.adventure).forEach { adventure ->
             assertTrue(adventure.introduction.length <= AdventureResponseParser.MAX_INTRODUCTION_LENGTH)
             adventure.chapters.forEach {
@@ -165,9 +182,11 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
     private fun Quest(quest: QuestProgress, modifier: Modifier) = QuestScreen(
         questState = QuestLoadState.Ready(quest, player), saving = false, saveFailed = false,
         adaptationState = QuestAdaptationState.IDLE, placeChangeState = PlaceChangeState.IDLE,
+        epilogueStatus = EpilogueStatus.IDLE, rewards = AdventureRewards.of(quest, journal),
         photoState = PhotoUiState(), narrationState = NarrationState(),
         onToggleNarration = { _, _ -> }, onStopNarration = {}, onCompleteMission = { _, _, _, _ -> },
-        onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> }, onChangePlace = { _, _ -> }, onPhotoSelected = { _, _, _ -> },
+        onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> }, onChangePlace = { _, _ -> },
+        onWriteEpilogue = {}, onPhotoSelected = { _, _, _ -> },
         onAnalyzePhoto = { _, _, _ -> }, onRemovePhoto = { _, _, _ -> }, onAbandonQuest = { _, _ -> },
         onRetryLoading = {}, onBack = {}, modifier = modifier,
     )
@@ -265,6 +284,10 @@ private val englishSample = StoreScreenshots.Sample(
         ),
     ),
     discovery = "Leaves, a tram far away, and one bell that rang twice.",
+    laterDiscoveries = listOf("Forty-two steps and a worn stone rose", "The minute lives inside the third lantern"),
+    epilogue = "The bell rings twice, and this time you know why: it was calling the minute home. Forty-two steps past the " +
+        "stone rose, the clockmaker opens his palm, and something small and golden slips into the third lantern. " +
+        "All over Warsaw the clocks take a breath and agree. The lantern glows a little longer than the others now.",
     finished = listOf(
         adventure(
             "The Statue Who Wanted a Story", "Kraków, Poland", "A bored statue asks for a story by sunset.",
@@ -310,6 +333,10 @@ private val russianSample = StoreScreenshots.Sample(
         ),
     ),
     discovery = "Листья, далёкий трамвай и колокол, который прозвенел дважды.",
+    laterDiscoveries = listOf("Сорок два шага и стёртая каменная роза", "Минута живёт в третьем фонаре"),
+    epilogue = "Колокол звенит дважды, и теперь ясно почему: он звал минуту домой. В сорока двух шагах от каменной розы " +
+        "часовщик разжимает ладонь, и что-то маленькое и золотое скользит в третий фонарь. Часы по всей Варшаве " +
+        "переводят дух и наконец сходятся. А этот фонарь с тех пор горит чуть дольше остальных.",
     finished = listOf(
         adventure(
             "Статуя, которая хотела историю", "Краков, Польша", "Скучающая статуя просит историю до заката.",

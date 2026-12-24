@@ -34,11 +34,7 @@ object AdventureResponseParser {
         if (request.city != null && chapterPlaces.size != CHAPTER_COUNT) {
             throw InvalidAdventureResponseException("Each city chapter needs a mapped place.")
         }
-        val response = try {
-            Json.parseToJsonElement(json) as? JsonObject
-        } catch (error: SerializationException) {
-            throw InvalidAdventureResponseException("The response contains invalid JSON.", error)
-        } ?: throw InvalidAdventureResponseException("The response must be a JSON object.")
+        val response = parseResponseObject(json)
 
         val chapterValues = response["chapters"] as? JsonArray
         if (chapterValues == null || chapterValues.size != CHAPTER_COUNT) {
@@ -80,18 +76,6 @@ object AdventureResponseParser {
         return adventure
     }
 
-    private fun JsonObject.requiredText(key: String, maxLength: Int): String {
-        val value = this[key] as? JsonPrimitive
-        if (value?.isString != true) {
-            throw InvalidAdventureResponseException("$key must be a string.")
-        }
-        val trimmed = value.content.trim()
-        if (trimmed.isEmpty() || trimmed.length > maxLength) {
-            throw InvalidAdventureResponseException("$key has ${trimmed.length} characters, expected 1 to $maxLength.")
-        }
-        return trimmed
-    }
-
     private fun JsonObject.requiredInt(key: String, range: IntRange): Int {
         val primitive = this[key] as? JsonPrimitive
         val value = if (primitive?.isString == false) primitive.intOrNull else null
@@ -100,4 +84,22 @@ object AdventureResponseParser {
         }
         return value
     }
+}
+
+internal fun parseResponseObject(json: String): JsonObject = try {
+    Json.parseToJsonElement(json) as? JsonObject
+} catch (error: SerializationException) {
+    throw InvalidAdventureResponseException("The response contains invalid JSON.", error)
+} ?: throw InvalidAdventureResponseException("The response must be a JSON object.")
+
+internal fun JsonObject.requiredText(key: String, maxLength: Int): String {
+    val value = this[key] as? JsonPrimitive
+    if (value?.isString != true) {
+        throw InvalidAdventureResponseException("$key must be a string.")
+    }
+    val trimmed = value.content.trim()
+    if (trimmed.isEmpty() || trimmed.length > maxLength) {
+        throw InvalidAdventureResponseException("$key has ${trimmed.length} characters, expected 1 to $maxLength.")
+    }
+    return trimmed
 }
