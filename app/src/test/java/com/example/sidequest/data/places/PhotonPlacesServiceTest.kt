@@ -476,6 +476,15 @@ class PhotonPlacesServiceTest {
         }
         // An old town with nothing but sculptures still gets three stops.
         assertEquals(3, pickStops(village, sights, 90).size)
+        // Three sculptures around one fountain are a single stop; the one down the street makes it a walk.
+        val cluster = (0..2).map { sights.first().copy(id = "node:${20 + it}", latitude = village.latitude + it * 0.0002) }
+        repeat(20) { seed ->
+            val stops = pickStops(village, cluster + sights.last(), 90, Random(seed))
+            assertEquals(2, stops.size)
+            assertTrue(sights.last() in stops)
+        }
+        // With nothing further away, neighbours are still better than one place for the whole story.
+        assertEquals(3, pickStops(village, cluster, 90).size)
         // With time for one stop only, it is a place to walk around.
         val far = sights.first().copy(latitude = village.latitude + 0.05)
         repeat(20) { seed -> assertEquals(squares.first(), pickStops(village, listOf(squares.first(), far), 30, Random(seed)).single()) }
@@ -485,11 +494,26 @@ class PhotonPlacesServiceTest {
     fun afterDarkSquaresComeBeforeParks() {
         val parks = (1..3).map { stop(it, village.latitude + it * 0.0015).copy(category = QuestPlace.PARK_CATEGORY) }
         val squares = (4..5).map { stop(it, village.latitude + it * 0.0015) }
+        val thirdSquare = stop(6, village.latitude + 6 * 0.0015)
         repeat(30) { seed ->
-            assertEquals(squares.toSet(), pickStops(village, parks + squares, 90, Random(seed), dark = true).toSet())
+            fun stops(nearby: List<QuestPlace>) = pickStops(village, nearby, 90, Random(seed), dark = true)
+            assertEquals((squares + thirdSquare).toSet(), stops(parks + squares + thirdSquare).toSet())
+            // With two squares the walk still has three stops, and only one of them is a park.
+            assertEquals(squares.toSet(), stops(parks + squares).filterNot { it in parks }.toSet())
+            assertEquals(1, stops(parks + squares).count { it in parks })
+            assertEquals(3, stops(parks).size)
         }
-        // A single square is no walk, so the parks come back.
-        assertEquals(3, pickStops(village, parks + squares.first(), 90, dark = true).size)
+        // A hill with a view is for daylight, even when that leaves two stops or none to swap for.
+        val hill = stop(7, village.latitude + 7 * 0.0015).copy(category = QuestPlace.VIEWPOINT_CATEGORY)
+        assertEquals(3, pickStops(village, squares + hill, 90).size)
+        assertEquals(squares.toSet(), pickStops(village, squares + hill, 90, dark = true).toSet())
+        assertEquals(hill, pickReplacement(squares[0], null, listOf(hill), squares, emptySet()))
+        assertNull(pickReplacement(squares[0], null, listOf(hill), squares, emptySet(), dark = true))
+        // With time for a single stop it is the lit one.
+        val farPark = parks.first().copy(latitude = village.latitude + 0.05)
+        repeat(20) { seed ->
+            assertEquals(squares.take(1), pickStops(village, listOf(farPark, squares.first()), 30, Random(seed), dark = true))
+        }
 
         fun replacement(dark: Boolean, nearby: List<QuestPlace> = parks + squares) =
             pickReplacement(parks.first(), null, nearby, listOf(parks.first()), emptySet(), dark)

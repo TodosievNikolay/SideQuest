@@ -25,6 +25,10 @@ val QuestPlace.isSettlementArea: Boolean
 internal val QuestPlace.isSight: Boolean
     get() = category == QuestPlace.ARTWORK_CATEGORY || category == QuestPlace.VIEWPOINT_CATEGORY
 
-/** Parks and viewpoints are often unlit, unlike squares and streets. */
+/** Unlike squares and streets, parks are often unlit. */
 internal val QuestPlace.isOftenDark: Boolean
-    get() = category == QuestPlace.PARK_CATEGORY || category == QuestPlace.VIEWPOINT_CATEGORY
+    get() = category == QuestPlace.PARK_CATEGORY
+
+/** Viewpoints are up steep paths and beside drops, and in the dark there is no view either. */
+internal val QuestPlace.isForDaylightOnly: Boolean
+    get() = category == QuestPlace.VIEWPOINT_CATEGORY
