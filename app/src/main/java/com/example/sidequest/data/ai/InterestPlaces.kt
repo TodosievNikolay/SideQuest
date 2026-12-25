@@ -23,17 +23,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** One short question to Gemini with an answer in JSON. */
-internal fun interface InterestModel {
-    suspend fun ask(instructions: String, schema: Schema, prompt: String): String
-}
-
 /**
  * Finds real places for whatever the player wrote under interests, in any language. Gemini first names the kinds of
  * places to look for and the words that would be in their names, the map answers with what is there, and Gemini then picks the names that really fit: a beach
  * bar in a former shipyard is mapped as a beach, but it isn't the sea.
  */
-internal class InterestPlaces(private val places: PhotonPlacesService, private val model: InterestModel) {
+internal class InterestPlaces(private val places: PhotonPlacesService, private val model: QuickModel) {
     /** What to ask the map: "Smok" finds the dragons of Kraków among hundreds of sculptures. */
     private data class Query(val kinds: List<InterestKind>, val words: List<String>)
 

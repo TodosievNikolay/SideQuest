@@ -1,5 +1,7 @@
 package com.example.sidequest.data.ai
 
+import com.example.sidequest.data.places.PlaceFacts
+import com.example.sidequest.data.places.PlaceFactsFinder
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.ChapterAdaptationParser
@@ -16,13 +18,17 @@ import com.google.firebase.ai.type.RequestOptions
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-class FirebaseChapterAdapter {
+class FirebaseChapterAdapter(private val factsFinder: PlaceFactsFinder = PlaceFactsFinder()) {
+    private val factsTeller = PlaceFactsTeller(QuickGemini)
+
     /** Continues the story from the discovery the player has just saved. */
     suspend fun adapt(quest: QuestProgress): AdventureChapter {
         ChapterAdaptationParser.validateRequest(quest)
@@ -34,12 +40,19 @@ class FirebaseChapterAdapter {
     }
 
     /** Rewrites the current chapter for [place], because the player can't reach the original one. */
-    suspend fun move(quest: QuestProgress, place: QuestPlace): AdventureChapter = request(
-        quest = quest,
-        task = "Rewrite the current chapter of this saved adventure for newLocation.",
-        instructions = moveInstructions,
-        newPlace = place,
-    ) { ChapterAdaptationParser.parseMoved(it, quest, place) }
+    suspend fun move(quest: QuestProgress, place: QuestPlace): AdventureChapter {
+        val facts = factsFinder.find(listOf(place))
+        val (chapter, stops) = factsTeller.whileWriting(listOf(place), facts, quest.storyLanguage()) {
+            request(
+                quest = quest,
+                task = "Rewrite the current chapter of this saved adventure for newLocation.",
+                instructions = moveInstructions,
+                newPlace = place,
+                newFacts = facts[place.id],
+            ) { ChapterAdaptationParser.parseMoved(it, quest, place) }
+        }
+        return chapter.copy(place = stops.single())
+    }
 
     /** Writes how a finished adventure ends, from everything the player found on the way. */
     suspend fun conclude(quest: QuestProgress): String {
@@ -62,6 +75,7 @@ class FirebaseChapterAdapter {
         schema: Schema = chapterSchema,
         temperature: Float = 0.9f,
         newPlace: QuestPlace? = null,
+        newFacts: PlaceFacts? = null,
         parse: (String) -> T,
     ): T {
         val app = try {
@@ -77,7 +91,7 @@ class FirebaseChapterAdapter {
             maxOutputTokens = 1_024
             this.temperature = storyTemperature(storyLanguage, usual = temperature)
         }
-        val context = quest.contextJson(newPlace)
+        val context = quest.contextJson(newPlace, newFacts)
         val placeNames = (quest.adventure.chapters.map { it.place } + newPlace).mapNotNull { it?.name }
         val prompt = "$task Write every text field in $storyLanguage.${languageHint(storyLanguage, placeNames)}\n$context"
 
@@ -101,14 +115,14 @@ private fun QuestProgress.storyLanguage(): String =
         else -> "English"
     }
 
-private fun QuestProgress.contextJson(newPlace: QuestPlace? = null): JsonObject = buildJsonObject {
+private fun QuestProgress.contextJson(newPlace: QuestPlace?, newFacts: PlaceFacts?): JsonObject = buildJsonObject {
     put("adventureTitle", adventure.title)
     put("promisedGoal", adventure.introduction)
     put("city", adventure.cityName)
     put("totalAdventureMinutes", adventure.estimatedDurationMinutes)
     put("totalAdventureCostPln", adventure.estimatedCostPln)
     if (!isComplete) put(if (newPlace == null) "chapterToAdapt" else "chapterToMove", completedChapters + 1)
-    newPlace?.let { put("newLocation", it.toJson()) }
+    newPlace?.let { put("newLocation", it.toJson(newFacts?.toJson())) }
     // The sun may have set since the adventure was written.
     (newPlace ?: currentChapter?.place)?.let { putConditions(WalkConditions.at(it.latitude, it.longitude)) }
     put("chapters", buildJsonArray {
@@ -120,7 +134,7 @@ private fun QuestProgress.contextJson(newPlace: QuestPlace? = null): JsonObject 
                 put("storyContext", chapter.storyContext)
                 put("mission", chapter.mission)
                 put("completionCriteria", chapter.completionCriteria)
-                chapter.place?.let { put("mappedLocation", it.toJson()) }
+                chapter.place?.let { put("mappedLocation", it.toJson(it.fact?.let(::JsonPrimitive))) }
             })
         }
     })
@@ -135,11 +149,12 @@ private fun QuestProgress.contextJson(newPlace: QuestPlace? = null): JsonObject 
     })
 }
 
-private fun QuestPlace.toJson(): JsonObject = buildJsonObject {
+private fun QuestPlace.toJson(knownFacts: JsonElement?): JsonObject = buildJsonObject {
     put("name", name)
     put("type", category)
     put("latitude", latitude)
     put("longitude", longitude)
+    knownFacts?.let { put("knownFacts", it) }
 }
 
 private val chapterSchema = Schema.obj(

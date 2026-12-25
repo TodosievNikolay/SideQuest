@@ -28,6 +28,19 @@ class PlaceNoteTest {
     private val c = place("c")
 
     @Test
+    fun oneParkUnderTwoSpellingsIsOnePlace() {
+        fun park(id: Int, name: String, latitude: Double = 49.865) =
+            QuestPlace("way:$id", name, "Park", latitude, 24.03, "https://www.openstreetmap.org/way/$id")
+        val park = park(1, "Парк 700-річчя Львова")
+        assertTrue(park.isSamePlaceAs(park(2, "Парк ім. 700-річчя Львова")))
+        assertTrue(park(3, "Plac im. Jana Pawła II").isSamePlaceAs(park(4, "plac Jana Pawła II")))
+        assertFalse(park.isSamePlaceAs(park(2, "Парк 800-річчя Львова")))
+        assertFalse(park.isSamePlaceAs(park(2, "Парк ім. 700-річчя Львова", latitude = 49.9)))
+        assertTrue(park(5, "★").isSamePlaceAs(park(6, "★")))
+        assertFalse(park(5, "★").isSamePlaceAs(park(6, "☆")))
+    }
+
+    @Test
     fun showsTheLatestNoteFromTheSamePlace() {
         val older = quest("older", 1, listOf(a, b, b), "Old", "First at B", "Second at B")
         val newer = quest("newer", 2, listOf(b, a, c), "Newest at B")

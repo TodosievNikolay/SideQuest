@@ -7,6 +7,10 @@ data class QuestPlace(
     val latitude: Double,
     val longitude: Double,
     val sourceUrl: String,
+    /** What is really known about the place, retold in the language of the adventure. Never a part of the story. */
+    val fact: String? = null,
+    /** The Wikipedia article about the place. */
+    val factUrl: String? = null,
 ) {
     companion object {
         const val SETTLEMENT_AREA_CATEGORY = "Settlement area"
@@ -25,10 +29,18 @@ val QuestPlace.isSettlementArea: Boolean
 
 /** Maps often split one square into several objects, so the name counts as well when they lie close together. */
 fun QuestPlace.isSamePlaceAs(other: QuestPlace): Boolean = id == other.id ||
-    (name.equals(other.name, ignoreCase = true) &&
+    (plainName == other.plainName &&
         distanceKm(latitude, longitude, other.latitude, other.longitude) < SAME_PLACE_KM)
 
 private const val SAME_PLACE_KM = 0.5
+
+/** "Парк ім. 700-річчя Львова" and "Парк 700-річчя Львова" are two outlines of one park. */
+internal val QuestPlace.plainName: String
+    get() = NAME_WORDS.findAll(name.lowercase()).map { it.value }.filterNot { it in NAMED_AFTER }.joinToString(" ")
+        .ifEmpty { name.lowercase() }
+
+private val NAME_WORDS = Regex("[\\p{L}\\p{M}\\p{N}]+")
+private val NAMED_AFTER = setOf("im", "imienia", "им", "имени", "ім", "імені")
 
 /** What every walk may lead to. The other kinds are searched only for the player's interests. */
 internal val QuestPlace.isOrdinaryStop: Boolean

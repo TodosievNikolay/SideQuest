@@ -3,6 +3,7 @@ package com.example.sidequest.data.ai
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.InvalidAdventureResponseException
+import com.example.sidequest.domain.adventure.InterestKind
 import com.example.sidequest.domain.adventure.WalkLight
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -249,7 +250,7 @@ class AdventureGenerationAttemptsTest {
             var saved = emptyList<String>()
             val ideas = StoryIdeas(load = { saved }, save = { saved = it })
             val random = Random(round)
-            val stories = List(30) { ideas.next(light, random).also(ideas::used) }
+            val stories = List(30) { ideas.next(light, listOf(null, null, null), random).also(ideas::used) }
             stories.windowed(12) { latest ->
                 assertEquals(latest.size, latest.map { it.genre }.toSet().size)
                 assertEquals(latest.size, latest.map { it.hook }.toSet().size)
@@ -259,6 +260,25 @@ class AdventureGenerationAttemptsTest {
         }
         // Ideas that an update removed don't get in the way.
         assertEquals(3, StorySeed.random(recent = List(75) { "old idea $it" }).taskStyles.size)
+    }
+
+    @Test
+    fun everyPlaceGetsATaskThatFitsIt() {
+        val general = (0..300).flatMap { StorySeed.random(random = Random(it)).taskStyles }.toSet()
+        for (kind in InterestKind.entries) repeat(40) { round ->
+            var saved = emptyList<String>()
+            val ideas = StoryIdeas(load = { saved }, save = { saved = it })
+            repeat(6) {
+                val tasks = ideas.next(WalkLight.DARK, listOf(kind, kind, kind), Random(round * 10 + it)).also(ideas::used).taskStyles
+                // Two tasks belong to the kind of place, one fits anywhere, and none comes twice in a story.
+                assertEquals("$kind: $tasks", 3, tasks.toSet().size)
+                assertEquals("$kind: $tasks", 1, tasks.count { task -> task in general })
+            }
+        }
+        // Different kinds of places don't share their own tasks.
+        fun own(kind: InterestKind) = (0..200).flatMap { StorySeed.random(random = Random(it), stops = listOf(kind, kind, kind)).taskStyles }.toSet() - general
+        assertTrue((own(InterestKind.SQUARE) intersect own(InterestKind.FOUNTAIN)).isEmpty())
+        assertTrue(own(InterestKind.ARTWORK).size >= 5)
     }
 
     @Test

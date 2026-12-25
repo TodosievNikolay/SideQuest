@@ -105,6 +105,6 @@ internal fun QuestProgress.endingReportText(): String =
     listOfNotNull(adventure.title, adventure.introduction, epilogue).joinToString("\n\n")
 
 private fun AdventureChapter.reportText(): String =
-    listOfNotNull(title, place?.name, storyContext, mission, completionCriteria)
+    listOfNotNull(title, place?.name, storyContext, mission, completionCriteria, place?.fact)
         .filter(String::isNotBlank)
         .joinToString("\n")

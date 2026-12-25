@@ -246,7 +246,10 @@ class QuestRepositoryTest {
                 chapters = original.chapters.take(2) +
                     original.chapters[2].copy(mission = "Finish at ${shared.name}.", place = shared),
             )
-            val park = QuestPlace("W9", "River Park", "Park", 52.24, 21.02, "https://www.openstreetmap.org/way/9")
+            val park = QuestPlace(
+                "W9", "River Park", "Park", 52.24, 21.02, "https://www.openstreetmap.org/way/9",
+                fact = "The park opened in 1902.", factUrl = "https://en.wikipedia.org/wiki/River_Park",
+            )
             val replacement = adaptedChapter(quest.chapters[1], 1).copy(place = park)
             assertTrue(repository.start(quest))
             assertTrue(repository.completeChapter(quest.id, 0, "A blue spiral on a public sign.", DiscoveryChoice.EXAMINE))

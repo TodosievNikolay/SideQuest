@@ -48,7 +48,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_1_2, QuestDatabase.MIGRATION_2_3, QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6)
+                .addMigrations(QuestDatabase.MIGRATION_1_2, QuestDatabase.MIGRATION_2_3, QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6, QuestDatabase.MIGRATION_6_7)
                 .build()
             try {
                 val repository = QuestRepository(database)
@@ -101,7 +101,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_2_3, QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6)
+                .addMigrations(QuestDatabase.MIGRATION_2_3, QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6, QuestDatabase.MIGRATION_6_7)
                 .build()
             try {
                 val repository = QuestRepository(database)
@@ -157,7 +157,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6)
+                .addMigrations(QuestDatabase.MIGRATION_3_4, QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6, QuestDatabase.MIGRATION_6_7)
                 .build()
             try {
                 val repository = QuestRepository(database)
@@ -223,7 +223,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6)
+                .addMigrations(QuestDatabase.MIGRATION_4_5, QuestDatabase.MIGRATION_5_6, QuestDatabase.MIGRATION_6_7)
                 .build()
             try {
                 val repository = QuestRepository(database)
@@ -233,6 +233,8 @@ class QuestDatabaseMigrationTest {
                 assertEquals("A turquoise crescent on a sign.", restored.pendingDiscovery?.text)
                 assertEquals(DiscoveryChoice.EXAMINE, restored.pendingDiscovery?.choice)
                 assertEquals("node:12", restored.currentChapter?.place?.id)
+                assertNull(restored.currentChapter?.place?.fact)
+                assertNull(restored.currentChapter?.place?.factUrl)
                 assertEquals("Warsaw, Poland", restored.adventure.cityName)
                 assertEquals(50L, repository.playerProgress.first().totalXp)
                 assertTrue(restored.artifacts.isEmpty())
@@ -277,7 +279,7 @@ class QuestDatabaseMigrationTest {
             }
 
             val database = Room.databaseBuilder(context, QuestDatabase::class.java, databaseName)
-                .addMigrations(QuestDatabase.MIGRATION_5_6)
+                .addMigrations(QuestDatabase.MIGRATION_5_6, QuestDatabase.MIGRATION_6_7)
                 .build()
             try {
                 val repository = QuestRepository(database)

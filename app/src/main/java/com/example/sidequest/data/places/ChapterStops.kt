@@ -7,6 +7,7 @@ import com.example.sidequest.domain.adventure.isForDaylightOnly
 import com.example.sidequest.domain.adventure.isOftenDark
 import com.example.sidequest.domain.adventure.isOrdinaryStop
 import com.example.sidequest.domain.adventure.isSamePlaceAs
+import com.example.sidequest.domain.adventure.plainName
 import com.example.sidequest.domain.adventure.isSight
 import com.example.sidequest.domain.adventure.routeKm
 import kotlin.random.Random
@@ -38,7 +39,7 @@ internal fun pickStops(
     // The map may have the same beach among the ordinary stops, or as several objects.
     val wantedNames = wanted.map { it.name.lowercase() }.toSet()
     val others = nearby.filterNot { it.id in wantedIds || it.name.lowercase() in wantedNames }
-    val places = (wanted.distinctBy { it.name.lowercase() } + others.filterNot { dark && it.isForDaylightOnly })
+    val places = (wanted.distinctBy { it.plainName } + others.filterNot { dark && it.isForDaylightOnly })
         .ifEmpty { nearby }
     val maxKm = walkKm(durationMinutes)
     val visits = places.associate { place -> place.id to earlierStops.count { it.isSamePlaceAs(place) } }
@@ -97,7 +98,7 @@ internal fun interestArea(
     val maxKm = walkKm(durationMinutes)
     val areas = wanted.mapIndexed { rank, place ->
         val area = wanted.filter { it.kmTo(place) <= maxKm }.sortedBy { it.kmTo(place) }.take(MAX_INTEREST_PLACES)
-        val company = area.distinctBy { it.name.lowercase() }.size.coerceAtMost(3) - 1
+        val company = area.distinctBy { it.plainName }.size.coerceAtMost(3) - 1
         val visits = earlierStops.count { it.isSamePlaceAs(place) }
         area to city.kmTo(place) + RANK_KM * rank + VISIT_KM * visits - COMPANY_KM * company
     }

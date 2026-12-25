@@ -20,6 +20,10 @@
     <string name="change_place_none">There is no other suitable place on the map nearby. Do the task at any open public spot around you; it counts too.</string>
     <string name="change_place_failed">Couldn\'t swap the stop. Check your connection and try again, or do the task at any open public spot around you.</string>
     <string name="walk_after_sunset">It’s dark or getting dark, so keep to lit streets. If a stop doesn’t feel right, you can swap it during the quest.</string>
+    <string name="about_place">About this place</string>
+    <string name="about_place_map">Not part of the story. Retold by AI from OpenStreetMap data.</string>
+    <string name="about_place_article">Not part of the story. Retold by AI from OpenStreetMap and Wikipedia (CC BY-SA 4.0).</string>
+    <string name="about_place_read">Read on Wikipedia</string>
     <string name="familiar_place">You know this place from “%1$s”</string>
     <string name="familiar_place_note">Your note: %1$s</string>
 </resources>

@@ -1,6 +1,5 @@
 package com.example.sidequest.data.places
 
-import com.example.sidequest.BuildConfig
 import com.example.sidequest.domain.adventure.InterestKind
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
@@ -8,13 +7,9 @@ import com.example.sidequest.domain.adventure.distanceKm
 import com.example.sidequest.domain.adventure.isCyrillic
 import com.example.sidequest.domain.adventure.isForDaylightOnly
 import com.example.sidequest.domain.adventure.isOrdinaryStop
-import java.io.ByteArrayOutputStream
-import java.io.IOException
+import com.example.sidequest.domain.adventure.plainName
 import java.net.SocketTimeoutException
-import java.net.URL
-import java.net.URLEncoder
 import java.util.Locale
-import javax.net.ssl.HttpsURLConnection
 import kotlin.math.cos
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -441,6 +436,18 @@ class PhotonPlacesService internal constructor(
         return replacement
     }
 
+    /** What the map knows about [stops] besides their names, in Nominatim's JSON. */
+    internal suspend fun details(stops: List<QuestPlace>): String = requestMutex.withLock {
+        // The ids are "node:123", and Nominatim wants "N123".
+        val ids = stops.map { it.id.substringBefore(':').take(1).uppercase(Locale.ROOT) + it.id.substringAfter(':') }
+        load(
+            PlaceSource.NOMINATIM,
+            "lookup",
+            listOf("osm_ids" to ids.joinToString(","), "format" to "jsonv2", "extratags" to "1"),
+            readTimeoutMillis = 3_000,
+        )
+    }
+
     private fun searchRadiusKm(durationMinutes: Int): Double = when {
         durationMinutes <= 30 -> 0.5
         durationMinutes <= 60 -> 1.0
@@ -489,7 +496,7 @@ class PhotonPlacesService internal constructor(
             }
         val extra = if (extraTags.isEmpty()) emptyList() else photonPlaces(extraTags).orEmpty()
         return NearbyPlaces(
-            places = (extra + walks.places + sights.places).distinctBy { it.name.lowercase(Locale.ROOT) },
+            places = (extra + walks.places + sights.places).distinctBy { it.plainName },
             isPartial = walks.isPartial || sights.isPartial,
         )
     }
@@ -576,59 +583,20 @@ class PhotonPlacesService internal constructor(
         source: PlaceSource,
         path: String,
         parameters: List<Pair<String, String>>,
+        readTimeoutMillis: Int = source.readTimeoutMillis,
     ): String {
         responseLoader?.let { return it(source.testPrefix + path, parameters) }
         // Nominatim's rules allow one request a second, and Photon refuses about the seventh quick one in a row.
-        val waitMillis = 1_000L - (System.nanoTime() - lastRequestNanos) / 1_000_000L
-        if (waitMillis > 0) delay(waitMillis)
-        lastRequestNanos = System.nanoTime()
-        return try {
-            withContext(Dispatchers.IO) {
-                val query = parameters.joinToString("&") { (key, value) ->
-                    "$key=${URLEncoder.encode(value, Charsets.UTF_8.name())}"
-                }
-                val connection = URL("${source.endpoint}/$path?$query").openConnection() as HttpsURLConnection
-                try {
-                    connection.connectTimeout = 5_000
-                    connection.readTimeout = source.readTimeoutMillis
-                    connection.instanceFollowRedirects = false
-                    connection.setRequestProperty("Accept", "application/json")
-                    connection.setRequestProperty("User-Agent", "SideQuest/${BuildConfig.VERSION_NAME} (https://github.com/TodosievNikolay/SideQuest)")
-                    if (connection.responseCode != HttpsURLConnection.HTTP_OK ||
-                        connection.contentLengthLong > MAX_RESPONSE_BYTES
-                    ) {
-                        throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
-                    }
-                    val coroutineContext = currentCoroutineContext()
-                    connection.inputStream.use { input ->
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8_192)
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val count = input.read(buffer)
-                            if (count == -1) break
-                            if (output.size() + count > MAX_RESPONSE_BYTES) {
-                                throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
-                            }
-                            output.write(buffer, 0, count)
-                        }
-                        coroutineContext.ensureActive()
-                        output.toString(Charsets.UTF_8.name())
-                    }
-                } finally {
-                    connection.disconnect()
-                }
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: IOException) {
-            currentCoroutineContext().ensureActive()
-            throw PlaceLookupException(PlaceLookupError.NETWORK, error)
+        // They are separate services, so a request to one doesn't hold up the other.
+        lastRequestNanos[source]?.let { last ->
+            val waitMillis = 1_000L - (System.nanoTime() - last) / 1_000_000L
+            if (waitMillis > 0) delay(waitMillis)
         }
+        lastRequestNanos[source] = System.nanoTime()
+        return readHttps("${source.endpoint}/$path", parameters, readTimeoutMillis)
     }
 
     companion object {
-        private const val MAX_RESPONSE_BYTES = 1_048_576
         private val SETTLEMENT_TAGS =
             listOf("place:city", "place:town", "place:village", "place:hamlet", "place:municipality")
         private const val COOLDOWN_NANOS = 3 * 60 * 1_000_000_000L
@@ -647,7 +615,7 @@ class PhotonPlacesService internal constructor(
         private const val MAX_FALLBACK_KINDS = 4
         private const val MAX_NOMINATIM_PLACES = 40
         private val requestMutex = Mutex()
-        private var lastRequestNanos = 0L
+        private val lastRequestNanos = mutableMapOf<PlaceSource, Long>()
     }
 }
 
@@ -883,7 +851,7 @@ private fun String.asTitle(): String = replaceFirstChar { it.titlecase() }
 private fun List<QuestPlace>.nearestTo(city: QuestCity, limit: Int = MAX_NEARBY_PLACES): List<QuestPlace> =
     distinctBy(QuestPlace::id)
         .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
-        .distinctBy { it.name.lowercase(Locale.ROOT) to it.category.takeIf { limit > MAX_NEARBY_PLACES } }
+        .distinctBy { it.plainName to it.category.takeIf { limit > MAX_NEARBY_PLACES } }
         .take(limit)
 
 /**
