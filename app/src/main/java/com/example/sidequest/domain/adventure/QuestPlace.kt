@@ -30,6 +30,11 @@ fun QuestPlace.isSamePlaceAs(other: QuestPlace): Boolean = id == other.id ||
 
 private const val SAME_PLACE_KM = 0.5
 
+/** What every walk may lead to. The other kinds are searched only for the player's interests. */
+internal val QuestPlace.isOrdinaryStop: Boolean
+    get() = isSight || isSettlementArea ||
+        category in setOf(QuestPlace.PARK_CATEGORY, QuestPlace.SQUARE_CATEGORY, QuestPlace.FOUNTAIN_CATEGORY)
+
 /** A single thing to look at rather than a place to walk around. */
 internal val QuestPlace.isSight: Boolean
     get() = when (category) {
@@ -44,4 +49,4 @@ internal val QuestPlace.isOftenDark: Boolean
 
 /** Viewpoints and castles are often up steep, unlit paths, and in the dark there is little to see from there either. */
 internal val QuestPlace.isForDaylightOnly: Boolean
-    get() = category == QuestPlace.VIEWPOINT_CATEGORY || category == QuestPlace.CASTLE_CATEGORY
+    get() = InterestKind.of(this)?.daylightOnly == true

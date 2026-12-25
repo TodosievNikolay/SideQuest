@@ -66,6 +66,21 @@ class AdventureGenerationAttemptsTest {
     }
 
     @Test(timeout = 5_000)
+    fun aShortQuestionGoesToTheQuickModelFirst() = runBlocking {
+        val models = mutableListOf<String>()
+        val answer = requestAdventureWithFallback(
+            PROMPT, backupAfterMillis = 25, timeoutMillis = 2_000, models = QUICK_QUESTION_MODELS,
+        ) { modelName, _, _ ->
+            models += modelName
+            if (modelName == BACKUP_ADVENTURE_MODEL) awaitCancellation()
+            "answer"
+        }
+
+        assertEquals("answer", answer)
+        assertEquals(listOf(BACKUP_ADVENTURE_MODEL, PRIMARY_ADVENTURE_MODEL), models)
+    }
+
+    @Test(timeout = 5_000)
     fun quickPrimaryNeverStartsTheBackup() = runBlocking {
         val models = mutableListOf<String>()
         val result = requestAdventureWithFallback(PROMPT) { modelName, _, _ ->

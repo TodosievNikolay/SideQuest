@@ -5,6 +5,7 @@ import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureMood
 import com.example.sidequest.domain.adventure.AdventureParty
 import com.example.sidequest.domain.adventure.AdventureRequest
+import com.example.sidequest.domain.adventure.InterestMatch
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
 import org.junit.Assert.assertEquals
@@ -50,6 +51,15 @@ class SavedAdventurePreviewTest {
     fun restoresTheSameAdventureAndOriginalGenerationOptions() {
         val saved = SavedAdventurePreview(adventure, request)
         assertEquals(saved, SavedAdventurePreview.decode(requireNotNull(saved.encode())))
+    }
+
+    @Test
+    fun remembersWhichStopsAnswerTheInterests() {
+        listOf(setOf("way:1", "way:3"), emptySet()).forEach { stops ->
+            val matched = adventure.copy(interestMatch = InterestMatch(request.interests, stops, 5.6, searched = stops.isNotEmpty()))
+            val saved = SavedAdventurePreview(matched, request)
+            assertEquals(saved, SavedAdventurePreview.decode(requireNotNull(saved.encode())))
+        }
     }
 
     @Test

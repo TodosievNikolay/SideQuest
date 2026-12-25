@@ -2,7 +2,24 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.17 · 24 December 2026 · bundle for the closed test
+## 1.0.18 · 25 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.18.aab` (version code 24, SHA-256 `e23afc6fdbf7153cf14280a49d82ad2fd19ce1e437e63d6a75df10ded2ed4d06`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.17 bundle and has the same certificate. The adventure limits are on.
+
+- All 255 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 36 passed and none failed, including the 6 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped.
+- **Interests on the live map:** about 70 real adventures in 20 cities, by day and after dark, while the search was being improved. With the final code "Sea" in Odesa led to three stops by the sea, and lions in Lviv, music in Kraków and pirates in Gdańsk got places too. In the rounds just before it "Sea" in Gdańsk led to the beaches and the pier in Brzeźno 7 km from the centre, and there were places for dragons in Kraków, dwarfs in Wrocław, and castles in Lublin and Tallinn. Earlier rounds covered Los Angeles (the ocean 23 km away), San Francisco, football in Warsaw, Kafka in Prague, goats in Poznań, a misspelled wish and an attempt to give the AI orders through the field, which it ignored.
+- **When there is nothing:** for "Sea" in Bochnia and "sarcasm" in Lublin the preview says that no places were found, and the story is still about the interest.
+- **Not every choice is right.** Gemini judges by the name, the kind and what it knows about the city, so it can miss a good place or pick a weak one. Beaches are offered after dark as well; the tasks then stay on lit paths, and the preview warns about the darkness, but the map doesn't say which paths are lit.
+- **Pace of the map requests:** a first version asked Photon five times a second, and the emulator tests caught that it answered 503. Later it didn't answer at all for a while, perhaps because of my measurements. The app asks once a second again, and Nominatim takes over when Photon fails: tried with Photon switched off, "Sea" in Odesa still led to three beaches.
+- **Waiting:** with interests the search for places took about 8 s on the first adventure after the start of the app and 3–4 s on the next one in the same city, plus 2–3 s for the story.
+- **No parks:** the municipal hospital of Odesa turned up as a stop, because its grounds are mapped as a park. Names of hospitals, consulates and similar institutions are now left out, and so are old cemeteries in more languages. The list was compared with the parks of 21 cities; it can't know every name.
+- Swapping a beach in the middle of an adventure offered another beach.
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) a Russian adventure by the sea in Odesa, created in the debug build, was played to the ending without a crash.
+
+Still to check: App Check, reports and messages to the developer in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.17 · 24 December 2026 · replaced by 1.0.18
 
 The signed bundle is `dist/SideQuest-1.0.17.aab` (version code 23, SHA-256 `f0c3e35698c1ab9c9a6ed7bc9f4f381b13594c48751ba06e149aad2efd386321`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.16 bundle and has the same certificate. The adventure limits are on.
 

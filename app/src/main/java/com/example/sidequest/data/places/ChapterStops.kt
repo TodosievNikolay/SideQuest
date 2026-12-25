@@ -5,6 +5,7 @@ import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.distanceKm
 import com.example.sidequest.domain.adventure.isForDaylightOnly
 import com.example.sidequest.domain.adventure.isOftenDark
+import com.example.sidequest.domain.adventure.isOrdinaryStop
 import com.example.sidequest.domain.adventure.isSamePlaceAs
 import com.example.sidequest.domain.adventure.isSight
 import com.example.sidequest.domain.adventure.routeKm
@@ -19,6 +20,9 @@ import kotlin.random.Random
  * Two stops a short walk apart are better than three side by side, so neighbours are used only when the map has
  * nothing else. When it is [dark], viewpoints are left out and as few stops as possible are parks. At most one stop
  * is a sight whenever that leaves a choice.
+ *
+ * The places in [wanted] answer the player's interests. Every route then has at least one of them, and as many as
+ * possible, preferably of different kinds and not visited before.
  */
 internal fun pickStops(
     origin: QuestCity,
@@ -27,32 +31,82 @@ internal fun pickStops(
     random: Random = Random.Default,
     dark: Boolean = false,
     earlierStops: List<QuestPlace> = emptyList(),
+    wanted: List<QuestPlace> = emptyList(),
 ): List<QuestPlace> {
-    require(nearby.isNotEmpty())
-    val places = nearby.filterNot { dark && it.isForDaylightOnly }.ifEmpty { nearby }
-    val maxKm = durationMinutes * ROUTE_KM_PER_MINUTE
+    require(nearby.isNotEmpty() || wanted.isNotEmpty())
+    val wantedIds = wanted.map { it.id }.toSet()
+    // The map may have the same beach among the ordinary stops, or as several objects.
+    val wantedNames = wanted.map { it.name.lowercase() }.toSet()
+    val others = nearby.filterNot { it.id in wantedIds || it.name.lowercase() in wantedNames }
+    val places = (wanted.distinctBy { it.name.lowercase() } + others.filterNot { dark && it.isForDaylightOnly })
+        .ifEmpty { nearby }
+    val maxKm = walkKm(durationMinutes)
     val visits = places.associate { place -> place.id to earlierStops.count { it.isSamePlaceAs(place) } }
     fun visits(stops: List<QuestPlace>) = stops.sumOf { visits.getValue(it.id) }
+    fun answersInterests(stops: List<QuestPlace>) = wantedIds.isEmpty() || stops.any { it.id in wantedIds }
+    // Two new places for the player's interests are worth more than three that were all visited before.
+    fun interest(stops: List<QuestPlace>): Int {
+        val matching = stops.filter { it.id in wantedIds }
+        return 4 * matching.size + matching.distinctBy { it.category }.size - 2 * visits(stops)
+    }
     fun best(routes: List<List<QuestPlace>>): List<QuestPlace> {
-        val fewestDark = routes.minOf { stops -> stops.count { it.isOftenDark } }
-        val lit = routes.filter { stops -> !dark || stops.count { it.isOftenDark } == fewestDark }
-        val varied = lit.filter { stops -> stops.count { it.isSight } <= 1 }.ifEmpty { lit }
+        val mostInteresting = when {
+            wantedIds.isEmpty() -> routes
+            else -> routes.maxOf(::interest).let { most -> routes.filter { interest(it) == most } }
+        }
+        fun List<QuestPlace>.others() = filterNot { it.id in wantedIds }
+        val fewestDark = mostInteresting.minOf { stops -> stops.others().count { it.isOftenDark } }
+        val lit = mostInteresting.filter { stops -> !dark || stops.others().count { it.isOftenDark } == fewestDark }
+        val varied = lit.filter { stops -> stops.others().count { it.isSight } <= 1 }.ifEmpty { lit }
         val fewestVisits = varied.minOf(::visits)
         val fresh = varied.filter { visits(it) == fewestVisits }
         return fresh.sortedBy { stops -> stops.minOf(origin::kmTo) }.take((fresh.size + 1) / 2).random(random)
     }
     for (minKm in listOf(MIN_STOP_DISTANCE_KM, 0.0)) {
-        for (size in minOf(3, places.size) downTo 2) {
-            val routes = combinations(places, size).filter { stops ->
+        val bySize = (minOf(3, places.size) downTo 2).asSequence().map { size ->
+            combinations(places, size).filter { stops ->
                 // Cheapest first: a large city has thousands of combinations.
-                combinations(stops, 2).all { (a, b) -> a.kmTo(b) in minKm..maxKm } &&
+                answersInterests(stops) && combinations(stops, 2).all { (a, b) -> a.kmTo(b) in minKm..maxKm } &&
                     routeKm(chapterOrder(origin, stops).distinct()) <= maxKm
             }
-            if (routes.isNotEmpty()) return best(routes)
-        }
+        }.filter { it.isNotEmpty() }
+        // Three stops are better than two, but two beaches are better than one with two squares beside it.
+        val routes = if (wantedIds.isEmpty()) bySize.firstOrNull() else bySize.maxByOrNull { it.maxOf(::interest) }
+        if (routes != null) return best(routes)
     }
-    return best(places.filterNot { it.isSight }.ifEmpty { places }.map { listOf(it) })
+    val single = when {
+        wantedIds.isEmpty() -> places.filterNot { it.isSight }.ifEmpty { places }
+        else -> places.filter { it.id in wantedIds }
+    }
+    return best(single.map { listOf(it) })
 }
+
+/**
+ * Where to walk for the player's interests: near the centre if possible, and rather where several of the [wanted]
+ * places lie within one walk than at a lonely one. [wanted] starts with the best matches. The places around the one
+ * chosen, itself included, are returned. Earlier stops are avoided, and between similar choices it is random.
+ */
+internal fun interestArea(
+    city: QuestCity,
+    wanted: List<QuestPlace>,
+    durationMinutes: Int,
+    earlierStops: List<QuestPlace> = emptyList(),
+    random: Random = Random.Default,
+): List<QuestPlace> {
+    if (wanted.isEmpty()) return emptyList()
+    val maxKm = walkKm(durationMinutes)
+    val areas = wanted.mapIndexed { rank, place ->
+        val area = wanted.filter { it.kmTo(place) <= maxKm }.sortedBy { it.kmTo(place) }.take(MAX_INTEREST_PLACES)
+        val company = area.distinctBy { it.name.lowercase() }.size.coerceAtMost(3) - 1
+        val visits = earlierStops.count { it.isSamePlaceAs(place) }
+        area to city.kmTo(place) + RANK_KM * rank + VISIT_KM * visits - COMPANY_KM * company
+    }
+    val best = areas.minOf { it.second }
+    return areas.filter { it.second <= best + SIMILAR_KM }.random(random).first
+}
+
+/** The straight line that fits a walk of this length. */
+private fun walkKm(durationMinutes: Int): Double = durationMinutes * ROUTE_KM_PER_MINUTE
 
 /** Smallest straight-line total from the search point. Street access is up to the maps app. */
 internal fun chapterOrder(origin: QuestCity, stops: List<QuestPlace>): List<QuestPlace> {
@@ -91,13 +145,15 @@ internal fun pickReplacement(
             !(dark && place.isForDaylightOnly) &&
             (!place.isSight || place.kmTo(unreachable) >= MIN_STOP_DISTANCE_KM)
     }
-    val choices = listOf(free.filterNot { dark && it.isOftenDark }, free).flatMap { places ->
+    // Someone who came for the sea gets another beach rather than a square.
+    val sameKind = free.filter { it.category == unreachable.category && !unreachable.isOrdinaryStop }
+    val choices = listOf(sameKind) + listOf(free.filterNot { dark && it.isOftenDark }, free).flatMap { places ->
         listOf(places.filterNot { it.isSight }, places)
     }
     return choices.firstOrNull { it.isNotEmpty() }?.minBy { routeKm(listOfNotNull(unreachable, it, next)) }
 }
 
-private fun QuestCity.kmTo(place: QuestPlace): Double =
+internal fun QuestCity.kmTo(place: QuestPlace): Double =
     distanceKm(latitude, longitude, place.latitude, place.longitude)
 
 private fun QuestPlace.kmTo(other: QuestPlace): Double =
@@ -113,3 +169,10 @@ private fun <T> combinations(items: List<T>, size: Int): List<List<T>> {
 /** Half of the time spent walking at 4 km/h, on streets about 1.3 times longer than the straight line. */
 private const val ROUTE_KM_PER_MINUTE = 0.5 * 4.0 / 60 / 1.3
 private const val MIN_STOP_DISTANCE_KM = 0.1
+private const val MAX_INTEREST_PLACES = 15
+
+/** What a worse match, an earlier visit and a second place within the same walk are worth, in km from the centre. */
+private const val RANK_KM = 0.3
+private const val VISIT_KM = 3.0
+private const val COMPANY_KM = 1.5
+private const val SIMILAR_KM = 1.0
