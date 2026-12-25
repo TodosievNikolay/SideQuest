@@ -11,6 +11,7 @@ class SolemnSightsTest {
             "Chrystus i Jawnogrzesznica", "Matka Boska", "Krzyż", "Pomnik Poległym za Wolność 1914-1920",
             "Madona s Ježíškem", "Madonna", "Svatý Václav", "Kristus", "Saint George statue", "St. Florian", "Christ the King", "The Fallen", "War Memorial",
             "Святий Миколай", "Памяти жертв", "Пам'ятник загиблим", "Слава Україні - Героям слава", "Поклонный крест", "Діва Марія", "Памятная доска", "Георгий Победоносец",
+            "Тут загинули борці за волю України", "Каплиця",
         )
         assertEquals(emptyList<String>(), solemn.filterNot(::isSolemnName))
     }

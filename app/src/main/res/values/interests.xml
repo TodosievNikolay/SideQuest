@@ -3,6 +3,7 @@
     <string name="interests_hint">For example: the sea, castles, cats. We’ll look for matching places and write the story about them.</string>
     <string name="interests_found">For “%1$s”: %2$s</string>
     <string name="interests_only_in_story">No suitable places for “%1$s” were found nearby, so it shaped only the story.</string>
+    <string name="interests_not_searched">It wasn’t possible to look for places for “%1$s” just now, so it shaped only the story.</string>
     <string name="walk_starts_away">The walk starts about %1$s km from the centre.</string>
     <string name="place_kind_beach">Beach</string>
     <string name="place_kind_pier">Pier</string>

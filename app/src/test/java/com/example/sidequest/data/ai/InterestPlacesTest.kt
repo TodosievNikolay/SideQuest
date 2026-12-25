@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,7 +48,7 @@ class InterestPlacesTest {
     }
 
     private fun InterestPlaces.names(interests: String = "Sea", dark: Boolean = false): List<String> =
-        runBlocking { find(city, interests, dark) }.map(QuestPlace::name)
+        runBlocking { find(city, interests, dark) }.orEmpty().map(QuestPlace::name)
 
     @Test
     fun geminiNamesTheKindsAndThenChoosesAmongRealPlaces() {
@@ -96,10 +97,14 @@ class InterestPlacesTest {
     }
 
     @Test
-    fun aFailureLeavesTheInterestsToTheStory() {
-        assertEquals(emptyList<String>(), finder(query = "not json").names())
+    fun aFailureIsToldApartFromFindingNothing() = runBlocking {
+        assertNull(finder(query = "not json").find(city, "Sea", dark = false))
         val offline = PhotonPlacesService { _, _ -> throw PlaceLookupException(PlaceLookupError.NETWORK) }
-        assertEquals(emptyList<String>(), finder(places = offline).names())
+        assertNull(finder(places = offline).find(city, "Sea", dark = false))
+        assertEquals(
+            emptyList<QuestPlace>(),
+            finder(query = """{"kinds":[],"nameWords":[]}""").find(city, "sarcasm", dark = false),
+        )
     }
 
     @Test

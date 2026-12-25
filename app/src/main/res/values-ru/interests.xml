@@ -3,6 +3,7 @@
     <string name="interests_hint">Например: море, замки, коты. Подберём места и придумаем сюжет об этом.</string>
     <string name="interests_found">По интересам «%1$s»: %2$s</string>
     <string name="interests_only_in_story">Подходящих мест рядом для «%1$s» не нашлось, поэтому интерес отразился только в сюжете.</string>
+    <string name="interests_not_searched">Сейчас не получилось поискать места для «%1$s», поэтому интерес отразился только в сюжете.</string>
     <string name="walk_starts_away">Прогулка начинается примерно в %1$s км от центра.</string>
     <string name="place_kind_beach">Пляж</string>
     <string name="place_kind_pier">Пирс или мол</string>

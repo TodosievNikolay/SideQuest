@@ -55,5 +55,13 @@ enum class InterestKind(
     }
 }
 
-/** What came of the player's [interests]: the stops chosen for them, and how far from the centre the walk starts. */
-data class InterestMatch(val interests: String, val stopIds: Set<String>, val startKm: Double)
+/**
+ * What came of the player's [interests]: the stops chosen for them, and how far from the centre the walk starts.
+ * When the map or Gemini didn't answer, nothing was [searched], and the preview must not say that nothing exists.
+ */
+data class InterestMatch(
+    val interests: String,
+    val stopIds: Set<String>,
+    val startKm: Double,
+    val searched: Boolean = true,
+)

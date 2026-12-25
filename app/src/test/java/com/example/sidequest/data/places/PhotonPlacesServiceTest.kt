@@ -705,15 +705,65 @@ class PhotonPlacesServiceTest {
     }
 
     @Test
-    fun aFailedSearchForInterestsIsNotRemembered() = runBlocking {
-        var online = false
+    fun aCafeCalledLionDoesNotHideTheLion() = runBlocking {
         val service = PhotonPlacesService { _, _ ->
-            if (!online) throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+            collection(
+                place(1, "Лев", "amenity", "cafe"), place(2, "Лев", "tourism", "artwork"),
+                place(3, "лев", "tourism", "artwork"),
+            )
+        }
+        val found = service.interestPlaces(village, listOf(InterestKind.CAFE, InterestKind.ARTWORK), listOf("лев"))
+        assertEquals(listOf("node:1", "node:2"), found.map { it.id })
+    }
+
+    @Test
+    fun afterOneFailureNobodyWaitsForTheOtherSearches() = runBlocking {
+        var requests = 0
+        val offline = PhotonPlacesService { _, _ ->
+            requests++
+            throw PlaceLookupException(PlaceLookupError.NETWORK)
+        }
+        val kinds = listOf(InterestKind.BEACH, InterestKind.PIER, InterestKind.LAKE)
+        assertThrows(PlaceLookupException::class.java) {
+            runBlocking { offline.interestPlaces(village, kinds, listOf("Smok")) }
+        }
+        assertEquals("One request to each of the two services", 2, requests)
+
+        // What was found before the failure is good enough.
+        val shaky = PhotonPlacesService { _, parameters ->
+            if ("osm_tag" to "man_made:pier" in parameters) throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
             collection(place(5, "Plaża miejska", "natural", "beach"))
         }
-        assertEquals(emptyList<QuestPlace>(), service.interestPlaces(village, listOf(InterestKind.PIER)))
-        online = true
-        assertEquals(1, service.interestPlaces(village, listOf(InterestKind.BEACH)).size)
+        repeat(2) { assertEquals(listOf("Plaża miejska"), shaky.interestPlaces(village, kinds).map { it.name }) }
+        // Finding nothing is no failure.
+        val empty = PhotonPlacesService { _, _ -> collection() }
+        assertEquals(emptyList<QuestPlace>(), empty.interestPlaces(village, kinds))
+    }
+
+    @Test
+    fun nominatimLooksForTheBestInterestsWhenPhotonIsDown() = runBlocking {
+        val asked = mutableListOf<String>()
+        val service = PhotonPlacesService { path, parameters ->
+            if (!path.startsWith("nominatim/")) throw PlaceLookupException(PlaceLookupError.NETWORK)
+            val query = parameters.toMap().getValue("q").also { asked += it }
+            fun entry(id: Int, name: String, category: String, type: String) = """{"osm_type":"way","osm_id":$id,
+                "lat":"${village.latitude}","lon":"${village.longitude}","category":"$category","type":"$type",
+                "name":"$name","address":{"country":"Poland"}}"""
+            when (query) {
+                "Smok" -> "[${entry(1, "Smok", "tourism", "artwork")},${entry(2, "Smok Bank", "amenity", "bank")}]"
+                "[natural=beach]" -> "[${entry(3, "Plaża", "natural", "beach")}]"
+                else -> "[]"
+            }
+        }
+        val kinds = listOf(
+            InterestKind.BEACH, InterestKind.PIER, InterestKind.LIGHTHOUSE, InterestKind.CAPE, InterestKind.MARINA,
+        )
+        val found = service.interestPlaces(village, kinds, listOf("Smok", "Drak"))
+
+        assertEquals(listOf("Smok" to "Artwork", "Plaża" to "Beach"), found.map { it.name to it.category })
+        assertEquals(
+            listOf("Smok", "[natural=beach]", "[man_made=pier]", "[man_made=lighthouse]", "[natural=cape]"), asked,
+        )
     }
 
     @Test

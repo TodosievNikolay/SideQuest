@@ -181,10 +181,10 @@ private fun InterestNote(match: InterestMatch, stops: List<QuestPlace>) {
     val names = stops.filter { it.id in match.stopIds }.joinToString { it.name }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = if (names.isEmpty()) {
-                stringResource(R.string.interests_only_in_story, interests)
-            } else {
-                stringResource(R.string.interests_found, interests, names)
+            text = when {
+                names.isNotEmpty() -> stringResource(R.string.interests_found, interests, names)
+                match.searched -> stringResource(R.string.interests_only_in_story, interests)
+                else -> stringResource(R.string.interests_not_searched, interests)
             },
             color = MaterialTheme.colorScheme.secondary,
             style = MaterialTheme.typography.bodyMedium,

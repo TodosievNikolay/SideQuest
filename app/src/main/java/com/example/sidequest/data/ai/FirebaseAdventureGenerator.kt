@@ -36,7 +36,8 @@ class FirebaseAdventureGenerator(
     // Lives as long as the generator, because it remembers what the interests mean.
     private val interestPlaces = InterestPlaces(places) { instructions, schema, prompt ->
         requestAdventureWithFallback(
-            prompt, backupAfterMillis = 2_500L, timeoutMillis = 6_000L, models = QUICK_QUESTION_MODELS,
+            // Usually about a second. The first request after the start of the app may take several.
+            prompt, backupAfterMillis = 3_000L, timeoutMillis = 12_000L, models = QUICK_QUESTION_MODELS,
         ) { modelName, timeoutMillis, message ->
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = modelName,
@@ -73,14 +74,16 @@ class FirebaseAdventureGenerator(
         val dark = conditions.light != WalkLight.DAYLIGHT
         val wanted = interestPlaces.find(city, request.interests, dark)
         val chapterPlaces = places.chapterPlaces(
-            city, request.durationMinutes, dark = dark, earlierStops = earlierStops, wanted = wanted,
+            city, request.durationMinutes, dark = dark, earlierStops = earlierStops,
+            wanted = wanted.orEmpty(),
         )
         val interestMatch = request.interests.trim().ifEmpty { null }?.let { interests ->
-            val wantedIds = wanted.map { it.id }
+            val wantedIds = wanted.orEmpty().map { it.id }
             InterestMatch(
                 interests = interests,
                 stopIds = chapterPlaces.map { it.id }.filter { it in wantedIds }.toSet(),
                 startKm = city.kmTo(chapterPlaces.first()),
+                searched = wanted != null,
             )
         }
         onWriting()
@@ -149,11 +152,14 @@ internal fun JsonObjectBuilder.putConditions(conditions: WalkConditions) {
     put("light", conditions.light.name)
 }
 
+/** Said in every field that tells the story, because next to a strong hook one general rule was often forgotten. */
+private fun AdventureRequest.aboutInterests(): String = if (interests.isBlank()) "" else " about the player's interests"
+
 private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
     mapOf(
-        "title" to Schema.string("A distinctive title. At most ${AdventureResponseParser.MAX_TITLE_LENGTH} characters."),
+        "title" to Schema.string("A distinctive title${request.aboutInterests()}. At most ${AdventureResponseParser.MAX_TITLE_LENGTH} characters."),
         "introduction" to Schema.string(
-            "A clear premise and the specific result the player will make or discover. At most ${AdventureResponseParser.ASKED_INTRODUCTION_LENGTH} characters.",
+            "A clear premise${request.aboutInterests()}, and the specific result the player will make or discover. At most ${AdventureResponseParser.ASKED_INTRODUCTION_LENGTH} characters.",
         ),
         "estimatedDurationMinutes" to Schema.integer(
             description = "Estimated total time, including movement, in whole minutes.",
@@ -172,7 +178,7 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
                         "A distinct chapter title. At most ${AdventureResponseParser.MAX_TITLE_LENGTH} characters.",
                     ),
                     "storyContext" to Schema.string(
-                        "Why this step matters to the story. At most ${AdventureResponseParser.ASKED_STORY_CONTEXT_LENGTH} characters.",
+                        "Why this step matters to the story${request.aboutInterests()}. At most ${AdventureResponseParser.ASKED_STORY_CONTEXT_LENGTH} characters.",
                     ),
                     "mission" to Schema.string(
                         "One specific action in a public space, done with open eyes. At most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
@@ -235,7 +241,8 @@ private val AdventureInstructions = """
 
     storySeed is random and different on every request: tell the story in its genre and with its hook, and
     base each chapter's action on the matching entry of chapterTaskStyles, adapted to the interests and the
-    place. Interpret them creatively; never mention the seed itself. Do not default to drawing a
+    place. Bend the hook to the interests, never the other way round: for an interest in lions, a hook about a lost
+    dog becomes one about a lost lion. Interpret them creatively; never mention the seed itself. Do not default to drawing a
     symbol, finding a pattern, or decoding a clue unless the seed asks for it.
 
     State the fictional problem and what the player will create, decide, or discover by the end.

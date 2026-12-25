@@ -39,15 +39,9 @@ class PlaceLookupException(val reason: PlaceLookupError, cause: Throwable? = nul
 
 data class CitySearchResult(val cities: List<QuestCity>, val isPartial: Boolean)
 
-/** Nominatim allows one request a second. Photon sets no number, so a few in a row are kept a little apart. */
-private enum class PlaceSource(
-    val endpoint: String,
-    val testPrefix: String,
-    val readTimeoutMillis: Int,
-    val pauseMillis: Long,
-) {
-    PHOTON("https://photon.komoot.io", "", 5_000, 200),
-    NOMINATIM("https://nominatim.openstreetmap.org", "nominatim/", 8_000, 1_000),
+private enum class PlaceSource(val endpoint: String, val testPrefix: String, val readTimeoutMillis: Int) {
+    PHOTON("https://photon.komoot.io", "", 5_000),
+    NOMINATIM("https://nominatim.openstreetmap.org", "nominatim/", 8_000),
 }
 
 /** What to look for around a city, in the words of each source. Photon answers for a whole group at once. */
@@ -302,8 +296,8 @@ class PhotonPlacesService internal constructor(
     /**
      * Places in and around the city for the player's interests: first those with one of the [words] in the name,
      * then the ones of these [kinds], nearest first. They are searched much farther than ordinary stops, because the
-     * sea is rarely in the middle of a city. Empty as well when the map can't be asked: an adventure without them is
-     * better than none.
+     * sea is rarely in the middle of a city. What was found before Photon failed is returned; if that is nothing,
+     * Nominatim is asked, and if that fails too, the failure is thrown.
      */
     suspend fun interestPlaces(
         city: QuestCity,
@@ -313,12 +307,21 @@ class PhotonPlacesService internal constructor(
     ): List<QuestPlace> {
         val language = language()
         val photonLanguage = language.photon(city.countryCode)
+        var failure: PlaceLookupException? = null
         suspend fun cached(what: String, search: suspend () -> List<QuestPlace>): List<QuestPlace> {
             val key = "$language:${city.id}:${city.latitude}:${city.longitude}:$radiusKm:$what"
-            return placeCache[key] ?: try {
+            placeCache[key]?.let { return it }
+            // One failure is enough: the player would wait for every other search to fail as well.
+            if (coolingDown(PlaceSource.PHOTON)) {
+                failure = failure ?: PlaceLookupException(PlaceLookupError.UNAVAILABLE)
+                return emptyList()
+            }
+            return try {
                 search().also { cachePlaces(key, it) }
             } catch (error: PlaceLookupException) {
                 currentCoroutineContext().ensureActive()
+                failedAtNanos[PlaceSource.PHOTON] = System.nanoTime()
+                failure = error
                 emptyList()
             }
         }
@@ -334,7 +337,26 @@ class PhotonPlacesService internal constructor(
                     photonPlaces(tags, city, radiusKm, photonLanguage, limit = MAX_PHOTON_PLACES)
                 }
             }
-            (named.sortedBy(city::kmTo) + ofKind.sortedBy(city::kmTo)).distinctBy { it.id }
+            val found = (named.sortedBy(city::kmTo) + ofKind.sortedBy(city::kmTo)).distinctBy { it.id }
+            if (found.isNotEmpty() || failure == null) return found
+
+            // Nominatim answers for one word or one kind at a time, so it is asked only for the best of them.
+            val nominatimLanguage = language.nominatimPlaces(city.countryCode)
+            val queries = words.take(1) +
+                kinds.take(MAX_FALLBACK_KINDS).map { "[${it.osmTags.first().replace(':', '=')}]" }
+            val fallback = mutableListOf<QuestPlace>()
+            try {
+                queries.forEach { query ->
+                    val key = "$nominatimLanguage:${city.id}:${city.latitude}:${city.longitude}:$radiusKm:$query"
+                    fallback += placeCache[key] ?: nominatimPlaces(
+                        "q" to query, city, radiusKm, nominatimLanguage, limit = MAX_NOMINATIM_PLACES,
+                    ).nearestTo(city, MAX_NOMINATIM_PLACES).also { cachePlaces(key, it) }
+                }
+            } catch (error: PlaceLookupException) {
+                currentCoroutineContext().ensureActive()
+                if (fallback.isEmpty()) throw error
+            }
+            fallback.distinctBy { it.id }
         }
     }
 
@@ -494,6 +516,37 @@ class PhotonPlacesService internal constructor(
             .filter { place -> InterestKind.of(place)?.osmTags.orEmpty().any { it in tags } }
     }
 
+    private suspend fun nominatimPlaces(
+        query: Pair<String, String>,
+        center: QuestCity,
+        radiusKm: Double,
+        nominatimLanguage: String,
+        limit: Int,
+    ): List<QuestPlace> {
+        val latitudeDelta = radiusKm / KM_PER_DEGREE
+        val longitudeDelta = radiusKm / (KM_PER_DEGREE * cos(Math.toRadians(center.latitude)).coerceAtLeast(0.01))
+        val viewBox = listOf(
+            center.longitude - longitudeDelta,
+            center.latitude + latitudeDelta,
+            center.longitude + longitudeDelta,
+            center.latitude - latitudeDelta,
+        ).joinToString(",")
+        val response = load(
+            PlaceSource.NOMINATIM,
+            "search",
+            listOf(
+                query,
+                "viewbox" to viewBox,
+                "bounded" to "1",
+                "format" to "jsonv2",
+                "limit" to limit.toString(),
+                "addressdetails" to "1",
+                "accept-language" to nominatimLanguage,
+            ),
+        )
+        return NominatimResponseParser.places(response, center, radiusKm)
+    }
+
     private suspend fun nominatimPlacesNearby(
         group: PlaceGroup,
         city: QuestCity,
@@ -501,34 +554,11 @@ class PhotonPlacesService internal constructor(
         nominatimLanguage: String,
         photonFailure: PlaceLookupException?,
     ): NearbyPlaces {
-        val latitudeDelta = radiusKm / KM_PER_DEGREE
-        val longitudeDelta = radiusKm / (KM_PER_DEGREE * cos(Math.toRadians(city.latitude)).coerceAtLeast(0.01))
-        val viewBox = listOf(
-            city.longitude - longitudeDelta,
-            city.latitude + latitudeDelta,
-            city.longitude + longitudeDelta,
-            city.latitude - latitudeDelta,
-        ).joinToString(",")
         var fallbackFailure: PlaceLookupException? = null
         val places = group.nominatimAmenities.flatMap { amenity ->
             try {
-                NominatimResponseParser.places(
-                    load(
-                        PlaceSource.NOMINATIM,
-                        "search",
-                        listOf(
-                            "amenity" to amenity,
-                            "viewbox" to viewBox,
-                            "bounded" to "1",
-                            "format" to "jsonv2",
-                            "limit" to "20",
-                            "addressdetails" to "1",
-                            "accept-language" to nominatimLanguage,
-                        ),
-                    ),
-                    city,
-                    radiusKm,
-                )
+                nominatimPlaces("amenity" to amenity, city, radiusKm, nominatimLanguage, limit = 20)
+                    .filter { it.isOrdinaryStop }
             } catch (error: PlaceLookupException) {
                 currentCoroutineContext().ensureActive()
                 if (fallbackFailure == null) fallbackFailure = error
@@ -548,7 +578,8 @@ class PhotonPlacesService internal constructor(
         parameters: List<Pair<String, String>>,
     ): String {
         responseLoader?.let { return it(source.testPrefix + path, parameters) }
-        val waitMillis = source.pauseMillis - (System.nanoTime() - lastRequestNanos) / 1_000_000L
+        // Nominatim's rules allow one request a second, and Photon refuses about the seventh quick one in a row.
+        val waitMillis = 1_000L - (System.nanoTime() - lastRequestNanos) / 1_000_000L
         if (waitMillis > 0) delay(waitMillis)
         lastRequestNanos = System.nanoTime()
         return try {
@@ -611,8 +642,10 @@ class PhotonPlacesService internal constructor(
         /** From Los Angeles to Santa Monica, or from Rome to Ostia. Only for what isn't found any closer. */
         internal const val FAR_INTEREST_RADIUS_KM = 25.0
         private const val MAX_CROWDED_KINDS = 3
-        private const val MAX_INTEREST_WORDS = 3
+        private const val MAX_INTEREST_WORDS = 2
         private const val MAX_PHOTON_PLACES = 50
+        private const val MAX_FALLBACK_KINDS = 4
+        private const val MAX_NOMINATIM_PLACES = 40
         private val requestMutex = Mutex()
         private var lastRequestNanos = 0L
     }
@@ -804,7 +837,7 @@ internal object NominatimResponseParser {
                 longitude = coordinates.second,
                 sourceUrl = source.second,
             )
-        }.filter { it.isOrdinaryStop }.distinctBy(QuestPlace::id)
+        }.distinctBy(QuestPlace::id)
 
     private fun entries(json: String): List<JsonObject> {
         val root = try {
@@ -843,11 +876,14 @@ private const val TWIN_DISTANCE_KM = 30.0
 /** Some places are mapped as "парк Шевченко"; as a heading and in stories the name starts with a capital. */
 private fun String.asTitle(): String = replaceFirstChar { it.titlecase() }
 
-/** The closest places first. Maps often split one square into several objects; those count as one place. */
+/**
+ * The closest places first. Maps often split one square into several objects; those count as one place. In the longer
+ * lists for the player's interests the kind matters too: a café called "Lion" must not hide the sculpture of a lion.
+ */
 private fun List<QuestPlace>.nearestTo(city: QuestCity, limit: Int = MAX_NEARBY_PLACES): List<QuestPlace> =
     distinctBy(QuestPlace::id)
         .sortedBy { distanceKm(city.latitude, city.longitude, it.latitude, it.longitude) }
-        .distinctBy { it.name.lowercase(Locale.ROOT) }
+        .distinctBy { it.name.lowercase(Locale.ROOT) to it.category.takeIf { limit > MAX_NEARBY_PLACES } }
         .take(limit)
 
 /**

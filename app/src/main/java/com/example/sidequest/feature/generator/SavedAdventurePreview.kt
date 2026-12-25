@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -40,6 +41,7 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
             adventure.interestMatch?.let { match ->
                 putJsonArray("interestStops") { match.stopIds.forEach { add(it) } }
                 put("startKm", match.startKm)
+                put("interestsSearched", match.searched)
             }
             putJsonArray("chapters") {
                 adventure.chapters.forEach { chapter ->
@@ -98,6 +100,7 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
                             interests = request.interests,
                             stopIds = ids.map { it.jsonPrimitive.content }.toSet(),
                             startKm = root.getValue("startKm").jsonPrimitive.double,
+                            searched = root.getValue("interestsSearched").jsonPrimitive.boolean,
                         )
                     },
                 )

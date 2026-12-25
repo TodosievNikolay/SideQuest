@@ -56,7 +56,7 @@ class SavedAdventurePreviewTest {
     @Test
     fun remembersWhichStopsAnswerTheInterests() {
         listOf(setOf("way:1", "way:3"), emptySet()).forEach { stops ->
-            val matched = adventure.copy(interestMatch = InterestMatch(request.interests, stops, startKm = 5.6))
+            val matched = adventure.copy(interestMatch = InterestMatch(request.interests, stops, 5.6, searched = stops.isNotEmpty()))
             val saved = SavedAdventurePreview(matched, request)
             assertEquals(saved, SavedAdventurePreview.decode(requireNotNull(saved.encode())))
         }
