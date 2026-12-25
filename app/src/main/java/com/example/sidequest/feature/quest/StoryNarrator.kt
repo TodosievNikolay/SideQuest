@@ -165,7 +165,10 @@ class StoryNarrator(context: Context) {
     private fun keyOf(utteranceId: String) = utteranceId.substringBeforeLast('#')
 }
 
-/** The text read for a chapter: the adventure's introduction before the first one, then its story and task. */
+/**
+ * The text read for a chapter: the adventure's introduction before the first one, its story and task, and then what
+ * is really known about the place.
+ */
 internal fun chapterNarration(quest: QuestProgress, chapterIndex: Int): List<String> {
     // The ending follows the last chapter.
     if (chapterIndex == quest.adventure.chapters.size) return listOfNotNull(quest.epilogue)
@@ -176,6 +179,7 @@ internal fun chapterNarration(quest: QuestProgress, chapterIndex: Int): List<Str
         chapter.storyContext?.let(::add)
         add(chapter.mission)
         add(chapter.completionCriteria)
+        chapter.place?.fact?.let(::add)
     }.map(String::trim).filter(String::isNotEmpty)
 }
 

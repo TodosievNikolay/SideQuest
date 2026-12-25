@@ -866,7 +866,32 @@ internal fun QuestChapterCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            chapter.place?.let { AboutPlace(it) }
         }
+    }
+}
+
+/** What is true about the place, kept apart from the story, with the source it was retold from. */
+@Composable
+private fun AboutPlace(place: QuestPlace) {
+    val fact = place.fact
+    val article = place.factUrl
+    if (fact == null && article == null) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.about_place),
+            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        if (fact != null) {
+            Text(text = fact, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = stringResource(if (article == null) R.string.about_place_map else R.string.about_place_article),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (article != null) ExternalMapLink(label = stringResource(R.string.about_place_read), uri = article)
     }
 }
 

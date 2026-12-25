@@ -57,6 +57,8 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
                         put("latitude", place.latitude)
                         put("longitude", place.longitude)
                         put("sourceUrl", place.sourceUrl)
+                        place.fact?.let { put("fact", it) }
+                        place.factUrl?.let { put("factUrl", it) }
                     }
                 }
             }
@@ -65,6 +67,7 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
 
     companion object {
         private const val MAX_CHARS = 16_384
+        private val WIKIPEDIA = Regex("^https://[a-z-]+\\.wikipedia\\.org/wiki/")
 
         fun decode(encoded: String): SavedAdventurePreview? {
             if (encoded.length > MAX_CHARS) return null
@@ -90,6 +93,8 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
                         latitude = item.getValue("latitude").jsonPrimitive.double.also { require(it in -90.0..90.0) },
                         longitude = item.getValue("longitude").jsonPrimitive.double.also { require(it in -180.0..180.0) },
                         sourceUrl = item.text("sourceUrl").also { require(it.startsWith("https://www.openstreetmap.org/")) },
+                        fact = if ("fact" in item) item.text("fact") else null,
+                        factUrl = if ("factUrl" in item) item.text("factUrl").also { require(WIKIPEDIA.containsMatchIn(it)) } else null,
                     )
                 }
                 // Recheck the same duration, cost, chapter and language constraints as a fresh response.

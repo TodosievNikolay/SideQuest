@@ -1,4 +1,4 @@
-# Google Play release checklist (1.0.19)
+# Google Play release checklist (1.0.20)
 
 The steps below need your accounts and cannot be done from the repository.
 
@@ -102,7 +102,7 @@ Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 2
 
 ## 5. Things to watch after launch
 
-- **Photon** (photon.komoot.io) and **Nominatim** (nominatim.openstreetmap.org) are free public services without an SLA. Photon asks for moderate use; Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows at most 1 request per second and forbids heavy app traffic. Each phone limits itself to 1 request per second (Photon was seen to answer 503 to faster series). An adventure without interests asks Photon twice, one with interests usually 4–8 times, and up to 14 when nothing is found within 12 km. Nominatim is asked first by players with the Russian interface or a Cyrillic query, and otherwise only when Photon fails or finds nothing. Its limit applies to all players together, so watch how many Russian-speaking players there are. With real traffic, self-host Photon or switch to a paid geocoder, then change `PlaceSource` in `PhotonPlacesService.kt`.
+- **Photon** (photon.komoot.io) and **Nominatim** (nominatim.openstreetmap.org) are free public services without an SLA. Photon asks for moderate use; Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows at most 1 request per second and forbids heavy app traffic. Each phone limits itself to 1 request per second (Photon was seen to answer 503 to faster series). An adventure without interests asks Photon twice, one with interests usually 4–8 times, and up to 14 when nothing is found within 12 km. Nominatim is asked first by players with the Russian interface or a Cyrillic query, and otherwise when Photon fails or finds nothing. Every adventure and every replaced stop also asks it once for the facts about the places, and Wikipedia once for each language of the articles; without an answer the story just has no facts. Its limit applies to all players together, so watch how many Russian-speaking players there are. With real traffic, self-host Photon or switch to a paid geocoder, then change `PlaceSource` in `PhotonPlacesService.kt`.
 - **Entitlement is checked on the device** from Google Play's purchase records; there is no backend validating purchase tokens, and the free limit is stored locally (clearing app data resets it). This is acceptable for launch; add server-side verification with Real-time Developer Notifications if fraud or cost becomes a problem.
 - **Gemini models**: `gemini-3.5-flash-lite` with fallback `gemini-3.1-flash-lite`. Watch model deprecation notices.
 - Nano 4 on-device photo analysis is still unverified on real hardware; do not advertise it in the listing.

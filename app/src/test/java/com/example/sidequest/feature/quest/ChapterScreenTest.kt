@@ -1,6 +1,9 @@
 package com.example.sidequest.feature.quest
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -68,6 +71,21 @@ class ChapterScreenTest {
             text(R.string.complete_mission), text(R.string.open_whole_route), text(R.string.mapped_places_note),
         )
         compose.onNodeWithText(text(R.string.story_so_far)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theTruthAboutThePlaceStaysApartFromTheStory() {
+        val article = "https://en.wikipedia.org/wiki/Park"
+        var place by mutableStateOf(requireNotNull(adventure.chapters.first().place))
+        compose.setContent { SideQuestTheme { QuestChapterCard("Chapter 1 of 3", adventure.chapters.first().copy(place = place)) } }
+        compose.onNodeWithText(text(R.string.about_place)).assertDoesNotExist()
+
+        place = place.copy(fact = "The park opened in 1902.")
+        assertOrder("Task 1", "Result 1", text(R.string.about_place), "The park opened in 1902.", text(R.string.about_place_map))
+        compose.onNodeWithText(text(R.string.about_place_read)).assertDoesNotExist()
+
+        place = place.copy(factUrl = article)
+        assertOrder("The park opened in 1902.", text(R.string.about_place_article), text(R.string.about_place_read))
     }
 
     @Test

@@ -7,6 +7,7 @@ MADE FOR WALKING
 • Works for cities, towns and villages found on OpenStreetMap
 • Say what you’re into (the sea, castles, cats) and the walk goes where the map has it
 • Each new adventure looks for places you haven’t been to yet
+• Under the story, real facts about the place when the map or Wikipedia has them
 • 30 minutes to 3 hours, alone or with friends
 • Open each place in your maps app, or see the whole walking route in Google Maps
 • A stop is closed or hard to reach? Swap it for another one nearby

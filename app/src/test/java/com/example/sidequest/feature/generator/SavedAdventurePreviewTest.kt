@@ -63,6 +63,20 @@ class SavedAdventurePreviewTest {
     }
 
     @Test
+    fun keepsWhatIsKnownAboutThePlaces() {
+        val known = adventure.copy(
+            chapters = adventure.chapters.mapIndexed { index, chapter ->
+                if (index == 1) chapter else chapter.copy(
+                    place = chapter.place?.copy(fact = "Фонтан открыли в 1999 году.", factUrl = "https://pl.wikipedia.org/wiki/Plac".takeIf { index == 0 }),
+                )
+            },
+        )
+        val encoded = requireNotNull(SavedAdventurePreview(known, request).encode())
+        assertEquals(known, SavedAdventurePreview.decode(encoded)?.adventure)
+        assertNull(SavedAdventurePreview.decode(encoded.replace("https://pl.wikipedia.org/", "https://example.com/pl.wikipedia.org/")))
+    }
+
+    @Test
     fun rejectsMalformedStateAndInvalidChapterData() {
         val encoded = requireNotNull(SavedAdventurePreview(adventure, request).encode())
         assertNull(SavedAdventurePreview.decode(encoded.dropLast(1)))

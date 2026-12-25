@@ -277,7 +277,7 @@ private val englishSample = StoreScreenshots.Sample(
         chapter(
             "The Quiet Bench", "The minute was last heard here, ticking under the leaves.",
             "Find a bench with a view you like. Sit for sixty seconds and list every sound you hear.",
-            "You have at least three sounds written down.", saxonGarden,
+            "You have at least three sounds written down.", saxonGarden.copy(fact = "This park opened to the public in 1727."),
         ),
         chapter(
             "The Bell That Hesitated", "The bell you heard rings a little late. Someone is stretching the minute here.",
@@ -326,7 +326,7 @@ private val russianSample = StoreScreenshots.Sample(
         chapter(
             "Тихая скамейка", "В последний раз минуту слышали здесь: она тикала под листьями.",
             "Найди скамейку с видом, который тебе нравится. Посиди шестьдесят секунд и запиши все звуки.",
-            "Записано хотя бы три звука.", saxonGarden,
+            "Записано хотя бы три звука.", saxonGarden.copy(fact = "Парк открыли для публики в 1727 году."),
         ),
         chapter(
             "Колокол, который медлит", "Колокол из твоей заметки опаздывает. Кто-то растягивает минуту здесь.",

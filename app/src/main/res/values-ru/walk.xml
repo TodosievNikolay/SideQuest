@@ -20,6 +20,10 @@
     <string name="change_place_none">Других подходящих мест рядом на карте нет. Выполни задание в любом открытом месте поблизости — это тоже засчитается.</string>
     <string name="change_place_failed">Не удалось заменить точку. Проверь интернет и попробуй ещё раз или выполни задание в любом открытом месте поблизости.</string>
     <string name="walk_after_sunset">На улице темно или скоро стемнеет, поэтому держись освещённых улиц. Если точка не понравится, её можно заменить во время квеста.</string>
+    <string name="about_place">Об этом месте</string>
+    <string name="about_place_map">Это уже не выдумка: пересказ ИИ по данным OpenStreetMap.</string>
+    <string name="about_place_article">Это уже не выдумка: пересказ ИИ по данным OpenStreetMap и Википедии (CC BY-SA 4.0).</string>
+    <string name="about_place_read">Читать в Википедии</string>
     <string name="familiar_place">Знакомое место: приключение «%1$s»</string>
     <string name="familiar_place_note">Твоя заметка: %1$s</string>
 </resources>
