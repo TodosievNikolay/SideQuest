@@ -61,7 +61,7 @@ Generation uses Gemini 3.5 Flash-Lite, with Gemini 3.1 Flash-Lite as the backup 
 
 ## Architecture
 
-This is a single-module Kotlin application with Jetpack Compose, Material 3, ViewModels, StateFlow, coroutines, and Room. Room schema version 5 adds photo metadata and quest timestamps while retaining migrations from earlier saves. Private image files remain separate from the database. Transactions guard completion, photo attachment, adaptation, and abandonment against stale or duplicate operations.
+This is a single-module Kotlin application with Jetpack Compose, Material 3, ViewModels, StateFlow, coroutines, and Room. Room schema version 7 adds the facts about places; version 6 added the ending, and version 5 photo metadata and quest timestamps. Migrations from all earlier versions are kept. Private image files remain separate from the database. Transactions guard completion, photo attachment, adaptation, and abandonment against stale or duplicate operations.
 
 The build uses Android SDK 37, a minimum API level of 26, AGP 9.5.1, and Kotlin/Compose compiler 2.4.21. The documented root KGP override lets AGP's built-in Kotlin compiler read the current ML Kit SDK's Kotlin 2.4 metadata. `firebase-ai-ondevice:16.0.0-beta08` is declared separately from the Firebase BOM. [AGP Kotlin override](https://developer.android.com/build/releases/agp-9-0-0-release-notes#runtime-dependency-on-kotlin-gradle-plugin)
 
