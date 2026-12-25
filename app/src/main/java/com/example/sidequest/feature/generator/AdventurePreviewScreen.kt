@@ -33,11 +33,10 @@ import com.example.sidequest.data.report.reportText
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.InterestMatch
 import com.example.sidequest.domain.adventure.QuestPlace
-import com.example.sidequest.domain.adventure.routeKm
 import com.example.sidequest.domain.adventure.stops
 import com.example.sidequest.feature.quest.QuestChapterCard
 import com.example.sidequest.feature.quest.MappedPlacesNotice
-import com.example.sidequest.feature.quest.WholeRouteLink
+import com.example.sidequest.feature.quest.RouteCard
 import com.example.sidequest.feature.report.AiReportControl
 import java.util.Locale
 
@@ -83,6 +82,11 @@ fun AdventurePreviewScreen(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
+        Text(
+            text = adventure.introduction,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -96,10 +100,9 @@ fun AdventurePreviewScreen(
                 stringResource(R.string.estimated_cost_pln, adventure.estimatedCostPln)
             }
             Estimate(text = cost)
-            walkingDistance(stops)?.let { Estimate(text = it) }
         }
-        // Before starting: a river or a railway can make the real walk much longer than the straight line.
-        WholeRouteLink(stops)
+        // Before starting: where the walk leads, and the way to check it on a real map.
+        RouteCard(adventure.chapters)
         adventure.interestMatch?.let { InterestNote(it, stops) }
         if (afterSunset) {
             Text(
@@ -108,11 +111,6 @@ fun AdventurePreviewScreen(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Text(
-            text = adventure.introduction,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onStartQuest,
@@ -198,17 +196,6 @@ private fun InterestNote(match: InterestMatch, stops: List<QuestPlace>) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-    }
-}
-
-/** Rounded down, because the straight line between stops is the least the player will walk. */
-@Composable
-private fun walkingDistance(stops: List<QuestPlace>): String? {
-    val metres = (routeKm(stops) * 1_000).toInt() / 50 * 50
-    return when {
-        metres == 0 -> null
-        metres < 1_000 -> stringResource(R.string.walk_at_least_m, metres)
-        else -> stringResource(R.string.walk_at_least_km, String.format(Locale.getDefault(), "%.1f", metres / 100 / 10.0))
     }
 }
 

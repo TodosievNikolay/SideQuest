@@ -6,6 +6,7 @@ import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.ChapterAdaptationParser
 import com.example.sidequest.domain.adventure.EpilogueParser
+import com.example.sidequest.domain.adventure.InterestKind
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.domain.adventure.StoryScript
@@ -49,6 +50,7 @@ class FirebaseChapterAdapter(private val factsFinder: PlaceFactsFinder = PlaceFa
                 instructions = moveInstructions,
                 newPlace = place,
                 newFacts = facts[place.id],
+                taskStyle = quest.taskStyleFor(place),
             ) { ChapterAdaptationParser.parseMoved(it, quest, place) }
         }
         return chapter.copy(place = stops.single())
@@ -76,6 +78,7 @@ class FirebaseChapterAdapter(private val factsFinder: PlaceFactsFinder = PlaceFa
         temperature: Float = 0.9f,
         newPlace: QuestPlace? = null,
         newFacts: PlaceFacts? = null,
+        taskStyle: String? = null,
         parse: (String) -> T,
     ): T {
         val app = try {
@@ -91,7 +94,7 @@ class FirebaseChapterAdapter(private val factsFinder: PlaceFactsFinder = PlaceFa
             maxOutputTokens = 1_024
             this.temperature = storyTemperature(storyLanguage, usual = temperature)
         }
-        val context = quest.contextJson(newPlace, newFacts)
+        val context = quest.contextJson(newPlace, newFacts, taskStyle)
         val placeNames = (quest.adventure.chapters.map { it.place } + newPlace).mapNotNull { it?.name }
         val prompt = "$task Write every text field in $storyLanguage.${languageHint(storyLanguage, placeNames)}\n$context"
 
@@ -115,7 +118,14 @@ private fun QuestProgress.storyLanguage(): String =
         else -> "English"
     }
 
-private fun QuestProgress.contextJson(newPlace: QuestPlace?, newFacts: PlaceFacts?): JsonObject = buildJsonObject {
+/** Counting the spouts of a fountain makes no sense in the park that replaced it. */
+internal fun QuestProgress.taskStyleFor(place: QuestPlace): String? {
+    val kind = InterestKind.of(place)
+    if (kind == currentChapter?.place?.let { InterestKind.of(it) }) return null
+    return StorySeed.taskAt(kind)
+}
+
+private fun QuestProgress.contextJson(newPlace: QuestPlace?, newFacts: PlaceFacts?, taskStyle: String?): JsonObject = buildJsonObject {
     put("adventureTitle", adventure.title)
     put("promisedGoal", adventure.introduction)
     put("city", adventure.cityName)
@@ -123,6 +133,7 @@ private fun QuestProgress.contextJson(newPlace: QuestPlace?, newFacts: PlaceFact
     put("totalAdventureCostPln", adventure.estimatedCostPln)
     if (!isComplete) put(if (newPlace == null) "chapterToAdapt" else "chapterToMove", completedChapters + 1)
     newPlace?.let { put("newLocation", it.toJson(newFacts?.toJson())) }
+    taskStyle?.let { put("taskStyle", it) }
     // The sun may have set since the adventure was written.
     (newPlace ?: currentChapter?.place)?.let { putConditions(WalkConditions.at(it.latitude, it.longitude)) }
     put("chapters", buildJsonArray {
@@ -167,7 +178,7 @@ private val chapterSchema = Schema.obj(
             "One concrete action at the chapter's location, done with open eyes, at most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
         ),
         "completionCriteria" to Schema.string(
-            "An observable result, at most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
+            "$COMPLETION_FIELD At most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
         ),
     ),
 )
@@ -219,7 +230,7 @@ private val adaptationInstructions = """
     prices, or claims of verified access. Settlement area is a settlement reference point: continue at the same public spot the player chose nearby. Reaching that
     exact pin is unnecessary. For a chapter without a mapped location, use the existing public surroundings
     and give no real-world destination. The app displays location and map links separately.
-""".trimIndent() + "\n\n$PlaceTypeRules\n\n$WalkConditionRules\n\n$taskRules"
+""".trimIndent() + "\n\n$TaskResultRules\n\n$PlaceTypeRules\n\n$WalkConditionRules\n\n$taskRules"
 
 private val moveInstructions = """
     Rewrite exactly one chapter of this fictional exploration adventure, chapterToMove, in vivid, concise
@@ -229,8 +240,10 @@ private val moveInstructions = """
     Address the player informally and consistently. Keep the genre, tone, and narrator voice.
 
     Keep the chapter's job in the story: the problem and the final result promised in promisedGoal stay the
-    same, and the chapters after it must still make sense. Keep the type of action the chapter planned
-    (listening, counting, choosing, and so on) when it works at newLocation; otherwise choose one that does.
+    same, and the chapters after it must still make sense. When taskStyle is given, base the action on it, because the
+    planned one was made for another type of place. Otherwise keep the type of action the chapter planned
+    (listening, counting, choosing, and so on). The task has to make sense at newLocation in particular: "look around
+    and find three details" would fit any street, so never settle for that.
     Give the chapter a new title. Keep its title and mission distinct from all the other chapters. Return only
     the four requested text fields and give each a different job: title, short story reason, specific action,
     and observable completion. When playerDiscoveries has entries, carry the latest one forward explicitly.
@@ -238,7 +251,7 @@ private val moveInstructions = """
     The app owns the mapped location, progression, and rewards, and displays the place name and map links
     separately. Never create destinations, coordinates, addresses, travel routes, businesses, hours, prices,
     facts about landmarks, or claims of verified access.
-""".trimIndent() + "\n\n$PlaceTypeRules\n\n$WalkConditionRules\n\n$untrustedDataRules\n\n$taskRules"
+""".trimIndent() + "\n\n$TaskResultRules\n\n$PlaceTypeRules\n\n$WalkConditionRules\n\n$untrustedDataRules\n\n$taskRules"
 
 private val endingInstructions = """
     Write the closing scene of this fictional exploration adventure in the same language as adventureTitle and

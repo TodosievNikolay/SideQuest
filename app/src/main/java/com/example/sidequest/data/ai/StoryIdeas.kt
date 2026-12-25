@@ -52,7 +52,7 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
         private val anywhere = listOf(
             "listen with open eyes and write down three sounds", "pick a winner between two things by your own criteria",
             "invent a name and a backstory for an object", "walk a small loop and note what changes",
-            "find something older than the player and something newer", "make a tiny map of the spot",
+            "find something older than the player and something newer", "describe a way across this spot by three landmarks, as on a treasure map",
             SECRET_BASE_TASK, "write a two-line poem about one detail", "spot something that does not fit and explain why",
             "act out a short scene quietly", "find a view that would make a good postcard", SUN_TASK,
         )
@@ -127,6 +127,9 @@ internal data class StorySeed(val genre: String, val hook: String, val taskStyle
             InterestKind.BOOKSHOP, InterestKind.CAFE, InterestKind.RAILWAY_STATION, InterestKind.STADIUM,
             InterestKind.ZOO, InterestKind.OBSERVATORY -> buildings
         }
+
+        /** One task for a place of this kind; null when it has none of its own. */
+        fun taskAt(kind: InterestKind?, random: Random = Random.Default): String? = tasksAt(kind).randomOrNull(random)
 
         /** Leaves out what is in [recent], newest first, as long as there is still something to choose from. */
         fun random(

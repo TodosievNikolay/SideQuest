@@ -65,7 +65,6 @@ import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.InterestKind
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
-import com.example.sidequest.domain.adventure.stops
 import com.example.sidequest.feature.profile.titleResource
 import com.example.sidequest.feature.report.AiReportControl
 
@@ -220,6 +219,7 @@ private fun CurrentMission(
             quest.adventure.chapters.size,
         ),
         chapter = chapter,
+        previousPlace = quest.adventure.chapters.getOrNull(quest.completedChapters - 1)?.place,
         placeAction = {
             PlaceChangeControl(
                 state = placeChangeState,
@@ -343,11 +343,9 @@ private fun CurrentMission(
         }
     }
     if (quest.completedChapters > 0) StorySoFar(quest)
+    RouteCard(quest.adventure.chapters, RouteProgress(quest.completedChapters, walking = true))
     Column {
-        if (chapter.place != null) {
-            WholeRouteLink(quest.adventure.chapters.drop(quest.completedChapters).stops)
-            MappedPlacesNotice()
-        }
+        if (chapter.place != null) MappedPlacesNotice()
         AiReportControl(AiReportSource.CHAPTER, quest.adventure.chapterReportText(quest.completedChapters))
     }
 }
@@ -633,6 +631,7 @@ private fun CompletedQuest(
         }
         if (expanded) {
             Text(quest.adventure.introduction, style = MaterialTheme.typography.bodyMedium)
+            RouteCard(quest.adventure.chapters, RouteProgress(quest.completedChapters, walking = false))
             quest.adventure.chapters.forEachIndexed { index, chapter ->
                 QuestChapterCard(stringResource(R.string.adventure_chapter_number, index + 1), chapter)
             }
@@ -785,6 +784,8 @@ private fun QuestStatus(message: Int?, error: Boolean = false, minLines: Int = 1
 internal fun QuestChapterCard(
     label: String,
     chapter: AdventureChapter,
+    /** Where the player is now, to tell which way the next place lies. */
+    previousPlace: QuestPlace? = null,
     placeAction: (@Composable () -> Unit)? = null,
 ) {
     val storyContext = chapter.storyContext?.takeIf { it.isNotBlank() }
@@ -833,6 +834,13 @@ internal fun QuestChapterCard(
                             text = stringResource(R.string.settlement_area_note),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    wayFrom(previousPlace, place)?.let { way ->
+                        Text(
+                            text = way,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                     // A settlement area leaves the spot to the player, so there is nothing to swap.

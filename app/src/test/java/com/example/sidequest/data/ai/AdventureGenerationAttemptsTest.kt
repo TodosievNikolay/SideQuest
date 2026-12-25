@@ -2,6 +2,8 @@ package com.example.sidequest.data.ai
 
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
+import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.InvalidAdventureResponseException
 import com.example.sidequest.domain.adventure.InterestKind
 import com.example.sidequest.domain.adventure.WalkLight
@@ -19,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -260,6 +263,18 @@ class AdventureGenerationAttemptsTest {
         }
         // Ideas that an update removed don't get in the way.
         assertEquals(3, StorySeed.random(recent = List(75) { "old idea $it" }).taskStyles.size)
+    }
+
+    @Test
+    fun aStopOfAnotherKindGetsATaskOfItsOwn() {
+        fun place(category: String) = QuestPlace("node:$category", "Name", category, 50.0, 20.0, "https://www.openstreetmap.org/node/1")
+        val chapter = AdventureChapter("Title", "Task", "Result", "Reason", place(QuestPlace.FOUNTAIN_CATEGORY))
+        val quest = QuestProgress(Adventure("id", "Title", "Intro", 60, 0, listOf(chapter, chapter, chapter)), 0)
+        assertNull(quest.taskStyleFor(place(QuestPlace.FOUNTAIN_CATEGORY)))
+        assertNull(quest.taskStyleFor(place(QuestPlace.SETTLEMENT_AREA_CATEGORY)))
+        val inThePark = (0..50).mapNotNull { quest.taskStyleFor(place(QuestPlace.PARK_CATEGORY)) }.toSet()
+        assertTrue(inThePark.size > 1)
+        assertTrue(inThePark.none { "fountain" in it })
     }
 
     @Test

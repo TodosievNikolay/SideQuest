@@ -1,4 +1,4 @@
-# Google Play release checklist (1.0.20)
+# Google Play release checklist (1.0.21)
 
 The steps below need your accounts and cannot be done from the repository.
 
@@ -94,7 +94,7 @@ Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 2
   The app asks for **approximate location only** (`ACCESS_COARSE_LOCATION`, no precise or background location) and reads it once, when the player taps **Use my location**. The coordinates go to the map services to find the town and nearby places, the town and nearby place names go to Gemini as usual, and the position is kept on the device as the remembered city. Typing a city still works without the permission. Data is encrypted in transit; there is no account, so no account deletion URL is needed. Users delete single adventures in the journal, or all data by clearing storage or uninstalling.
 
   **Read chapter aloud** hands the AI-written chapter text to the phone's text-to-speech engine, a separate system service; SideQuest transmits nothing for it, so it adds no row here. The privacy policy still says that Google's engine may use an online voice when no offline voice is installed.
-- **Listing texts and graphics are ready** in `docs/store/en-US` and `docs/store/ru-RU`: title, short and full description, a 1024×500 feature graphic and seven 1080×1920 phone screenshots each. The 512×512 icon is `docs/store/play-icon-512.png` (full square; Play applies its own corner mask).
+- **Listing texts and graphics are ready** in `docs/store/en-US` and `docs/store/ru-RU`: title, short and full description, a 1024×500 feature graphic and eight 1080×1920 phone screenshots each, the most Google Play takes. Put `8-route` right after the chapter when uploading. The 512×512 icon is `docs/store/play-icon-512.png` (full square; Play applies its own corner mask).
 - The screenshots are the app's real screens with sample adventures, drawn by `StoreScreenshots.kt` without an emulator. After changing a screen, draw them again:
   ```powershell
   .\gradlew.bat :app:testDebugUnitTest --tests "*StoreScreenshots*" -PstoreScreenshots=docs/store

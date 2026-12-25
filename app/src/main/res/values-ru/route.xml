@@ -1,0 +1,20 @@
+<resources>
+    <string name="route_title">Маршрут</string>
+    <string name="route_length">От %1$s, около %2$d мин пешком</string>
+    <string name="route_leg">от %1$s, около %2$d мин</string>
+    <string name="route_note">Линии прямые, а улицы петляют. Настоящий путь покажет карта.</string>
+    <string name="route_north">С</string>
+    <string name="route_stop_done">%1$s, пройдено</string>
+    <string name="route_stop_current">%1$s, тебе сюда</string>
+    <string name="distance_m">%1$d м</string>
+    <string name="distance_km">%1$s км</string>
+    <string name="way_from_last_stop">От прошлой точки на %1$s: от %2$s, около %3$d мин</string>
+    <string name="direction_north">север</string>
+    <string name="direction_north_east">северо-восток</string>
+    <string name="direction_east">восток</string>
+    <string name="direction_south_east">юго-восток</string>
+    <string name="direction_south">юг</string>
+    <string name="direction_south_west">юго-запад</string>
+    <string name="direction_west">запад</string>
+    <string name="direction_north_west">северо-запад</string>
+</resources>

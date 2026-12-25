@@ -47,7 +47,7 @@ object AdventureResponseParser {
             AdventureChapter(
                 title = chapter.requiredText("title", MAX_TITLE_LENGTH),
                 mission = chapter.requiredText("mission", MAX_MISSION_LENGTH),
-                completionCriteria = chapter.requiredText("completionCriteria", MAX_COMPLETION_LENGTH),
+                completionCriteria = chapter.requiredText("completionCriteria", MAX_COMPLETION_LENGTH).asSentence(),
                 storyContext = chapter.requiredText("storyContext", MAX_STORY_CONTEXT_LENGTH),
                 place = chapterPlaces.getOrNull(index),
             )
@@ -91,6 +91,10 @@ internal fun parseResponseObject(json: String): JsonObject = try {
 } catch (error: SerializationException) {
     throw InvalidAdventureResponseException("The response contains invalid JSON.", error)
 } ?: throw InvalidAdventureResponseException("The response must be a JSON object.")
+
+/** The model continues the words "Done when" in lower case, but the screen shows the result on a line of its own. */
+internal fun String.asSentence(): String =
+    replaceFirstChar { it.titlecase() }.let { if (it.last().isLetterOrDigit()) "$it." else it }
 
 internal fun JsonObject.requiredText(key: String, maxLength: Int): String {
     val value = this[key] as? JsonPrimitive

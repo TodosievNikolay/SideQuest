@@ -40,7 +40,7 @@ object ChapterAdaptationParser {
             title = response.requiredText("title", AdventureResponseParser.MAX_TITLE_LENGTH),
             storyContext = response.requiredText("storyContext", AdventureResponseParser.MAX_STORY_CONTEXT_LENGTH),
             mission = response.requiredText("mission", AdventureResponseParser.MAX_MISSION_LENGTH),
-            completionCriteria = response.requiredText("completionCriteria", AdventureResponseParser.MAX_COMPLETION_LENGTH),
+            completionCriteria = response.requiredText("completionCriteria", AdventureResponseParser.MAX_COMPLETION_LENGTH).asSentence(),
             place = place,
         )
         // The adapted chapter must stay in the language the adventure was written in.
