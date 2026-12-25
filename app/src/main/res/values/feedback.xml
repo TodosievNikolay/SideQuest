@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feedback_open">Write to the developer</string>
-    <string name="feedback_title">Write to the developer</string>
+    <string name="feedback_open">Report a problem or an idea</string>
+    <string name="feedback_title">Message to the developer</string>
     <string name="feedback_question">What is it about?</string>
     <string name="feedback_problem">Something doesn’t work</string>
     <string name="feedback_idea">An idea or a wish</string>

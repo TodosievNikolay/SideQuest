@@ -13,7 +13,6 @@ object ExternalLinks {
     private const val DOCS = "https://github.com/TodosievNikolay/SideQuest/blob/main/docs"
     const val PRIVACY_POLICY = "$DOCS/PRIVACY.md"
     const val TERMS_OF_USE = "$DOCS/TERMS.md"
-    const val SUPPORT = "https://github.com/TodosievNikolay/SideQuest/issues"
 
     val manageSubscription: String
         get() = "https://play.google.com/store/account/subscriptions" +

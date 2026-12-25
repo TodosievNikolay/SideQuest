@@ -1,8 +1,8 @@
 # SideQuest Privacy Policy
 
-**Effective date:** 24 December 2026 · [Русская версия ниже](#политика-конфиденциальности-sidequest)
+**Effective date:** 25 December 2026 · [Русская версия ниже](#политика-конфиденциальности-sidequest)
 
-SideQuest ("the app") is an Android game that turns walks into short AI-written adventures. This policy explains what data the app handles, why, and the choices you have. The app is published by the SideQuest developer ("we"). Contact: [SideQuest support](https://github.com/TodosievNikolay/SideQuest/issues).
+SideQuest ("the app") is an Android game that turns walks into short AI-written adventures. This policy explains what data the app handles, why, and the choices you have. The app is published by the SideQuest developer ("we"). Contact: **Report a problem or an idea** in **Explorer profile › Settings** of the app. We can't reply to these messages; if you need an answer, write to the developer's email address on the app's Google Play page.
 
 ## Summary
 
@@ -39,7 +39,7 @@ Reading aloud passes the chapter or the ending, which the AI wrote, to your phon
 
 **Report AI text** doesn't add your name, a device identifier, your photo or your saved notes to the report. A chapter that was updated from your discovery, and the ending, can repeat details from your notes, so check the text before you send it. We read reports only to improve the safety and quality of AI text and delete them within 12 months.
 
-**Write to the developer** doesn't add your name, contact details, a device identifier or anything from your adventures, so we can't reply to these messages. Please leave out personal details. We read them only to improve the app and delete them within 12 months.
+**Report a problem or an idea** doesn't add your name, contact details, a device identifier or anything from your adventures, so we can't reply to these messages. Please leave out personal details. We read them only to improve the app and delete them within 12 months.
 
 After your second finished adventure, SideQuest may ask Google Play to show its rating prompt, at most once every 120 days. Google Play decides whether to show it and handles any rating or review under its own terms; SideQuest does not learn whether or how you rated it.
 
@@ -53,7 +53,7 @@ Performance of the service you request (city search, AI stories, photo analysis,
 
 ## Your choices and rights
 
-You can use the app without photos, turn off crash reports, delete a single adventure with its notes and photos from the journal, and remove all local data by clearing the app's storage or uninstalling the app. Depending on where you live, you may have rights to access, correct, delete, or object to processing of personal data, and to complain to a data protection authority. Because we hold no account or cloud copy of your data, most requests are fulfilled by the controls above. Reports of AI text and messages to us carry no name or account, so to have one deleted, tell us roughly when you sent it and what it was about. For anything else, contact us via the support link.
+You can use the app without photos, turn off crash reports, delete a single adventure with its notes and photos from the journal, and remove all local data by clearing the app's storage or uninstalling the app. Depending on where you live, you may have rights to access, correct, delete, or object to processing of personal data, and to complain to a data protection authority. Because we hold no account or cloud copy of your data, most requests are fulfilled by the controls above. Reports of AI text and messages to us carry no name or account, so to have one deleted, tell us roughly when you sent it and what it was about. For anything else, use the contacts at the top of this page.
 
 ## Children
 
@@ -67,9 +67,9 @@ We will update this page and its effective date when practices change. Material 
 
 # Политика конфиденциальности SideQuest
 
-**Дата вступления в силу:** 24 декабря 2026 г.
+**Дата вступления в силу:** 25 декабря 2026 г.
 
-SideQuest («приложение») — игра для Android, которая превращает прогулки в короткие приключения, написанные ИИ. Здесь описано, какие данные обрабатывает приложение, зачем и как ими управлять. Издатель — разработчик SideQuest («мы»). Связь: [поддержка SideQuest](https://github.com/TodosievNikolay/SideQuest/issues).
+SideQuest («приложение») — игра для Android, которая превращает прогулки в короткие приключения, написанные ИИ. Здесь описано, какие данные обрабатывает приложение, зачем и как ими управлять. Издатель — разработчик SideQuest («мы»). Связь: кнопка **«Сообщить о проблеме или идее»** в настройках профиля в приложении. Ответить на такое сообщение мы не можем; если нужен ответ, напиши на адрес разработчика, указанный на странице приложения в Google Play.
 
 ## Коротко
 
@@ -106,7 +106,7 @@ SideQuest («приложение») — игра для Android, которая
 
 **«Пожаловаться на текст ИИ»** не добавляет к жалобе имя, идентификатор устройства, фото и сохранённые заметки. Глава, обновлённая по твоей находке, и развязка могут повторять детали из заметок, поэтому проверь текст перед отправкой. Мы читаем жалобы только для того, чтобы тексты ИИ становились безопаснее и лучше, и удаляем их в течение 12 месяцев.
 
-**«Написать разработчику»** не добавляет имя, контакты, идентификатор устройства и ничего из приключений, поэтому ответить на такое сообщение мы не можем. Не указывай в нём личные данные. Мы читаем сообщения только для того, чтобы улучшать приложение, и удаляем их в течение 12 месяцев.
+**«Сообщить о проблеме или идее»** не добавляет имя, контакты, идентификатор устройства и ничего из приключений, поэтому ответить на такое сообщение мы не можем. Не указывай в нём личные данные. Мы читаем сообщения только для того, чтобы улучшать приложение, и удаляем их в течение 12 месяцев.
 
 После второго завершённого приключения SideQuest может попросить Google Play показать окно оценки — не чаще раза в 120 дней. Показывать ли его, решает Google Play, и оценку или отзыв обрабатывает он же по своим условиям; SideQuest не узнаёт, оценил ли ты приложение и как.
 
@@ -120,7 +120,7 @@ Google обрабатывает данные согласно [Политике 
 
 ## Твои права
 
-Можно не использовать фото, отключить отчёты о сбоях, удалить отдельное приключение вместе с заметками и фото из журнала, а чтобы стереть все локальные данные — очистить хранилище приложения или удалить его. В зависимости от страны у тебя могут быть права на доступ, исправление, удаление данных, возражение против обработки и жалобу в надзорный орган. Поскольку у нас нет аккаунтов и облачных копий, большинство запросов выполняется описанными выше способами. В жалобах на текст ИИ и сообщениях нам нет имени и аккаунта, поэтому, чтобы удалить своё, напиши, когда примерно оно отправлено и о чём. По остальным вопросам тоже пиши в поддержку.
+Можно не использовать фото, отключить отчёты о сбоях, удалить отдельное приключение вместе с заметками и фото из журнала, а чтобы стереть все локальные данные — очистить хранилище приложения или удалить его. В зависимости от страны у тебя могут быть права на доступ, исправление, удаление данных, возражение против обработки и жалобу в надзорный орган. Поскольку у нас нет аккаунтов и облачных копий, большинство запросов выполняется описанными выше способами. В жалобах на текст ИИ и сообщениях нам нет имени и аккаунта, поэтому, чтобы удалить своё, напиши, когда примерно оно отправлено и о чём. По остальным вопросам пиши туда же: контакты указаны в начале этой страницы.
 
 ## Дети
 

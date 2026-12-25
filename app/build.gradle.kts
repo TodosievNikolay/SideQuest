@@ -47,8 +47,8 @@ android {
         applicationId = sideQuestApplicationId
         minSdk = 26
         targetSdk = 37
-        versionCode = 24
-        versionName = "1.0.18"
+        versionCode = 25
+        versionName = "1.0.19"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "UNLIMITED_GENERATIONS", unlimitedGenerations.toString())

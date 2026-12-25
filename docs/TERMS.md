@@ -1,6 +1,6 @@
 # SideQuest Terms of Use
 
-**Effective date:** 8 December 2026 · [Русская версия ниже](#условия-использования-sidequest)
+**Effective date:** 25 December 2026 · [Русская версия ниже](#условия-использования-sidequest)
 
 By installing or using SideQuest ("the app"), you agree to these terms. If you do not agree, do not use the app.
 
@@ -42,13 +42,13 @@ We may update these terms; the effective date above will change and material cha
 
 ## 9. Contact
 
-[SideQuest support](https://github.com/TodosievNikolay/SideQuest/issues)
+**Report a problem or an idea** in **Explorer profile › Settings** of the app. We can't reply to these messages; if you need an answer, write to the developer's email address on the app's Google Play page.
 
 ---
 
 # Условия использования SideQuest
 
-**Дата вступления в силу:** 8 декабря 2026 г.
+**Дата вступления в силу:** 25 декабря 2026 г.
 
 Устанавливая или используя SideQuest («приложение»), ты принимаешь эти условия. Если ты с ними не согласен, не используй приложение.
 
@@ -90,4 +90,4 @@ SideQuest создаёт вымышленные приключения с пом
 
 ## 9. Контакты
 
-[Поддержка SideQuest](https://github.com/TodosievNikolay/SideQuest/issues)
+Кнопка **«Сообщить о проблеме или идее»** в настройках профиля в приложении. Ответить на такое сообщение мы не можем; если нужен ответ, напиши на адрес разработчика, указанный на странице приложения в Google Play.

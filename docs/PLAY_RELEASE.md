@@ -1,4 +1,4 @@
-# Google Play release checklist (1.0.18)
+# Google Play release checklist (1.0.19)
 
 The steps below need your accounts and cannot be done from the repository.
 
@@ -40,7 +40,7 @@ The first release sells Premium (decided 23 December 2026), so the account must 
 - Check that your country is on Google's list for [merchant registration](https://support.google.com/googleplay/android-developer/answer/9306917?hl=en), then create the [payments profile](https://support.google.com/googleplay/android-developer/answer/7161426?hl=en). Its country cannot be changed later, a PO box is not accepted as the address, and the bank account must be in the same country. Add and verify the bank account early: [verification can take up to five days](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en).
 - **What becomes public.** A personal account shows your legal name, country and developer email address. An account that sells also shows [your full address](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en).
 - **Trader status.** Play Console asks whether you are a trader under EEA and UK law. Intending to earn from the app, for example with a subscription, is one of the listed criteria. A trader with a personal account must also publish a phone number, confirm the status for the app and give a link to its terms (`https://github.com/TodosievNikolay/SideQuest/blob/main/docs/TERMS.md`). Read [Google's page](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en); the declaration is yours, and Google suggests a lawyer if you are unsure.
-- Put the public support email into `PRIVACY.md` and `TERMS.md` as well. Both now point only to GitHub issues, where a player would have to write in public.
+- Put the public support email into `PRIVACY.md` and `TERMS.md` as well. Both now point to the form in the app, which can't be answered, and to the email address on the app's Google Play page, so that address has to be there and be read.
 
 Then:
 
@@ -52,7 +52,7 @@ Then:
    The bundle is `dist/SideQuest-<version>.aab`. Every upload needs a higher `versionCode` in `app/build.gradle.kts`. The build stops with an error while `sidequest.unlimitedGenerations` is `true`, because that turns the adventure limits off. Use Play App Signing; the existing PKCS12 key becomes the upload key. Keep a private backup of the key.
    The bundle keeps English and Russian together (`bundle.language.enableSplit = false`), so the per-app language setting and the launcher shortcuts always find both.
    The in-app rating prompt shows only for a build installed from Play: check it on the internal or closed testing track by finishing two adventures with a tester account that has not reviewed the app.
-3. **New personal developer accounts** must run a closed test with at least 12 testers for 14 continuous days before applying for production access. Ask them to use **Write to the developer** in **Explorer profile › Settings** and to play at least twice: the application asks what feedback you collected and what you changed because of it.
+3. **New personal developer accounts** must run a closed test with at least 12 testers for 14 continuous days before applying for production access. Ask them to use **Report a problem or an idea** in **Explorer profile › Settings** and to play at least twice: the application asks what feedback you collected and what you changed because of it.
 
 ## 3. Premium subscription
 
