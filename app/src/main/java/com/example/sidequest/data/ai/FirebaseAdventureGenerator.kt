@@ -174,7 +174,7 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
                         "One specific action in a public space, done with open eyes. At most ${AdventureResponseParser.ASKED_MISSION_LENGTH} characters.",
                     ),
                     "completionCriteria" to Schema.string(
-                        "An observable result that marks the task done. At most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
+                        "$COMPLETION_FIELD At most ${AdventureResponseParser.ASKED_COMPLETION_LENGTH} characters.",
                     ),
                 ),
             ),
@@ -184,6 +184,20 @@ private fun adventureSchema(request: AdventureRequest): Schema = Schema.obj(
         ),
     ),
 )
+
+/** The screen shows it after the words "Done when", so a command there reads as a second task. */
+internal const val COMPLETION_FIELD = "What is true once the task is done. A short statement that completes the sentence " +
+    "\"Done when ...\", such as \"the tree has a name and a job\", and never a command."
+
+/** The only thing the player hands in is the note, and the next chapter is written from it. */
+internal val TaskResultRules = """
+    Under the task the app has one field for a short note, up to 300 characters, and the next chapter is written from
+    it. So every task leads to one short thing worth writing there: a word, a number, a name, or a sentence. Call that
+    field the player's note. Never mention a notebook, paper, a pen, or a drawing, and never ask for something that is
+    only said aloud or only thought. The mission may end with writing it down; completionCriteria then names the result
+    itself, in different words in every chapter, without repeating that it is in the note. mission is what to do, and completionCriteria is a statement of the result, never
+    another command and never a new requirement.
+""".trimIndent()
 
 /** What the types of mapped places mean, for every prompt that sets a chapter at one. */
 internal val PlaceTypeRules = """
@@ -266,7 +280,7 @@ private val AdventureInstructions = """
     Give an easy alternative using common features like signs, pavements, or railings if a suggested
     feature is absent at the supplied place. Keep players on accessible public paths
     away from traffic and hazardous or restricted places. Tasks may involve looking, listening,
-    counting, timing, walking a short loop, sketching, writing, choosing, or acting something out quietly.
+    counting, timing, walking a short loop, writing, choosing, or acting something out quietly.
     Use a short fixed interval or the player's own steps for timed tasks. Never make progress depend
     on passersby, passing vehicles, or another unpredictable event.
     Limit optional photos to public objects or scenery without people. Exclude stunts, disruption,
@@ -275,7 +289,7 @@ private val AdventureInstructions = """
 
     Fit all three steps and walking time within the available time. Treat the budget as a ceiling.
     All activities must be free and outdoors, so report zero estimated cost.
-""".trimIndent() + "\n\n$PlaceTypeRules\n\n$WalkConditionRules"
+""".trimIndent() + "\n\n$TaskResultRules\n\n$PlaceTypeRules\n\n$WalkConditionRules"
 
 /**
  * Russian comes out with misspelled words, stray English ones, and odd phrases at the [usual] value.
@@ -290,6 +304,9 @@ internal fun languageHint(storyLanguage: String, placeNames: List<String>): Stri
         " Address the player as \"ты\", never \"вы\". The player's gender is unknown: never describe the player with " +
             "past-tense verbs, short adjectives or nouns that show gender (not \"ты нашёл\", \"ты должен\", \"герой\"). " +
             "Use the present, the imperative or a noun instead (\"найди\", \"тебе нужно\", \"твоя находка\"). " +
+            "completionCriteria continues the words \"Готово, если\", so write a result (\"сосчитаны все дорожки\", " +
+            "\"выбрано окно и названа причина\", \"у дерева есть имя и работа\"), never a command (\"запиши\", \"назови\"), " +
+            "and don't start it with \"в заметке\". " +
             "Every word is a correctly spelled Russian word: never leave a foreign word inside a sentence. " +
             "Do not write the names of the mapped places in any chapter field, because the app shows the name above " +
             "each chapter: call the place \"здесь\", \"площадь\", \"сквер\", \"парк\" or \"фонтан\" in the right case."

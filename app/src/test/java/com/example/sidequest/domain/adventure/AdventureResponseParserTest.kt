@@ -16,6 +16,14 @@ class AdventureResponseParserTest {
     )
 
     @Test
+    fun theResultReadsAsASentenceOfItsOwn() {
+        assertEquals(
+            listOf("Сосчитаны все дорожки.", "Выбрано окно!", "«Лев» получил имя.", "3 sounds are named."),
+            listOf("сосчитаны все дорожки", "Выбрано окно!", "«Лев» получил имя.", "3 sounds are named").map { it.asSentence() },
+        )
+    }
+
+    @Test
     fun parsesThreeChaptersAndAssignsAnIdLocally() {
         val adventure = AdventureResponseParser.parse(response(), request)
         val secondAdventure = AdventureResponseParser.parse(response(), request)

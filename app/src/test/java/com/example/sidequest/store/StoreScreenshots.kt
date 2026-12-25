@@ -48,6 +48,7 @@ import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.feature.generator.AdventureGenerationState
+import com.example.sidequest.feature.generator.AdventurePreviewScreen
 import com.example.sidequest.feature.generator.AdventureSetupScreen
 import com.example.sidequest.feature.generator.CitySearchState
 import com.example.sidequest.feature.home.HomeScreen
@@ -163,6 +164,15 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
 
     @Test
     fun ending() = capture("7-ending") { Quest(ended, it) }
+
+    @Test
+    fun route() = capture("8-route") {
+        AdventurePreviewScreen(
+            adventure = sample.adventure, onBack = {}, onStartQuest = {}, startingQuest = false, startFailed = false,
+            quota = QuotaStatus(premium = false, remaining = 2, limit = 3, nextResetAtMillis = null), onGenerateAnother = {},
+            regenerating = null, regenerationError = null, onCancelRegeneration = {}, modifier = it,
+        )
+    }
 
     @Test
     @Config(qualifiers = "+w1024dp-h500dp-land-mdpi")

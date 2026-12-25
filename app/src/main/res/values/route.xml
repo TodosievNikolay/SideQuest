@@ -1,0 +1,20 @@
+<resources>
+    <string name="route_title">Route</string>
+    <string name="route_length">At least %1$s, about %2$d min on foot</string>
+    <string name="route_leg">at least %1$s, about %2$d min</string>
+    <string name="route_note">The lines are straight, but streets are not. The map shows the real way.</string>
+    <string name="route_north">N</string>
+    <string name="route_stop_done">%1$s, done</string>
+    <string name="route_stop_current">%1$s, you are heading here</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="distance_km">%1$s km</string>
+    <string name="way_from_last_stop">From the last stop go %1$s: at least %2$s, about %3$d min</string>
+    <string name="direction_north">north</string>
+    <string name="direction_north_east">north-east</string>
+    <string name="direction_east">east</string>
+    <string name="direction_south_east">south-east</string>
+    <string name="direction_south">south</string>
+    <string name="direction_south_west">south-west</string>
+    <string name="direction_west">west</string>
+    <string name="direction_north_west">north-west</string>
+</resources>

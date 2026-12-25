@@ -1,6 +1,4 @@
 <resources>
-    <string name="walk_at_least_m">Между точками от %1$d м</string>
-    <string name="walk_at_least_km">Между точками от %1$s км</string>
     <string name="place_kind_fountain">Фонтан</string>
     <string name="place_kind_viewpoint">Смотровая площадка</string>
     <string name="place_kind_artwork">Скульптура, мурал или другой арт-объект</string>

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.example.sidequest.R
 import com.example.sidequest.core.ui.SideQuestTheme
@@ -32,7 +33,7 @@ class ChapterScreenTest {
         chapters = (1..3).map {
             AdventureChapter(
                 "Chapter $it", "Task $it", "Result $it", "Reason $it",
-                QuestPlace("way:$it", "Park $it", "Park", 52.2, 21.0, "https://www.openstreetmap.org/way/$it"),
+                QuestPlace("way:$it", "Park $it", "Park", 52.2 + it * 0.01, 21.0, "https://www.openstreetmap.org/way/$it"),
             )
         },
     )
@@ -68,7 +69,8 @@ class ChapterScreenTest {
         show(completed = 0)
         assertOrder(
             "Find the bell.", "Task 1", text(R.string.your_discovery), text(R.string.artifact_photo),
-            text(R.string.complete_mission), text(R.string.open_whole_route), text(R.string.mapped_places_note),
+            text(R.string.complete_mission), text(R.string.route_title), text(R.string.open_whole_route),
+            text(R.string.mapped_places_note),
         )
         compose.onNodeWithText(text(R.string.story_so_far)).assertDoesNotExist()
     }
@@ -86,6 +88,30 @@ class ChapterScreenTest {
 
         place = place.copy(factUrl = article)
         assertOrder("The park opened in 1902.", text(R.string.about_place_article), text(R.string.about_place_read))
+    }
+
+    @Test
+    fun theRouteTellsWhatIsDoneAndWhereToGoNow() {
+        show(completed = 1)
+        listOf("1, done", "2, you are heading here", "3").forEach { compose.onNodeWithContentDescription(it).assertExists() }
+        // Park 2 lies 1.1 km north of Park 1.
+        compose.onNodeWithText("From the last stop go north: at least 1.1 km, about 22 min").assertExists()
+        compose.onNodeWithText("At least 2.2 km, about 44 min on foot").assertExists()
+        compose.onNodeWithText(text(R.string.open_whole_route)).assertExists()
+    }
+
+    @Test
+    fun theLastStopHasNoRouteLeftToOpen() {
+        show(completed = 2)
+        compose.onNodeWithContentDescription("3, you are heading here").assertExists()
+        compose.onNodeWithText(text(R.string.open_whole_route)).assertDoesNotExist()
+    }
+
+    @Test
+    fun onePlaceForAllChaptersNeedsNoRoute() {
+        val place = adventure.chapters.first().place
+        compose.setContent { SideQuestTheme { RouteCard(adventure.chapters.map { it.copy(place = place) }) } }
+        compose.onNodeWithText(text(R.string.route_title)).assertDoesNotExist()
     }
 
     @Test

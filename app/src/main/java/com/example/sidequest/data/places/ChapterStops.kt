@@ -2,6 +2,8 @@ package com.example.sidequest.data.places
 
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
+import com.example.sidequest.domain.adventure.STREET_KM_PER_STRAIGHT_KM
+import com.example.sidequest.domain.adventure.WALKING_KM_PER_HOUR
 import com.example.sidequest.domain.adventure.distanceKm
 import com.example.sidequest.domain.adventure.isForDaylightOnly
 import com.example.sidequest.domain.adventure.isOftenDark
@@ -167,8 +169,8 @@ private fun <T> combinations(items: List<T>, size: Int): List<List<T>> {
     }
 }
 
-/** Half of the time spent walking at 4 km/h, on streets about 1.3 times longer than the straight line. */
-private const val ROUTE_KM_PER_MINUTE = 0.5 * 4.0 / 60 / 1.3
+/** Half of the time is for walking. */
+private const val ROUTE_KM_PER_MINUTE = 0.5 * WALKING_KM_PER_HOUR / 60 / STREET_KM_PER_STRAIGHT_KM
 private const val MIN_STOP_DISTANCE_KM = 0.1
 private const val MAX_INTEREST_PLACES = 15
 
