@@ -305,9 +305,6 @@ private fun SettingsCard(
             TextButton(onClick = { ExternalLinks.open(context, ExternalLinks.TERMS_OF_USE) }) {
                 Text(stringResource(R.string.terms_of_use))
             }
-            TextButton(onClick = { ExternalLinks.open(context, ExternalLinks.SUPPORT) }) {
-                Text(stringResource(R.string.support))
-            }
             Text(
                 text = stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

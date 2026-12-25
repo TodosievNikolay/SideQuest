@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feedback_open">Написать разработчику</string>
+    <string name="feedback_open">Сообщить о проблеме или идее</string>
     <string name="feedback_title">Сообщение разработчику</string>
     <string name="feedback_question">О чём хочешь написать?</string>
     <string name="feedback_problem">Что-то не работает</string>

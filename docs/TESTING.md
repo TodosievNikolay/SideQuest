@@ -2,7 +2,18 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.18 · 25 December 2026 · bundle for the closed test
+## 1.0.19 · 25 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.19.aab` (version code 25, SHA-256 `f19443fd6f8514330021d0be62aa29afdde814cd394c0094b62d6cf2d7149ccd`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.18 bundle and has the same certificate. The adventure limits are on.
+
+- All 255 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 36 passed and none failed, including the 6 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped.
+- **Report a problem or an idea:** the settings no longer link to GitHub issues. A test message sent from the debug build was accepted by the database.
+- **The bundle itself:** an APK made from it with bundletool (signed with the debug key so it could replace the debug build) started, and the form opened. No message was sent from it, because a build outside Google Play can't pass App Check.
+
+Still to check: App Check, reports and messages to the developer in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.18 · 25 December 2026 · replaced by 1.0.19
 
 The signed bundle is `dist/SideQuest-1.0.18.aab` (version code 24, SHA-256 `e23afc6fdbf7153cf14280a49d82ad2fd19ce1e437e63d6a75df10ded2ed4d06`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.17 bundle and has the same certificate. The adventure limits are on.
 
