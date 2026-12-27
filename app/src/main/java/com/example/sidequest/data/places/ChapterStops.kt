@@ -17,8 +17,9 @@ import kotlin.random.Random
 /**
  * Up to three different stops whose walk fits the available time; with nothing close enough together the adventure
  * gets fewer stops rather than a longer walk. Among the routes that fit, the ones with the fewest places from
- * [earlierStops] win, and a place that was used twice counts twice. Between equals it is random, but from the half
- * that starts closer to [origin], because the way to the first stop is a walk too.
+ * [earlierStops] win, and a place that was used twice counts twice. Then the ones with the most [notable] places win,
+ * where there is something to tell or to show. Between equals it is random, but from the half that starts closer to
+ * [origin], because the way to the first stop is a walk too.
  *
  * Two stops a short walk apart are better than three side by side, so neighbours are used only when the map has
  * nothing else. When it is [dark], viewpoints are left out and as few stops as possible are parks. At most one stop
@@ -35,6 +36,7 @@ internal fun pickStops(
     dark: Boolean = false,
     earlierStops: List<QuestPlace> = emptyList(),
     wanted: List<QuestPlace> = emptyList(),
+    notable: Map<String, Int> = emptyMap(),
 ): List<QuestPlace> {
     require(nearby.isNotEmpty() || wanted.isNotEmpty())
     val wantedIds = wanted.map { it.id }.toSet()
@@ -63,7 +65,10 @@ internal fun pickStops(
         val varied = lit.filter { stops -> stops.others().count { it.isSight } <= 1 }.ifEmpty { lit }
         val fewestVisits = varied.minOf(::visits)
         val fresh = varied.filter { visits(it) == fewestVisits }
-        return fresh.sortedBy { stops -> stops.minOf(origin::kmTo) }.take((fresh.size + 1) / 2).random(random)
+        fun toTell(stops: List<QuestPlace>) = stops.sumOf { notable[it.id] ?: 0 }
+        val mostToTell = fresh.maxOf(::toTell)
+        val best = fresh.filter { toTell(it) == mostToTell }
+        return best.sortedBy { stops -> stops.minOf(origin::kmTo) }.take((best.size + 1) / 2).random(random)
     }
     for (minKm in listOf(MIN_STOP_DISTANCE_KM, 0.0)) {
         val bySize = (minOf(3, places.size) downTo 2).asSequence().map { size ->

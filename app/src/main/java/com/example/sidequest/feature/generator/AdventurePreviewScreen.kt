@@ -34,8 +34,9 @@ import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.InterestMatch
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.stops
-import com.example.sidequest.feature.quest.QuestChapterCard
 import com.example.sidequest.feature.quest.MappedPlacesNotice
+import com.example.sidequest.feature.quest.PlacePhotoStrip
+import com.example.sidequest.feature.quest.QuestChapterCard
 import com.example.sidequest.feature.quest.RouteCard
 import com.example.sidequest.feature.report.AiReportControl
 import java.util.Locale
@@ -87,6 +88,7 @@ fun AdventurePreviewScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
+        PlacePhotoStrip(stops)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -163,6 +165,8 @@ fun AdventurePreviewScreen(
             QuestChapterCard(
                 label = stringResource(R.string.adventure_chapter_number, index + 1),
                 chapter = chapter,
+                // They are all at the top of this screen.
+                showPhoto = false,
             )
         }
         if (adventure.chapters.any { it.place != null }) {

@@ -24,4 +24,9 @@
     <string name="about_place_read">Read on Wikipedia</string>
     <string name="familiar_place">You know this place from “%1$s”</string>
     <string name="familiar_place_note">Your note: %1$s</string>
+    <string name="place_photo_credit">Photo: %1$s, from Wikimedia Commons</string>
+    <string name="place_photo_description">Photo of %1$s</string>
+    <string name="place_photo_whole">show the whole photo</string>
+    <string name="place_photo_smaller">make the photo smaller</string>
+    <string name="place_photo_open">open the photo on Wikimedia Commons</string>
 </resources>

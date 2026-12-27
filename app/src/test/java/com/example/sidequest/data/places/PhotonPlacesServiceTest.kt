@@ -538,6 +538,43 @@ class PhotonPlacesServiceTest {
     }
 
     @Test
+    fun placesWithSomethingToTellComeFirstUntilThePlayerHasSeenThem() {
+        val places = (1..9).map { stop(it, village.latitude + it * 0.0015) }
+        val notable = mapOf("node:2" to 1, "node:5" to 2, "node:8" to 1)
+        repeat(20) { seed ->
+            val first = pickStops(village, places, 90, Random(seed), notable = notable)
+            assertEquals(notable.keys, first.map { it.id }.toSet())
+            val second = pickStops(village, places, 90, Random(seed), earlierStops = first, notable = notable)
+            assertTrue(second.none { it.id in notable })
+        }
+        // An article is worth more than a year.
+        val threeOfFour = notable + ("node:9" to 2)
+        repeat(20) { seed -> assertTrue(pickStops(village, places, 90, Random(seed), notable = threeOfFour).map { it.id }.containsAll(listOf("node:5", "node:9"))) }
+        // They are no reason for a longer walk or for a dark park.
+        val far = stop(10, village.latitude + 0.05)
+        assertFalse(far in pickStops(village, places + far, 90, notable = mapOf(far.id to 2)))
+        val park = stop(11, village.latitude + 0.001).copy(category = QuestPlace.PARK_CATEGORY)
+        assertFalse(park in pickStops(village, places + park, 90, dark = true, notable = mapOf(park.id to 2)))
+    }
+
+    @Test
+    fun aClosedPlaceIsNoStop() = runBlocking {
+        val service = PhotonPlacesService { _, _ -> collection(square(1, "Yard", latitude = village.latitude), square(2, "Main Square")) }
+        val beach = beach(5, 0.0)
+        val asked = mutableListOf<List<String>>()
+        suspend fun stops(vararg closed: String, wanted: List<QuestPlace> = emptyList()) = service.chapterPlaces(village, 60, wanted = wanted) { places ->
+            asked += places.map { it.id }
+            PlaceSurvey(unsuitable = closed.toSet())
+        }.map { it.name }.toSet()
+
+        assertEquals(setOf("Main Square"), stops("node:1"))
+        assertEquals(setOf("Yard", "Main Square"), stops(beach.id, wanted = listOf(beach)))
+        assertEquals(listOf(listOf("node:1", "node:2"), listOf(beach.id, "node:1", "node:2")), asked)
+        // With nowhere else to go, the player chooses a spot near the middle of the map.
+        assertEquals(QuestPlace.SETTLEMENT_AREA_CATEGORY, service.chapterPlaces(village, 60) { PlaceSurvey(unsuitable = setOf("node:1", "node:2")) }.first().category)
+    }
+
+    @Test
     fun theFirstAdventureStartsNearby() {
         val places = (1..9).map { stop(it, village.latitude + it * 0.0015) }
         repeat(50) { seed ->

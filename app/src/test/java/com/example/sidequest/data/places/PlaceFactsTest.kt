@@ -1,5 +1,6 @@
 package com.example.sidequest.data.places
 
+import com.example.sidequest.domain.adventure.InterestKind
 import com.example.sidequest.domain.adventure.QuestPlace
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -60,7 +61,62 @@ class PlaceFactsTest {
     }
 
     @Test
+    fun theMapTellsWhereAPhotoIs() {
+        fun hint(tags: String) = find(listOf(place("node:1", "Сова")), mapOf("node:1" to tags))["node:1"]
+        assertEquals(PlaceFacts(emptyMap(), wikidataItem = "Q42"), hint("""{"wikidata":"Q42"}"""))
+        assertEquals("Old gate.jpg", hint("""{"wikimedia_commons":"File:Old_gate.jpg"}""")?.photoFile)
+        assertEquals("Pałac.jpg", hint("""{"image":"https://commons.wikimedia.org/wiki/File:Pa%C5%82ac.jpg?uselang=pl"}""")?.photoFile)
+        for (elsewhere in listOf(
+            """{"wikimedia_commons":"Category:Gates"}""", """{"image":"https://photos.example/File:Gate.jpg"}""",
+            """{"image":"File:A|File:B"}""", """{"wikidata":"Q1;Q2"}""", """{"wikidata":"q1"}""",
+        )) assertNull(elsewhere, hint(elsewhere))
+    }
+
+    @Test
+    fun theMapTellsWhichPlacesAreWorthTheWalkAndWhichAreClosed() {
+        val tags = mapOf(
+            "node:1" to """{"wikidata":"Q42"}""",
+            "node:2" to """{"artist_name":"Anna"}""",
+            "node:3" to """{"wikipedia":"uk:Сова"}""",
+            "node:4" to """{"material":"stone","opening_hours":"24/7"}""",
+            "node:5" to """{"access":"private","wikidata":"Q43"}""",
+            "node:6" to """{"inscription":"W hołdzie ofiarom wojny"}""",
+            "node:7" to """{"memorial":"war_memorial"}""",
+            "node:8" to """{"indoor":"yes"}""",
+            "node:9" to """{"access":"private"}""",
+            "node:10" to """{"access":"customers"}""",
+            "node:11" to """{"access":"customers","indoor":"yes"}""",
+        )
+        val kinds = mapOf("node:9" to QuestPlace.CASTLE_CATEGORY, "node:11" to InterestKind.CAFE.category)
+        val places = tags.keys.map { place(it, "Сова").copy(category = kinds[it] ?: QuestPlace.ARTWORK_CATEGORY) }
+        var requests = 0
+        val finder = PlaceFactsFinder({ MapLanguage.RUSSIAN }, { asked ->
+            requests++
+            asked.joinToString(prefix = "[", postfix = "]") { """{"osm_type":"node","osm_id":${it.id.substringAfter(':')},"extratags":${tags[it.id]}}""" }
+        }, { _, _ -> "{}" })
+        runBlocking {
+            val survey = finder.survey(places)
+            assertEquals(mapOf("node:1" to 2, "node:2" to 1, "node:3" to 2, "node:5" to 2, "node:6" to 1), survey.notable)
+            assertEquals(setOf("node:5", "node:6", "node:7", "node:8", "node:10"), survey.unsuitable)
+            // The stops were among them, so nobody is asked again.
+            assertEquals(mapOf("made by" to "Anna"), finder.find(places.slice(1..1)).getValue("node:2").details)
+        }
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun aMapThatDoesNotAnswerIsNotAskedTwiceForOneWalk() = runBlocking {
+        var requests = 0
+        val finder = PlaceFactsFinder({ MapLanguage.RUSSIAN }, { requests++; throw IOException() }, { _, _ -> "{}" })
+        val stops = listOf(place("node:1", "Сова"))
+        assertTrue(finder.survey(stops).run { notable.isEmpty() && unsuitable.isEmpty() })
+        assertTrue(finder.find(stops).isEmpty())
+        assertEquals(1, requests)
+    }
+
+    @Test
     fun aMaterialAloneIsForTheStoryOnly() {
+        assertFalse(PlaceFacts(emptyMap(), wikidataItem = "Q42").worthTelling)
         assertFalse(PlaceFacts(mapOf(PlaceFacts.KIND to "statue", PlaceFacts.MATERIAL to "stone")).worthTelling)
         assertTrue(PlaceFacts(mapOf(PlaceFacts.KIND to "statue", "made by" to "Leonard Marconi")).worthTelling)
     }

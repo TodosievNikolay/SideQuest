@@ -6,8 +6,10 @@ import com.example.sidequest.domain.adventure.AdventureMood
 import com.example.sidequest.domain.adventure.AdventureParty
 import com.example.sidequest.domain.adventure.AdventureRequest
 import com.example.sidequest.domain.adventure.InterestMatch
+import com.example.sidequest.domain.adventure.PlacePhoto
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
+import com.example.sidequest.domain.adventure.withPhoto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -77,6 +79,18 @@ class SavedAdventurePreviewTest {
     }
 
     @Test
+    fun keepsThePhotosOfThePlaces() {
+        // The longest name that Commons allows, in letters that take six characters each in an address.
+        val name = "%D0%A4".repeat(118) + ".jpg"
+        val photo = PlacePhoto("https://thumb.wikimedia.org/a/$name/960px-$name", "https://commons.wikimedia.org/wiki/File:$name", "Ян, CC BY 4.0")
+        val pictured = adventure.copy(chapters = adventure.chapters.map { it.copy(place = it.place?.withPhoto(photo)) })
+        val encoded = requireNotNull(SavedAdventurePreview(pictured, request).encode())
+        assertEquals(pictured, SavedAdventurePreview.decode(encoded)?.adventure)
+        assertNull(SavedAdventurePreview.decode(encoded.replace("https://thumb.wikimedia.org/", "https://example.com/")))
+        assertNull(SavedAdventurePreview.decode(encoded.replace("https://commons.wikimedia.org/", "https://example.com/")))
+    }
+
+    @Test
     fun rejectsMalformedStateAndInvalidChapterData() {
         val encoded = requireNotNull(SavedAdventurePreview(adventure, request).encode())
         assertNull(SavedAdventurePreview.decode(encoded.dropLast(1)))
@@ -87,7 +101,7 @@ class SavedAdventurePreviewTest {
 
     @Test
     fun oversizedMapDataIsKeptOutOfTheTaskBundle() {
-        val largeCity = city.copy(name = "x".repeat(20_000))
+        val largeCity = city.copy(name = "x".repeat(30_000))
         assertNull(SavedAdventurePreview(adventure, request.copy(city = largeCity)).encode())
     }
 }

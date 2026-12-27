@@ -19,12 +19,14 @@ import com.example.sidequest.data.ai.isBlockedBySafetyFilter
 import com.example.sidequest.data.places.PhotonPlacesService
 import com.example.sidequest.data.places.PlaceLookupError
 import com.example.sidequest.data.places.PlaceLookupException
+import com.example.sidequest.data.photo.PlacePhotoStore
 import com.example.sidequest.data.quest.QuestRepository
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureRequest
 import com.example.sidequest.domain.adventure.InvalidAdventureResponseException
 import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestPlace
+import com.example.sidequest.domain.adventure.photo
 import com.example.sidequest.domain.adventure.stops
 import com.google.firebase.ai.type.APINotConfiguredException
 import com.google.firebase.ai.type.ContentBlockedException
@@ -98,6 +100,7 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
     private val preferences: AppPreferences = AppServices.preferences,
     private val locator: DeviceLocator = AppServices.locator,
     private val quests: QuestRepository = AppServices.quests,
+    private val placePhotos: PlacePhotoStore = AppServices.placePhotos,
 ) : ViewModel() {
     /** Options from the previous generation, used as the setup screen's starting values. */
     val savedSetup: SavedSetup? = preferences.lastSetup
@@ -273,6 +276,8 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
                 quota.recordGeneration()
                 refreshQuota()
                 mutableState.value = AdventureGenerationState.Ready(adventure)
+                // The walk may lead to where there is no internet.
+                viewModelScope.launch { placePhotos.prepare(adventure.chapters.stops.mapNotNull { it.photo }) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
