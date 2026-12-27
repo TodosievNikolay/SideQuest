@@ -1,6 +1,7 @@
 package com.example.sidequest.data.quest
 
 import android.content.Context
+import android.util.Log
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
@@ -15,6 +16,7 @@ import com.example.sidequest.domain.adventure.QuestArtifact
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.domain.adventure.stops
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -34,9 +36,18 @@ class QuestRepository internal constructor(database: QuestDatabase) {
 
     val profile: Flow<ExplorerProfile> = journal.map { ExplorerProfile.fromQuests(it) }
 
-    /** Every place an adventure in the journal led to, once per adventure. */
-    suspend fun earlierStops(): List<QuestPlace> =
+    /**
+     * Every place an adventure in the journal led to, once per adventure. New places are a bonus, so a journal that
+     * can't be read only means that none are known.
+     */
+    suspend fun earlierStops(): List<QuestPlace> = try {
         journal.first().flatMap { quest -> quest.adventure.chapters.stops.distinctBy { it.id } }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Log.w("QuestRepository", "Could not read earlier stops (${error.javaClass.simpleName})")
+        emptyList()
+    }
 
     suspend fun start(adventure: Adventure): Boolean {
         val chapterCount = AdventureResponseParser.CHAPTER_COUNT

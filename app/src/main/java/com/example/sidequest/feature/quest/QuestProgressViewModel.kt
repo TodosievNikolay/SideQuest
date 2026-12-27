@@ -304,6 +304,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
             inAdventure = stops,
             rejectedIds = rejectedPlaces.read(questId),
             dark = WalkConditions.at(current.latitude, current.longitude).light != WalkLight.DAYLIGHT,
+            earlierStops = repository.earlierStops(),
             survey = chapterAdapter::survey,
         ) ?: return PlaceChangeState.NONE_NEARBY
         val chapter = chapterAdapter.move(quest, replacement)

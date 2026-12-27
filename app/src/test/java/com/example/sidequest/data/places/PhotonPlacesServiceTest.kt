@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -1074,6 +1075,32 @@ class PhotonPlacesServiceTest {
         assertTrue(ids.isNotEmpty())
         assertEquals(if (usual == "Open Square") "Barracks Yard" else "Open Square", found { it.name == usual })
         assertNull(found { true })
+    }
+
+    @Test
+    fun aReplacementLeadsToANewPlaceUnlessItIsTooFar() = runBlocking {
+        val blocked = stop(1, village.latitude)
+        val seen = stop(2, village.latitude + 0.002)
+        val new = stop(3, village.latitude + 0.005)
+        val newAndKnown = stop(4, village.latitude + 0.006)
+        val newButFar = stop(5, village.latitude + 0.012)
+        fun replacement(vararg nearby: QuestPlace, earlier: List<QuestPlace> = listOf(seen), notable: Map<String, Int> = emptyMap()) =
+            pickReplacement(blocked, null, nearby.toList(), listOf(blocked), emptySet(), notable = notable, earlierStops = earlier)
+
+        assertEquals(new, replacement(seen, new, newButFar))
+        assertEquals(newAndKnown, replacement(seen, new, newAndKnown, notable = mapOf(newAndKnown.id to 1)))
+        // Being new counts for more than being known, but not for a walk across the town.
+        assertEquals(new, replacement(seen, new, notable = mapOf(seen.id to 3)))
+        assertEquals(seen, replacement(seen, newButFar))
+        // Without anything new, and on the first walk, the usual rules hold.
+        assertEquals(seen, replacement(seen, new, earlier = listOf(seen, new)))
+        assertEquals(seen, replacement(seen, new, earlier = emptyList(), notable = mapOf(new.id to 1)))
+
+        val service = PhotonPlacesService { _, _ -> collection(square(1, "Square 1"), square(7, "Barracks Yard"), square(8, "Open Square")) }
+        suspend fun found(earlier: List<QuestPlace>) =
+            checkNotNull(service.replacementPlace(blocked, null, 60, listOf(blocked), emptySet(), earlierStops = earlier))
+        val usual = found(emptyList())
+        assertNotEquals(usual.name, found(listOf(usual)).name)
     }
 
     @Test

@@ -418,7 +418,7 @@ class PhotonPlacesService internal constructor(
 
     /**
      * Another stop near [unreachable], preferably on the way to [next]; null when none is mapped that is
-     * neither [inAdventure] already nor turned down before.
+     * neither [inAdventure] already nor turned down before. [earlierStops] are avoided when a new place isn't far.
      */
     suspend fun replacementPlace(
         unreachable: QuestPlace,
@@ -427,6 +427,7 @@ class PhotonPlacesService internal constructor(
         inAdventure: Collection<QuestPlace>,
         rejectedIds: Set<String>,
         dark: Boolean = false,
+        earlierStops: List<QuestPlace> = emptyList(),
         survey: suspend (List<QuestPlace>) -> PlaceSurvey = { PlaceSurvey() },
     ): QuestPlace? {
         val radiusKm = searchRadiusKm(durationMinutes).coerceAtLeast(MIN_REPLACEMENT_RADIUS_KM)
@@ -441,7 +442,9 @@ class PhotonPlacesService internal constructor(
         }
         val known = survey(nearby.places)
         val suitable = nearby.places.filterNot { it.id in known.unsuitable }
-        val replacement = pickReplacement(unreachable, next, suitable, inAdventure, rejectedIds, dark, known.notable)
+        val replacement = pickReplacement(
+            unreachable, next, suitable, inAdventure, rejectedIds, dark, known.notable, earlierStops,
+        )
         // "Nothing else nearby" has to come from a complete answer; otherwise it's worth trying again.
         if (replacement == null && nearby.isPartial) throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
         return replacement
