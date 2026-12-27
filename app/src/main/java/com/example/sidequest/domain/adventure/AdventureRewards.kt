@@ -7,6 +7,8 @@ data class AdventureRewards(
     /** The level reached with this adventure; null when the level stayed the same. */
     val newLevel: Long?,
     val achievements: List<Achievement>,
+    /** Places the player had never been to before. */
+    val newPlaces: Int = 0,
 ) {
     companion object {
         /** Compares the profile with and without [quest]. Adventures finished later don't count as its reward. */
@@ -26,6 +28,7 @@ data class AdventureRewards(
             return AdventureRewards(
                 newLevel = after.player.level.takeIf { it > before.player.level },
                 achievements = Achievement.entries.filter { it in after.achievements && it !in before.achievements },
+                newPlaces = after.places - before.places,
             )
         }
     }

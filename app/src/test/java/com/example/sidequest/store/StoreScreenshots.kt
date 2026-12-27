@@ -47,6 +47,7 @@ import com.example.sidequest.domain.adventure.QuestCity
 import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.visitedPlaces
 import com.example.sidequest.feature.generator.AdventureGenerationState
 import com.example.sidequest.feature.generator.AdventurePreviewScreen
 import com.example.sidequest.feature.generator.AdventureSetupScreen
@@ -122,7 +123,7 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
 
     @Test
     fun home() = capture("1-home") {
-        HomeScreen({}, {}, QuestLoadState.Ready(active, player), {}, {}, {}, it)
+        HomeScreen({}, {}, QuestLoadState.Ready(active, player), {}, {}, {}, journal.visitedPlaces(), {}, it)
     }
 
     @Test
@@ -205,7 +206,7 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
         onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> }, onChangePlace = { _, _ -> },
         onWriteEpilogue = {}, onPhotoSelected = { _, _, _ -> },
         onAnalyzePhoto = { _, _, _ -> }, onRemovePhoto = { _, _, _ -> }, onAbandonQuest = { _, _ -> },
-        onRetryLoading = {}, onBack = {}, modifier = modifier,
+        onRetryLoading = {}, onBack = {}, onOpenPlaces = {}, modifier = modifier,
     )
 
     private fun capture(name: String, @StringRes scrollTo: Int? = null, screen: @Composable (Modifier) -> Unit) {

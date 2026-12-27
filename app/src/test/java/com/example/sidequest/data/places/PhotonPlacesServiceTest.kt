@@ -1051,6 +1051,32 @@ class PhotonPlacesServiceTest {
     }
 
     @Test
+    fun aKnownPlaceIsWorthASmallDetourAndAClosedOneIsNoReplacement() = runBlocking {
+        val blocked = stop(1, village.latitude)
+        val closest = stop(2, village.latitude + 0.002)
+        val known = stop(3, village.latitude + 0.004)
+        val famousButFar = stop(4, village.latitude + 0.010)
+        val nearby = listOf(blocked, closest, known, famousButFar)
+        fun replacement(notable: Map<String, Int>) =
+            pickReplacement(blocked, null, nearby, listOf(blocked), emptySet(), notable = notable)
+        assertEquals(closest, replacement(emptyMap()))
+        assertEquals(known, replacement(mapOf(known.id to 1, famousButFar.id to 2)))
+        assertEquals(closest, replacement(mapOf(closest.id to 2, known.id to 2)))
+
+        val service = PhotonPlacesService { _, _ -> collection(square(1, "Square 1"), square(7, "Barracks Yard"), square(8, "Open Square")) }
+        val ids = mutableListOf<String>()
+        suspend fun found(closed: (QuestPlace) -> Boolean) =
+            service.replacementPlace(blocked, null, 60, listOf(blocked), emptySet()) { places ->
+                ids += places.map { it.id }
+                PlaceSurvey(unsuitable = places.filter(closed).map { it.id }.toSet())
+            }?.name
+        val usual = found { false }
+        assertTrue(ids.isNotEmpty())
+        assertEquals(if (usual == "Open Square") "Barracks Yard" else "Open Square", found { it.name == usual })
+        assertNull(found { true })
+    }
+
+    @Test
     fun aReplacementIsSearchedAroundTheBlockedStopWithNamesLikeIts() = runBlocking {
         val requests = mutableListOf<List<Pair<String, String>>>()
         val service = PhotonPlacesService({ MapLanguage.RUSSIAN }) { path, parameters ->

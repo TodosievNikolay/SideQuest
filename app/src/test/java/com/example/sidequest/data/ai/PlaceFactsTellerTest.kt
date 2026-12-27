@@ -65,6 +65,10 @@ class PlaceFactsTellerTest {
         assertFalse(supported("Этот мурал нарисовали в 2018 году."))
         assertFalse(supported("This mural was painted in 2017."))
         assertFalse(supported("Цей мурал з'явився у 2017 році на стіні."))
+        // Every letter of these words is Russian too.
+        assertFalse(supported("Этот мурал украшает стену: площа рядом открыта в 2017 году."))
+        assertFalse(supported("Мурал рядом: пам’ятник 2017 года."))
+        assertTrue(supported("Мурал у церкви на площади нарисовали в 2017 году, когда был праздник."))
         assertTrue(supported("This mural was painted in 2017.", "English"))
         assertFalse(supported("Мурал."))
         assertFalse(supported("Этот мурал нарисовали в 2017 году. " + "Он большой. ".repeat(40)))

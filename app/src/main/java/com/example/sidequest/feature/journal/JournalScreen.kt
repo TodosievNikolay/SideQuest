@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -46,12 +47,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
+import com.example.sidequest.core.ui.shortDate
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.lastEventEpochMillis
+import com.example.sidequest.feature.places.Thumbnail
+import com.example.sidequest.feature.places.pictures
 import com.example.sidequest.feature.quest.QuestJournalState
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @Composable
 fun JournalScreen(
@@ -226,6 +227,10 @@ private fun JournalQuestCard(quest: QuestProgress, onOpenQuest: (String) -> Unit
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
+        val pictures = remember(quest) { quest.pictures }
+        if (pictures.isNotEmpty()) {
+            Thumbnail(pictures, R.drawable.ic_city, Modifier.fillMaxWidth().aspectRatio(PICTURE_RATIO))
+        }
         Column(Modifier.padding(start = 20.dp, top = 20.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -255,9 +260,8 @@ private fun JournalQuestCard(quest: QuestProgress, onOpenQuest: (String) -> Unit
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                val timestamp = quest.completedAtEpochMillis ?: quest.abandonedAtEpochMillis ?: quest.startedAtEpochMillis
                 Text(
-                    text = formatQuestDate(timestamp) ?: stringResource(R.string.journal_date_unknown),
+                    text = shortDate(quest.lastEventEpochMillis) ?: stringResource(R.string.journal_date_unknown),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -279,11 +283,4 @@ private fun JournalQuestCard(quest: QuestProgress, onOpenQuest: (String) -> Unit
     }
 }
 
-private fun formatQuestDate(timestamp: Long?): String? = timestamp?.takeIf { it > 0 }?.let {
-    try {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            .format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
-    } catch (_: java.time.DateTimeException) {
-        null
-    }
-}
+private const val PICTURE_RATIO = 2.4f
