@@ -16,6 +16,7 @@ import com.example.sidequest.data.quest.DiscoveryDraftStore
 import com.example.sidequest.data.quest.RejectedPlaceStore
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureResponseParser
+import com.example.sidequest.domain.adventure.CityPlaces
 import com.example.sidequest.domain.adventure.DiscoveryChoice
 import com.example.sidequest.domain.adventure.ExplorerProfile
 import com.example.sidequest.domain.adventure.OnDeviceAvailability
@@ -24,6 +25,7 @@ import com.example.sidequest.domain.adventure.QuestProgress
 import com.example.sidequest.domain.adventure.WalkConditions
 import com.example.sidequest.domain.adventure.WalkLight
 import com.example.sidequest.domain.adventure.stops
+import com.example.sidequest.domain.adventure.visitedPlaces
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -74,7 +76,11 @@ data class PhotoUiState(
 sealed interface QuestJournalState {
     data object Loading : QuestJournalState
     data object Failed : QuestJournalState
-    data class Ready(val quests: List<QuestProgress>, val profile: ExplorerProfile) : QuestJournalState
+    data class Ready(
+        val quests: List<QuestProgress>,
+        val profile: ExplorerProfile,
+        val places: List<CityPlaces> = quests.visitedPlaces(),
+    ) : QuestJournalState
 }
 
 class QuestProgressViewModel(application: Application) : AndroidViewModel(application) {
@@ -298,6 +304,7 @@ class QuestProgressViewModel(application: Application) : AndroidViewModel(applic
             inAdventure = stops,
             rejectedIds = rejectedPlaces.read(questId),
             dark = WalkConditions.at(current.latitude, current.longitude).light != WalkLight.DAYLIGHT,
+            survey = chapterAdapter::survey,
         ) ?: return PlaceChangeState.NONE_NEARBY
         val chapter = chapterAdapter.move(quest, replacement)
         return withContext(NonCancellable) {

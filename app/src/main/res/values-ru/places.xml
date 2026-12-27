@@ -1,0 +1,36 @@
+<resources>
+    <string name="places_title">Мои места</string>
+    <string name="places_open">Посмотреть мои места</string>
+    <string name="places_back">Назад к моим местам</string>
+    <string name="places_loading">Загружаем твои места…</string>
+    <string name="places_empty">Здесь появится каждое место, где ты выполнишь миссию, — с фотографией и твоими заметками.</string>
+    <string name="places_without_city">Другие места</string>
+    <string name="places_visits">Что здесь было</string>
+    <plurals name="places_count">
+        <item quantity="one">%d место</item>
+        <item quantity="few">%d места</item>
+        <item quantity="many">%d мест</item>
+        <item quantity="other">%d места</item>
+    </plurals>
+    <plurals name="cities_count">
+        <item quantity="one">%d город</item>
+        <item quantity="few">%d города</item>
+        <item quantity="many">%d городов</item>
+        <item quantity="other">%d города</item>
+    </plurals>
+    <plurals name="visits_count">
+        <item quantity="one">%d визит</item>
+        <item quantity="few">%d визита</item>
+        <item quantity="many">%d визитов</item>
+        <item quantity="other">%d визита</item>
+    </plurals>
+    <string name="reward_new_places">Новых мест в коллекции: %1$d</string>
+    <string name="profile_places">Пройдено мест</string>
+    <string name="achievement_progress">%1$d из %2$d</string>
+    <string name="achievement_ten_places">Коллекционер мест</string>
+    <string name="achievement_ten_places_description">Выполни миссии в десяти разных местах.</string>
+    <string name="achievement_five_kinds">Всего понемногу</string>
+    <string name="achievement_five_kinds_description">Побывай в пяти видах мест: например, в парке, на площади, у фонтана, у скульптуры и у замка.</string>
+    <string name="achievement_thirty_places">Живая карта</string>
+    <string name="achievement_thirty_places_description">Выполни миссии в тридцати разных местах.</string>
+</resources>

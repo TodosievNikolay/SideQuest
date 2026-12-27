@@ -2,6 +2,7 @@ package com.example.sidequest.data.ai
 
 import com.example.sidequest.data.places.PlaceFacts
 import com.example.sidequest.data.places.PlaceFactsFinder
+import com.example.sidequest.data.places.PlaceSurvey
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.ChapterAdaptationParser
@@ -39,6 +40,9 @@ class FirebaseChapterAdapter(private val factsFinder: PlaceFactsFinder = PlaceFa
             instructions = adaptationInstructions,
         ) { ChapterAdaptationParser.parse(it, quest) }
     }
+
+    /** What is known about the places the chapter could move to; [move] uses the same answer. */
+    internal suspend fun survey(places: List<QuestPlace>): PlaceSurvey = factsFinder.survey(places)
 
     /** Rewrites the current chapter for [place], because the player can't reach the original one. */
     suspend fun move(quest: QuestProgress, place: QuestPlace): AdventureChapter {

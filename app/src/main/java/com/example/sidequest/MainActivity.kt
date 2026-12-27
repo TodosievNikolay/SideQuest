@@ -54,6 +54,7 @@ import com.example.sidequest.feature.generator.AdventurePreviewScreen
 import com.example.sidequest.feature.generator.AdventureSetupScreen
 import com.example.sidequest.feature.home.HomeScreen
 import com.example.sidequest.feature.journal.JournalScreen
+import com.example.sidequest.feature.places.PlacesScreen
 import com.example.sidequest.feature.profile.ProfileScreen
 import com.example.sidequest.feature.quest.EpilogueStatus
 import com.example.sidequest.feature.quest.QuestJournalState
@@ -153,7 +154,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Destination { HOME, SETUP, QUEST, JOURNAL, PROFILE, PAYWALL }
+private enum class Destination { HOME, SETUP, QUEST, JOURNAL, PLACES, PROFILE, PAYWALL }
 
 @Composable
 private fun SideQuestApp(
@@ -165,7 +166,8 @@ private fun SideQuestApp(
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
     var selectedQuestId by rememberSaveable { mutableStateOf<String?>(null) }
-    var questReturnsToJournal by rememberSaveable { mutableStateOf(false) }
+    /** Where an adventure was opened from: home, the journal or the places. */
+    var questReturn by rememberSaveable { mutableStateOf(Destination.HOME) }
     var paywallReturn by rememberSaveable { mutableStateOf(Destination.HOME) }
     var pendingActiveQuestId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -247,24 +249,35 @@ private fun SideQuestApp(
     val goHome = {
         clearFinishedQuestUiState()
         if (destination == Destination.JOURNAL) saveableStateHolder.removeState("journal")
+        if (destination == Destination.PLACES) saveableStateHolder.removeState("places")
         if (destination == Destination.PROFILE) saveableStateHolder.removeState("profile")
         questViewModel.clearWriteResult()
         if (destination == Destination.QUEST) questViewModel.onLeaveQuest()
         adventureViewModel.reset()
         selectedQuestId = null
-        questReturnsToJournal = false
+        questReturn = Destination.HOME
         destination = Destination.HOME
     }
     val leaveQuest = {
-        if (questReturnsToJournal) {
+        if (questReturn == Destination.HOME) {
+            goHome()
+        } else {
             clearFinishedQuestUiState()
             questViewModel.clearWriteResult()
             questViewModel.onLeaveQuest()
             selectedQuestId = null
-            destination = Destination.JOURNAL
-        } else {
-            goHome()
+            destination = questReturn
         }
+    }
+    // From an adventure that has just ended to the places it added.
+    val openPlaces = {
+        goHome()
+        destination = Destination.PLACES
+    }
+    val openQuest = { questId: String ->
+        selectedQuestId = questId
+        questReturn = destination
+        destination = Destination.QUEST
     }
     val editAdventure = {
         questViewModel.clearWriteResult()
@@ -297,7 +310,7 @@ private fun SideQuestApp(
         }
         questViewModel.clearWriteResult()
         selectedQuestId = null
-        questReturnsToJournal = false
+        questReturn = Destination.HOME
         pendingActiveQuestId = null
         destination = when (request) {
             AppShortcut.NEW_ADVENTURE -> {
@@ -350,7 +363,7 @@ private fun SideQuestApp(
             questWriteState == QuestWriteState.IDLE
         if (started || resumedQuest) {
             selectedQuestId = null
-            questReturnsToJournal = false
+            questReturn = Destination.HOME
             destination = Destination.QUEST
             adventureViewModel.reset()
             questViewModel.clearWriteResult()
@@ -392,12 +405,14 @@ private fun SideQuestApp(
                     },
                     onContinueAdventure = {
                         selectedQuestId = null
-                        questReturnsToJournal = false
+                        questReturn = Destination.HOME
                         destination = Destination.QUEST
                     },
                     questState = questState,
                     onRetryLoading = questViewModel::retryLoading,
                     onOpenJournal = { destination = Destination.JOURNAL },
+                    places = (journalState as? QuestJournalState.Ready)?.places.orEmpty(),
+                    onOpenPlaces = { destination = Destination.PLACES },
                     onOpenProfile = {
                         questViewModel.refreshAiStatus()
                         destination = Destination.PROFILE
@@ -408,11 +423,7 @@ private fun SideQuestApp(
                     JournalScreen(
                         journalState = journalState,
                         onRetryLoading = questViewModel::retryLoading,
-                        onOpenQuest = {
-                            selectedQuestId = it
-                            questReturnsToJournal = true
-                            destination = Destination.QUEST
-                        },
+                        onOpenQuest = openQuest,
                         onDeleteQuest = { questId ->
                             questViewModel.deleteQuest(questId) {
                                 saveableStateHolder.removeState("quest:ready:$questId")
@@ -420,6 +431,15 @@ private fun SideQuestApp(
                         },
                         deleteFailed = deleteFailed,
                         onBack = goHome,
+                        modifier = contentModifier,
+                    )
+                }
+                destination == Destination.PLACES -> saveableStateHolder.SaveableStateProvider("places") {
+                    PlacesScreen(
+                        journalState = journalState,
+                        onOpenQuest = openQuest,
+                        onBack = goHome,
+                        onRetryLoading = questViewModel::retryLoading,
                         modifier = contentModifier,
                     )
                 }
@@ -465,6 +485,7 @@ private fun SideQuestApp(
                         onAbandonQuest = questViewModel::abandonQuest,
                         onRetryLoading = questViewModel::retryLoading,
                         onBack = leaveQuest,
+                        onOpenPlaces = openPlaces,
                         modifier = contentModifier,
                     )
                 }

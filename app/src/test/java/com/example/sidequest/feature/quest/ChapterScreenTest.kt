@@ -60,7 +60,7 @@ class ChapterScreenTest {
                 onCompleteMission = { _, _, _, _ -> }, onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> },
                 onChangePlace = { _, _ -> }, onWriteEpilogue = {}, onPhotoSelected = { _, _, _ -> },
                 onAnalyzePhoto = { _, _, _ -> }, onRemovePhoto = { _, _, _ -> },
-                onAbandonQuest = { _, _ -> }, onRetryLoading = {}, onBack = {},
+                onAbandonQuest = { _, _ -> }, onRetryLoading = {}, onBack = {}, onOpenPlaces = {},
             )
         }
     }

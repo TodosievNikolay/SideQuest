@@ -1,0 +1,30 @@
+<resources>
+    <string name="places_title">My places</string>
+    <string name="places_open">See my places</string>
+    <string name="places_back">Back to my places</string>
+    <string name="places_loading">Loading your places…</string>
+    <string name="places_empty">Every place where you complete a mission is collected here, with its photo and your notes.</string>
+    <string name="places_without_city">Other places</string>
+    <string name="places_visits">What you did here</string>
+    <plurals name="places_count">
+        <item quantity="one">%d place</item>
+        <item quantity="other">%d places</item>
+    </plurals>
+    <plurals name="cities_count">
+        <item quantity="one">%d city</item>
+        <item quantity="other">%d cities</item>
+    </plurals>
+    <plurals name="visits_count">
+        <item quantity="one">%d visit</item>
+        <item quantity="other">%d visits</item>
+    </plurals>
+    <string name="reward_new_places">New places in your collection: %1$d</string>
+    <string name="profile_places">Places visited</string>
+    <string name="achievement_progress">%1$d of %2$d</string>
+    <string name="achievement_ten_places">Pin collector</string>
+    <string name="achievement_ten_places_description">Complete missions at ten different places.</string>
+    <string name="achievement_five_kinds">A bit of everything</string>
+    <string name="achievement_five_kinds_description">Visit five kinds of places, such as a park, a square, a fountain, a sculpture and a castle.</string>
+    <string name="achievement_thirty_places">Living map</string>
+    <string name="achievement_thirty_places_description">Complete missions at thirty different places.</string>
+</resources>

@@ -104,8 +104,9 @@ internal class PlaceFactsTeller(private val model: QuickModel, private val photo
             val source = facts.details.values + place.name
             val known = source.flatMap { it.numbers() + it.romanNumbers() }.toSet()
             if (!known.containsAll(text.numbers())) return false
-            // Letters that Russian doesn't have: the sentence was copied from a Ukrainian article.
-            if (storyLanguage.equals("Russian", ignoreCase = true) && UKRAINIAN.containsMatchIn(text.replace(place.name, ""))) return false
+            // Letters or words that Russian doesn't have: a part of the sentence was copied from a Ukrainian article.
+            val own = text.replace(place.name, "")
+            if (storyLanguage.equals("Russian", ignoreCase = true) && (UKRAINIAN.containsMatchIn(own) || UKRAINIAN_WORD.containsMatchIn(own))) return false
             return try {
                 StoryScript.require(listOf(text), StoryScript.expectedFor(storyLanguage), mappedNames = listOf(place.name))
                 true
@@ -124,6 +125,12 @@ internal class PlaceFactsTeller(private val model: QuickModel, private val photo
         }.toList()
 
         private val UKRAINIAN = Regex("[іїєґ]", RegexOption.IGNORE_CASE)
+
+        /** Common in articles about places, and written with letters that Russian has as well. */
+        private val UKRAINIAN_WORD = Regex(
+            "(?<!\\p{L})(площ(а|у|ею)|вулиц(я|ю|ею)|будинк\\p{L}+|будинок|палацу?|церкв(а|у)|споруд(а|у|и|ою)|пам['’ʼ]ят\\p{L}*|року|був|була|що)(?!\\p{L})",
+            RegexOption.IGNORE_CASE,
+        )
         private val NUMBER = Regex("[0-9]+")
         private val THOUSANDS = Regex("(?<=[0-9])[ \u00A0\u202F,.](?=[0-9]{3}(?![0-9]))")
         private val ROMAN = Regex("(?<![\\p{L}])[XVI]+(?![\\p{L}])")

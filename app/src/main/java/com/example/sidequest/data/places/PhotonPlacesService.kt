@@ -427,6 +427,7 @@ class PhotonPlacesService internal constructor(
         inAdventure: Collection<QuestPlace>,
         rejectedIds: Set<String>,
         dark: Boolean = false,
+        survey: suspend (List<QuestPlace>) -> PlaceSurvey = { PlaceSurvey() },
     ): QuestPlace? {
         val radiusKm = searchRadiusKm(durationMinutes).coerceAtLeast(MIN_REPLACEMENT_RADIUS_KM)
         val center = unreachable.asCenter()
@@ -438,7 +439,9 @@ class PhotonPlacesService internal constructor(
                 extraTags = sameKind,
             )
         }
-        val replacement = pickReplacement(unreachable, next, nearby.places, inAdventure, rejectedIds, dark)
+        val known = survey(nearby.places)
+        val suitable = nearby.places.filterNot { it.id in known.unsuitable }
+        val replacement = pickReplacement(unreachable, next, suitable, inAdventure, rejectedIds, dark, known.notable)
         // "Nothing else nearby" has to come from a complete answer; otherwise it's worth trying again.
         if (replacement == null && nearby.isPartial) throw PlaceLookupException(PlaceLookupError.UNAVAILABLE)
         return replacement

@@ -52,7 +52,7 @@ class PlaceChangeTest {
                     onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> },
                     onChangePlace = { id, completed -> changes += id to completed }, onWriteEpilogue = {},
                     onPhotoSelected = { _, _, _ -> }, onAnalyzePhoto = { _, _, _ -> }, onRemovePhoto = { _, _, _ -> },
-                    onAbandonQuest = { _, _ -> }, onRetryLoading = {}, onBack = {},
+                    onAbandonQuest = { _, _ -> }, onRetryLoading = {}, onBack = {}, onOpenPlaces = {},
                     earlierNote = earlierNote,
                 )
             }

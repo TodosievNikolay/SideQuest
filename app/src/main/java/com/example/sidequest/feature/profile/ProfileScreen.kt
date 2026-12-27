@@ -4,16 +4,20 @@ import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -35,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -122,7 +127,11 @@ fun ProfileScreen(
                     fontWeight = FontWeight.Bold,
                 )
                 Achievement.entries.forEach { achievement ->
-                    AchievementCard(achievement, achievement in journalState.profile.achievements)
+                    AchievementCard(
+                        achievement,
+                        unlocked = achievement in journalState.profile.achievements,
+                        progress = journalState.profile.progressTo(achievement),
+                    )
                 }
             }
         }
@@ -141,6 +150,7 @@ private fun ProfileStatistics(profile: ExplorerProfile) {
             ProfileStat(stringResource(R.string.profile_adventures), profile.totalAdventures.toString())
             ProfileStat(stringResource(R.string.profile_completed_quests), profile.completedQuests.toString())
             ProfileStat(stringResource(R.string.profile_completed_missions), profile.completedMissions.toString())
+            ProfileStat(stringResource(R.string.profile_places), profile.places.toString())
             ProfileStat(stringResource(R.string.profile_discoveries), profile.discoveries.toString())
             ProfileStat(stringResource(R.string.profile_photos), profile.artifacts.toString())
             ProfileStat(
@@ -168,10 +178,13 @@ internal fun Achievement.titleResource(): Int = when (this) {
     Achievement.THREE_WEEK_STREAK -> R.string.achievement_three_week_streak
     Achievement.FIVE_PHOTOS -> R.string.achievement_five_photos
     Achievement.TEN_QUESTS -> R.string.achievement_ten_quests
+    Achievement.TEN_PLACES -> R.string.achievement_ten_places
+    Achievement.FIVE_KINDS -> R.string.achievement_five_kinds
+    Achievement.THIRTY_PLACES -> R.string.achievement_thirty_places
 }
 
 @Composable
-private fun AchievementCard(achievement: Achievement, unlocked: Boolean) {
+private fun AchievementCard(achievement: Achievement, unlocked: Boolean, progress: Int) {
     val title = achievement.titleResource()
     val description = when (achievement) {
         Achievement.FIRST_QUEST -> R.string.achievement_first_quest_description
@@ -182,6 +195,9 @@ private fun AchievementCard(achievement: Achievement, unlocked: Boolean) {
         Achievement.THREE_WEEK_STREAK -> R.string.achievement_three_week_streak_description
         Achievement.FIVE_PHOTOS -> R.string.achievement_five_photos_description
         Achievement.TEN_QUESTS -> R.string.achievement_ten_quests_description
+        Achievement.TEN_PLACES -> R.string.achievement_ten_places_description
+        Achievement.FIVE_KINDS -> R.string.achievement_five_kinds_description
+        Achievement.THIRTY_PLACES -> R.string.achievement_thirty_places_description
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -196,7 +212,24 @@ private fun AchievementCard(achievement: Achievement, unlocked: Boolean) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(stringResource(description), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // With nothing done yet the description says it all, and one step has no halfway.
+            if (!unlocked && progress > 0 && achievement.goal > 1) AchievementProgress(progress, achievement.goal)
         }
+    }
+}
+
+@Composable
+private fun AchievementProgress(done: Int, goal: Int) {
+    val colors = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(colors.outlineVariant)) {
+            Box(Modifier.fillMaxWidth(done.toFloat() / goal).height(6.dp).background(colors.secondary, CircleShape))
+        }
+        Text(
+            stringResource(R.string.achievement_progress, done, goal),
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 

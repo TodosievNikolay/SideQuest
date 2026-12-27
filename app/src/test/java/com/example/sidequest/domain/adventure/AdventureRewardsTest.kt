@@ -25,6 +25,19 @@ class AdventureRewardsTest {
     }
 
     @Test
+    fun onlyPlacesSeenForTheFirstTimeAreNew() {
+        fun QuestProgress.at(vararg names: String) = copy(
+            adventure = adventure.copy(chapters = adventure.chapters.mapIndexed { index, chapter ->
+                chapter.copy(place = QuestPlace("node:${names[index]}", names[index], "Park", 52.0, 21.0, "https://www.openstreetmap.org/"))
+            }),
+        )
+        val before = first.at("Oak", "Elm", "Oak")
+        assertEquals(2, rewards(before, listOf(before))?.newPlaces)
+        val after = second.at("Elm", "Ash", "Oak")
+        assertEquals(1, rewards(after, listOf(after, before))?.newPlaces)
+    }
+
+    @Test
     fun aJournalThatHasNotCaughtUpYetIsNotAProblem() {
         val stillPlaying = second.copy(completedChapters = 2, completedAtEpochMillis = null)
         assertEquals(AdventureRewards(4, emptyList()), rewards(second, listOf(stillPlaying, first)))

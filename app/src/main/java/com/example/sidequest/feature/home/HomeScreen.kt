@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,9 +43,14 @@ import androidx.compose.ui.unit.dp
 import com.example.sidequest.R
 import com.example.sidequest.core.ui.Brand
 import com.example.sidequest.core.ui.SideQuestTheme
+import com.example.sidequest.domain.adventure.CityPlaces
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.feature.places.Thumbnail
+import com.example.sidequest.feature.places.pictures
+import com.example.sidequest.feature.places.placesSummary
 import com.example.sidequest.feature.quest.QuestLoadState
+import com.example.sidequest.feature.quest.placeIcon
 
 @Composable
 fun HomeScreen(
@@ -53,6 +60,8 @@ fun HomeScreen(
     onOpenJournal: () -> Unit,
     onOpenProfile: () -> Unit,
     onRetryLoading: () -> Unit,
+    places: List<CityPlaces>,
+    onOpenPlaces: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val ready = questState as? QuestLoadState.Ready
@@ -74,6 +83,7 @@ fun HomeScreen(
         }
         AdventureCard(questState, active, onStartAdventure, onContinueAdventure, onRetryLoading)
         if (ready != null) ExplorerProgress(ready.player)
+        if (places.isNotEmpty()) PlacesCard(places, onOpenPlaces)
         Surface(
             onClick = onOpenJournal,
             modifier = Modifier.fillMaxWidth(),
@@ -125,6 +135,47 @@ fun HomeScreen(
         }
     }
 }
+
+/** The latest places as a row of pictures; the whole card opens all of them. */
+@Composable
+private fun PlacesCard(cities: List<CityPlaces>, onOpenPlaces: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val latest = remember(cities) {
+        cities.flatMap { it.places }.sortedByDescending { it.visits.first().atEpochMillis ?: 0L }.take(PLACES_SHOWN)
+    }
+    Surface(
+        onClick = onOpenPlaces,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.places_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(placesSummary(cities), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(painterResource(R.drawable.ic_next), null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                latest.forEach { visited ->
+                    Thumbnail(
+                        visited.pictures, placeIcon(visited.place),
+                        Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(12.dp)),
+                    )
+                }
+                // One or two places keep the size they will have among others.
+                repeat(PLACES_SHOWN - latest.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+private const val PLACES_SHOWN = 4
 
 /** The evening river stays dark in the light theme too, so everything on the card uses the dark colours. */
 @Composable

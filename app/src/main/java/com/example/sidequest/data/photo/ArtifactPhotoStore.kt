@@ -92,10 +92,10 @@ class ArtifactPhotoStore(context: Context) {
         }
     }
 
-    suspend fun loadBitmap(relativePath: String): Bitmap? = withContext(Dispatchers.IO) {
+    suspend fun loadBitmap(relativePath: String, small: Boolean = false): Bitmap? = withContext(Dispatchers.IO) {
         val file = resolve(relativePath)
         if (!file.isFile || file.length() > MAX_INPUT_BYTES) return@withContext null
-        BitmapFactory.decodeFile(file.path)
+        BitmapFactory.decodeFile(file.path, if (small) smallPhotoOptions() else null)
     }
 
     suspend fun delete(relativePath: String) = withContext(Dispatchers.IO) {

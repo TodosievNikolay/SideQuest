@@ -4,7 +4,6 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
-import java.util.Locale
 
 data class ExplorerProfile(
     val player: PlayerProgress,
@@ -13,10 +12,29 @@ data class ExplorerProfile(
     val completedMissions: Int,
     val discoveries: Int,
     val artifacts: Int,
-    val achievements: Set<Achievement>,
+    /** Different places where a mission was completed, and how many kinds of them: parks, fountains, castles. */
+    val places: Int,
+    val placeKinds: Int,
+    /** Cities with a completed adventure. */
+    val cities: Int,
     /** Weeks in a row, up to this week or the last one, with at least one completed adventure. */
-    val weeklyStreak: Int = 0,
+    val weeklyStreak: Int,
+    val longestStreak: Int,
 ) {
+    val achievements: Set<Achievement> =
+        Achievement.entries.filter { (if (it == Achievement.THREE_WEEK_STREAK) longestStreak else progressTo(it)) >= it.goal }.toSet()
+
+    /** How much of [Achievement.goal] is there. A streak that was broken starts again. */
+    fun progressTo(achievement: Achievement): Int = when (achievement) {
+        Achievement.FIRST_QUEST, Achievement.THREE_QUESTS, Achievement.TEN_QUESTS -> completedQuests
+        Achievement.FIVE_DISCOVERIES -> discoveries
+        Achievement.FIRST_PHOTO, Achievement.FIVE_PHOTOS -> artifacts
+        Achievement.TEN_PLACES, Achievement.THIRTY_PLACES -> places
+        Achievement.FIVE_KINDS -> placeKinds
+        Achievement.THREE_CITIES -> cities
+        Achievement.THREE_WEEK_STREAK -> weeklyStreak
+    }
+
     companion object {
         fun fromQuests(
             quests: List<QuestProgress>,
@@ -24,74 +42,39 @@ data class ExplorerProfile(
             zone: ZoneId = ZoneId.systemDefault(),
         ): ExplorerProfile {
             val completed = quests.filter(QuestProgress::isComplete)
-            val completedQuests = completed.size
             val completedMissions = quests.sumOf(QuestProgress::completedChapters)
-            val discoveries = quests.sumOf { it.discoveries.size }
-            val artifacts = quests.sumOf { quest ->
-                quest.artifacts.count { it.chapterIndex < quest.completedChapters }
-            }
-            val cities = distinctCities(completed)
+            val visited = quests.visitedPlaces().flatMap { it.places }
             val weeks = WeeklyStreak.weeksWithCompletions(completed.mapNotNull { it.completedAtEpochMillis }, zone)
-            val achievements = buildSet {
-                if (completedQuests >= 1) add(Achievement.FIRST_QUEST)
-                if (completedQuests >= 3) add(Achievement.THREE_QUESTS)
-                if (discoveries >= 5) add(Achievement.FIVE_DISCOVERIES)
-                if (artifacts >= 1) add(Achievement.FIRST_PHOTO)
-                if (cities >= 3) add(Achievement.THREE_CITIES)
-                if (WeeklyStreak.longest(weeks) >= 3) add(Achievement.THREE_WEEK_STREAK)
-                if (artifacts >= 5) add(Achievement.FIVE_PHOTOS)
-                if (completedQuests >= 10) add(Achievement.TEN_QUESTS)
-            }
             return ExplorerProfile(
                 player = PlayerProgress.fromCompletedChapters(completedMissions.toLong()),
-                completedQuests = completedQuests,
+                completedQuests = completed.size,
                 totalAdventures = quests.size,
                 completedMissions = completedMissions,
-                discoveries = discoveries,
-                artifacts = artifacts,
-                achievements = achievements,
+                discoveries = quests.sumOf { it.discoveries.size },
+                artifacts = quests.sumOf { quest -> quest.artifacts.count { it.chapterIndex < quest.completedChapters } },
+                places = visited.size,
+                placeKinds = visited.distinctBy { it.place.category }.size,
+                cities = completed.groupByCity().count { !it.first().adventure.cityName.isNullOrBlank() },
                 weeklyStreak = WeeklyStreak.current(weeks, now, zone),
+                longestStreak = WeeklyStreak.longest(weeks),
             )
         }
-
-        /**
-         * Names decide, except between alphabets: after a change of the app language "Гданьск" is still "Gdańsk",
-         * so a city that has no name in the other alphabet yet takes the one used for a visit to the same area.
-         */
-        private fun distinctCities(completed: List<QuestProgress>): Int {
-            val cities = mutableListOf<MutableList<CityVisit>>()
-            completed.forEach { quest ->
-                val name = quest.adventure.cityName?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
-                    ?: return@forEach
-                val visit = CityVisit(name, quest.adventure.chapters.stops.firstOrNull())
-                val known = cities.firstOrNull { visits -> visits.any { it.name == name } }
-                    ?: cities.firstOrNull(visit::isTranslationIn)
-                if (known != null) known += visit else cities += mutableListOf(visit)
-            }
-            return cities.size
-        }
-
-        private class CityVisit(val name: String, val place: QuestPlace?) {
-            fun isTranslationIn(city: List<CityVisit>): Boolean = place != null &&
-                city.none { it.name.isCyrillic() == name.isCyrillic() } &&
-                city.any { it.place != null && routeKm(listOf(place, it.place)) <= SAME_CITY_KM }
-        }
-
-        /** Stops lie within 2 km of the city's reference point. */
-        private const val SAME_CITY_KM = 4.0
     }
 }
 
 /** Listed in the order the profile shows them. */
-enum class Achievement {
-    FIRST_QUEST,
-    THREE_QUESTS,
-    FIVE_DISCOVERIES,
-    FIRST_PHOTO,
-    THREE_CITIES,
-    THREE_WEEK_STREAK,
-    FIVE_PHOTOS,
-    TEN_QUESTS,
+enum class Achievement(val goal: Int) {
+    FIRST_QUEST(1),
+    THREE_QUESTS(3),
+    FIVE_DISCOVERIES(5),
+    FIRST_PHOTO(1),
+    TEN_PLACES(10),
+    FIVE_KINDS(5),
+    THREE_CITIES(3),
+    THREE_WEEK_STREAK(3),
+    FIVE_PHOTOS(5),
+    TEN_QUESTS(10),
+    THIRTY_PLACES(30),
 }
 
 /** Streaks count Monday-to-Sunday weeks in the player's time zone. */

@@ -43,6 +43,7 @@ class EndingTest {
     private var status by mutableStateOf(EpilogueStatus.IDLE)
     private var rewards by mutableStateOf<AdventureRewards?>(null)
     private val requested = mutableListOf<String>()
+    private var placesOpened = 0
     private val narrated = mutableListOf<Int>()
 
     private fun text(id: Int, vararg args: Any) = compose.activity.getString(id, *args)
@@ -59,7 +60,7 @@ class EndingTest {
                 onCompleteMission = { _, _, _, _ -> }, onAdaptStory = { _, _ -> }, onKeepOriginalChapter = { _, _ -> },
                 onChangePlace = { _, _ -> }, onWriteEpilogue = { requested += it },
                 onPhotoSelected = { _, _, _ -> }, onAnalyzePhoto = { _, _, _ -> }, onRemovePhoto = { _, _, _ -> },
-                onAbandonQuest = { _, _ -> }, onRetryLoading = {}, onBack = {},
+                onAbandonQuest = { _, _ -> }, onRetryLoading = {}, onBack = {}, onOpenPlaces = { placesOpened++ },
             )
         }
     }
@@ -97,6 +98,17 @@ class EndingTest {
         show()
         node(R.string.reward_new_level, 5L).assertExists()
         node(R.string.reward_achievement, text(R.string.achievement_three_quests)).assertExists()
+        // Nothing to look at when every stop was a familiar one.
+        node(R.string.places_open).assertDoesNotExist()
+    }
+
+    @Test
+    fun newPlacesLeadToTheCollection() {
+        rewards = AdventureRewards(null, emptyList(), newPlaces = 2)
+        show()
+        node(R.string.reward_new_places, 2).assertExists()
+        node(R.string.places_open).performScrollTo().performClick()
+        assertEquals(1, placesOpened)
     }
 
     @Test

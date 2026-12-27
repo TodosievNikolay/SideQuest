@@ -43,6 +43,8 @@ class ExplorerProfileTest {
 
         val twoWeeks = ExplorerProfile.fromQuests(quests.drop(1), now, zone)
         assertFalse(Achievement.THREE_WEEK_STREAK in twoWeeks.achievements)
+        // Two weeks long ago are no head start for a new streak.
+        assertEquals(0, twoWeeks.progressTo(Achievement.THREE_WEEK_STREAK))
     }
 
     @Test

@@ -2,7 +2,20 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.22 · 27 December 2026 · bundle for the closed test
+## 1.0.23 · 27 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.23.aab` (version code 29, SHA-256 `12e5cfa564248aa84f981001075c57fd2e897e7842b0cf25de21b3e93b17aadc`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.22 bundle and has the same certificate and permissions. The adventure limits are on.
+
+- All 312 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English): the run of 39 ended without a failure. The tests for a physical phone and the test-data helpers skip themselves.
+- **My places** was looked at on the emulator with 40 places in 9 cities: in Russian and English, in the light and the dark theme, with text at 150%, and without internet with the photos in the cache. The way from a place to its adventure and back was tried, and so was the one from the end of an adventure to the album.
+- **A real adventure** in Prague was played to the ending in Russian. Its first stop was replaced by a square with a photo, and the end counted 3 new places.
+- **Replaced stops** were simulated on the map data of ten cities, 60 in each. The share of new stops with a photo, before and after: Kraków 36% → 85%, Warsaw 23% → 70%, Prague 56% → 95%, Sopot 0% → 36%, Odesa and Zakopane 0% → 0%. The walk became at most 51 m longer on average. In Wrocław 4 of the 60 had been places to leave out, now none.
+- **The bundle itself:** an APK made from it with bundletool (signed with the debug key so it could replace the debug build) opened the album, a place, its adventure and the journal without a crash. No adventure was played in it.
+
+Still to check: App Check, reports and messages to the developer in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.22 · 27 December 2026 · replaced by 1.0.23
 
 The signed bundle is `dist/SideQuest-1.0.22.aab` (version code 28, SHA-256 `e07048723086ec721571c917944753a75086360e013d08b0c879fefa6a9d2201`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.21 bundle and has the same certificate. The adventure limits are on.
 

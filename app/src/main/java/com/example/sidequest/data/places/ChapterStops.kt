@@ -136,7 +136,8 @@ internal fun chapterOrder(origin: QuestCity, stops: List<QuestPlace>): List<Ques
  * The stop that replaces one the player can't reach: the shortest detour from there to [next], or simply the
  * closest one when no other stop follows. A sight is offered only when no park, square or fountain is left, and never
  * one right beside the stop the player can't reach: it is probably closed off as well. When it is [dark], lit places
- * go first and viewpoints are left out. Null when nothing else is mapped nearby.
+ * go first and viewpoints are left out. Among places that need about the same walk, a [notable] one wins, see
+ * [pickStops]. Null when nothing else is mapped nearby.
  */
 internal fun pickReplacement(
     unreachable: QuestPlace,
@@ -145,6 +146,7 @@ internal fun pickReplacement(
     inAdventure: Collection<QuestPlace>,
     rejectedIds: Set<String>,
     dark: Boolean = false,
+    notable: Map<String, Int> = emptyMap(),
 ): QuestPlace? {
     val used = inAdventure + unreachable
     val free = nearby.filter { place ->
@@ -158,7 +160,10 @@ internal fun pickReplacement(
     val choices = listOf(sameKind) + listOf(free.filterNot { dark && it.isOftenDark }, free).flatMap { places ->
         listOf(places.filterNot { it.isSight }, places)
     }
-    return choices.firstOrNull { it.isNotEmpty() }?.minBy { routeKm(listOfNotNull(unreachable, it, next)) }
+    val walks = choices.firstOrNull { it.isNotEmpty() }?.map { it to routeKm(listOfNotNull(unreachable, it, next)) } ?: return null
+    val shortest = walks.minOf { it.second }
+    return walks.filter { it.second <= shortest + SMALL_DETOUR_KM }
+        .minWith(compareBy({ (place, _) -> -(notable[place.id] ?: 0) }, { (_, km) -> km })).first
 }
 
 internal fun QuestCity.kmTo(place: QuestPlace): Double =
@@ -184,3 +189,6 @@ private const val RANK_KM = 0.3
 private const val VISIT_KM = 3.0
 private const val COMPANY_KM = 1.5
 private const val SIMILAR_KM = 1.0
+
+/** What a better place is worth to a player who has just found the way blocked: about five minutes of walking. */
+private const val SMALL_DETOUR_KM = 0.25
