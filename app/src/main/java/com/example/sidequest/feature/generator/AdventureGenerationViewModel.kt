@@ -264,7 +264,7 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
             try {
                 val adventure = generator.generate(
                     request,
-                    earlierStops = earlierStops() + offeredStops,
+                    earlierStops = quests.earlierStops() + offeredStops,
                     onWriting = {
                         ensureActive()
                         showStage(GenerationStage.STORY)
@@ -287,16 +287,6 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
                 reportFailure(failure)
             }
         }
-    }
-
-    /** New places are a bonus: a journal that can't be read must not stop a new adventure. */
-    private suspend fun earlierStops(): List<QuestPlace> = try {
-        quests.earlierStops()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        Log.w("AdventureGeneration", "Could not read earlier stops (${error.javaClass.simpleName})")
-        emptyList()
     }
 
     /** True once a setup was submitted, so the preview can ask for another adventure from it. */

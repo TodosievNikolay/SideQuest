@@ -137,7 +137,8 @@ internal fun chapterOrder(origin: QuestCity, stops: List<QuestPlace>): List<Ques
  * closest one when no other stop follows. A sight is offered only when no park, square or fountain is left, and never
  * one right beside the stop the player can't reach: it is probably closed off as well. When it is [dark], lit places
  * go first and viewpoints are left out. Among places that need about the same walk, a [notable] one wins, see
- * [pickStops]. Null when nothing else is mapped nearby.
+ * [pickStops]. If that one is in [earlierStops], a new place is taken instead, unless it is much farther. Null when
+ * nothing else is mapped nearby.
  */
 internal fun pickReplacement(
     unreachable: QuestPlace,
@@ -147,6 +148,7 @@ internal fun pickReplacement(
     rejectedIds: Set<String>,
     dark: Boolean = false,
     notable: Map<String, Int> = emptyMap(),
+    earlierStops: List<QuestPlace> = emptyList(),
 ): QuestPlace? {
     val used = inAdventure + unreachable
     val free = nearby.filter { place ->
@@ -162,8 +164,11 @@ internal fun pickReplacement(
     }
     val walks = choices.firstOrNull { it.isNotEmpty() }?.map { it to routeKm(listOfNotNull(unreachable, it, next)) } ?: return null
     val shortest = walks.minOf { it.second }
-    return walks.filter { it.second <= shortest + SMALL_DETOUR_KM }
-        .minWith(compareBy({ (place, _) -> -(notable[place.id] ?: 0) }, { (_, km) -> km })).first
+    val best = compareBy<Pair<QuestPlace, Double>>({ (place, _) -> -(notable[place.id] ?: 0) }, { (_, km) -> km })
+    val usual = walks.filter { it.second <= shortest + SMALL_DETOUR_KM }.minWith(best).first
+    fun QuestPlace.isNew() = earlierStops.none { it.isSamePlaceAs(this) }
+    if (usual.isNew()) return usual
+    return walks.filter { (place, km) -> km <= shortest + NEW_PLACE_DETOUR_KM && place.isNew() }.minWithOrNull(best)?.first ?: usual
 }
 
 internal fun QuestCity.kmTo(place: QuestPlace): Double =
@@ -192,3 +197,6 @@ private const val SIMILAR_KM = 1.0
 
 /** What a better place is worth to a player who has just found the way blocked: about five minutes of walking. */
 private const val SMALL_DETOUR_KM = 0.25
+
+/** And what a place is worth that no earlier adventure led to: at most ten minutes in all. */
+private const val NEW_PLACE_DETOUR_KM = 0.5
