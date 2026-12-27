@@ -1,24 +1,32 @@
 package com.example.sidequest.feature.quest
 
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.height
 import com.example.sidequest.R
 import com.example.sidequest.core.ui.SideQuestTheme
+import com.example.sidequest.data.photo.PlacePhotoStore
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureChapter
 import com.example.sidequest.domain.adventure.DiscoveryAdaptationState
 import com.example.sidequest.domain.adventure.DiscoveryChoice
+import com.example.sidequest.domain.adventure.PlacePhoto
 import com.example.sidequest.domain.adventure.PlayerProgress
 import com.example.sidequest.domain.adventure.QuestDiscovery
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.QuestProgress
+import com.example.sidequest.domain.adventure.withPhoto
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,6 +96,45 @@ class ChapterScreenTest {
 
         place = place.copy(factUrl = article)
         assertOrder("The park opened in 1902.", text(R.string.about_place_article), text(R.string.about_place_read))
+    }
+
+    private fun downloadedPhoto(name: String): PlacePhoto {
+        val photo = PlacePhoto("https://thumb.wikimedia.org/$name.jpg", "https://commons.wikimedia.org/wiki/File:$name.jpg", "Jan, CC BY 4.0")
+        val picture = Bitmap.createBitmap(30, 20, Bitmap.Config.ARGB_8888)
+        PlacePhotoStore(compose.activity).fileOf(photo).apply { parentFile?.mkdirs() }.outputStream()
+            .use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return photo
+    }
+
+    @Test
+    fun beforeTheWalkEveryPhotoIsShownOnceWithTheNamesOfItsPlaces() {
+        val (shared, own) = downloadedPhoto("shared") to downloadedPhoto("own")
+        val places = adventure.chapters.map { requireNotNull(it.place) }
+        val stops = listOf(places[0].withPhoto(shared), places[1].withPhoto(shared), places[2].withPhoto(own), places[2].withPhoto(own))
+        compose.setContent { SideQuestTheme { PlacePhotoStrip(stops) } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Photo of Park 3").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Photo of Park 1, Park 2").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Park 1, Park 2").assertExists()
+        compose.onNodeWithText("Park 3").assertExists()
+    }
+
+    @Test
+    fun aPhotoOfThePlaceNeverComesWithoutItsAuthor() {
+        val photo = downloadedPhoto("park")
+        val chapter = adventure.chapters.first().let { it.copy(place = it.place?.withPhoto(photo)) }
+        var showPhoto by mutableStateOf(true)
+        compose.setContent { SideQuestTheme { QuestChapterCard("Chapter 1 of 3", chapter, showPhoto = showPhoto) } }
+        val credit = compose.activity.getString(R.string.place_photo_credit, "Jan, CC BY 4.0")
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Photo of Park 1").fetchSemanticsNodes().isNotEmpty() }
+        assertOrder("Park 1", credit, "Task 1")
+
+        val usual = compose.onNodeWithContentDescription("Photo of Park 1").getUnclippedBoundsInRoot().height
+        compose.onNodeWithContentDescription("Photo of Park 1").performClick()
+        // 30 by 20 is higher than the usual 16 by 9.
+        assertTrue(compose.onNodeWithContentDescription("Photo of Park 1").getUnclippedBoundsInRoot().height > usual)
+
+        showPhoto = false
+        compose.onNodeWithText(credit).assertDoesNotExist()
     }
 
     @Test

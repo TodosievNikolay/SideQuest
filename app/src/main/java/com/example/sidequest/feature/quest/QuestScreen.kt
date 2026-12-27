@@ -786,6 +786,7 @@ internal fun QuestChapterCard(
     chapter: AdventureChapter,
     /** Where the player is now, to tell which way the next place lies. */
     previousPlace: QuestPlace? = null,
+    showPhoto: Boolean = true,
     placeAction: (@Composable () -> Unit)? = null,
 ) {
     val storyContext = chapter.storyContext?.takeIf { it.isNotBlank() }
@@ -836,6 +837,7 @@ internal fun QuestChapterCard(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                    if (showPhoto) PlacePhotoView(place, Modifier.padding(top = 4.dp))
                     wayFrom(previousPlace, place)?.let { way ->
                         Text(
                             text = way,

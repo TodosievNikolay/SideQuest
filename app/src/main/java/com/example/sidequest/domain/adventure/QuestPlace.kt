@@ -11,6 +11,10 @@ data class QuestPlace(
     val fact: String? = null,
     /** The Wikipedia article about the place. */
     val factUrl: String? = null,
+    // One photo in three columns, because the journal keeps them; see [photo].
+    val photoUrl: String? = null,
+    val photoPage: String? = null,
+    val photoCredit: String? = null,
 ) {
     companion object {
         const val SETTLEMENT_AREA_CATEGORY = "Settlement area"
@@ -23,6 +27,27 @@ data class QuestPlace(
         const val GATE_CATEGORY = "City gate"
     }
 }
+
+/** A photo of a place on Wikimedia Commons. Its licence asks to show the [credit] and a way to its [page] next to it. */
+data class PlacePhoto(val url: String, val page: String, val credit: String) {
+    companion object {
+        private val PICTURE = Regex("https://[a-z]+\\.wikimedia\\.org/.+")
+        private val PAGE = Regex("https://commons\\.wikimedia\\.org/wiki/.+")
+
+        /** Null unless everything is there and leads to Wikimedia. */
+        fun of(url: String?, page: String?, credit: String?): PlacePhoto? =
+            if (url != null && page != null && !credit.isNullOrBlank() && PICTURE.matches(url) && PAGE.matches(page)) {
+                PlacePhoto(url, page, credit)
+            } else {
+                null
+            }
+    }
+}
+
+val QuestPlace.photo: PlacePhoto? get() = PlacePhoto.of(photoUrl, photoPage, photoCredit)
+
+fun QuestPlace.withPhoto(photo: PlacePhoto?): QuestPlace =
+    copy(photoUrl = photo?.url, photoPage = photo?.page, photoCredit = photo?.credit)
 
 val QuestPlace.isSettlementArea: Boolean
     get() = category == QuestPlace.SETTLEMENT_AREA_CATEGORY

@@ -241,7 +241,8 @@ class PhotonPlacesService internal constructor(
 
     /**
      * The stops for three chapters. With [wanted], places for the player's interests with the best match first, the
-     * walk goes to them, even to the other end of the city, and ordinary stops only fill the gaps.
+     * walk goes to them, even to the other end of the city, and ordinary stops only fill the gaps. The places to
+     * choose from are shown to [survey] first.
      */
     suspend fun chapterPlaces(
         city: QuestCity,
@@ -249,19 +250,23 @@ class PhotonPlacesService internal constructor(
         dark: Boolean = false,
         earlierStops: List<QuestPlace> = emptyList(),
         wanted: List<QuestPlace> = emptyList(),
+        survey: suspend (List<QuestPlace>) -> PlaceSurvey = { PlaceSurvey() },
     ): List<QuestPlace> {
-        val area = interestArea(
+        val allInArea = interestArea(
             city, wanted.filterNot { dark && it.isForDaylightOnly }, durationMinutes, earlierStops,
         )
-        val center = area.firstOrNull()?.takeIf { city.kmTo(it) > searchRadiusKm(durationMinutes) }
+        val center = allInArea.firstOrNull()?.takeIf { city.kmTo(it) > searchRadiusKm(durationMinutes) }
             ?.asCenter(city.country, city.countryCode) ?: city
-        val nearby = try {
+        val allNearby = try {
             nearbyStops(center, durationMinutes)
         } catch (error: PlaceLookupException) {
             currentCoroutineContext().ensureActive()
-            if (area.isEmpty()) throw error
+            if (allInArea.isEmpty()) throw error
             emptyList()
-        }.ifEmpty {
+        }
+        val surveyed = survey(allInArea + allNearby)
+        val area = allInArea.filterNot { it.id in surveyed.unsuitable }
+        val nearby = allNearby.filterNot { it.id in surveyed.unsuitable }.ifEmpty {
             // A real place for the player's interests is better than the middle of the map.
             if (area.isEmpty()) listOf(city.asArea()) else emptyList()
         }
@@ -269,7 +274,10 @@ class PhotonPlacesService internal constructor(
         return withContext(Dispatchers.Default) {
             chapterOrder(
                 city,
-                pickStops(center, nearby, durationMinutes, dark = dark, earlierStops = earlierStops, wanted = area),
+                pickStops(
+                    center, nearby, durationMinutes, dark = dark, earlierStops = earlierStops, wanted = area,
+                    notable = surveyed.notable,
+                ),
             )
         }
     }

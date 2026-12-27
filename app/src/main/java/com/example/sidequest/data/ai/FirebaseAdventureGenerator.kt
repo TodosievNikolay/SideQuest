@@ -60,7 +60,7 @@ class FirebaseAdventureGenerator(
         val wanted = interestPlaces.find(city, request.interests, dark)
         val chapterPlaces = places.chapterPlaces(
             city, request.durationMinutes, dark = dark, earlierStops = earlierStops,
-            wanted = wanted.orEmpty(),
+            wanted = wanted.orEmpty(), survey = factsFinder::survey,
         )
         val interestMatch = request.interests.trim().ifEmpty { null }?.let { interests ->
             val wantedIds = wanted.orEmpty().map { it.id }
@@ -106,7 +106,7 @@ class FirebaseAdventureGenerator(
                         put("latitude", place.latitude)
                         put("longitude", place.longitude)
                         interestMatch?.let { put("matchesInterests", place.id in it.stopIds) }
-                        facts[place.id]?.let { put("knownFacts", it.toJson()) }
+                        facts[place.id]?.takeIf { it.details.isNotEmpty() }?.let { put("knownFacts", it.toJson()) }
                     })
                 }
             })

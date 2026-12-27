@@ -24,4 +24,9 @@
     <string name="about_place_read">Читать в Википедии</string>
     <string name="familiar_place">Знакомое место: приключение «%1$s»</string>
     <string name="familiar_place_note">Твоя заметка: %1$s</string>
+    <string name="place_photo_credit">Фото: %1$s, Wikimedia Commons</string>
+    <string name="place_photo_description">Фото места: %1$s</string>
+    <string name="place_photo_whole">показать фото целиком</string>
+    <string name="place_photo_smaller">уменьшить фото</string>
+    <string name="place_photo_open">открыть фото на Wikimedia Commons</string>
 </resources>

@@ -132,7 +132,7 @@ private fun QuestProgress.contextJson(newPlace: QuestPlace?, newFacts: PlaceFact
     put("totalAdventureMinutes", adventure.estimatedDurationMinutes)
     put("totalAdventureCostPln", adventure.estimatedCostPln)
     if (!isComplete) put(if (newPlace == null) "chapterToAdapt" else "chapterToMove", completedChapters + 1)
-    newPlace?.let { put("newLocation", it.toJson(newFacts?.toJson())) }
+    newPlace?.let { put("newLocation", it.toJson(newFacts?.takeIf { about -> about.details.isNotEmpty() }?.toJson())) }
     taskStyle?.let { put("taskStyle", it) }
     // The sun may have set since the adventure was written.
     (newPlace ?: currentChapter?.place)?.let { putConditions(WalkConditions.at(it.latitude, it.longitude)) }

@@ -6,6 +6,7 @@ import com.example.sidequest.BuildConfig
 import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
 import com.example.sidequest.data.location.DeviceLocator
+import com.example.sidequest.data.photo.PlacePhotoStore
 import com.example.sidequest.data.quest.QuestRepository
 import com.example.sidequest.data.report.ReportSender
 import com.google.firebase.FirebaseApp
@@ -22,6 +23,8 @@ object AppServices {
     lateinit var locator: DeviceLocator
         private set
     lateinit var quests: QuestRepository
+        private set
+    lateinit var placePhotos: PlacePhotoStore
         private set
     val reports: ReportSender by lazy { ReportSender() }
 
@@ -41,6 +44,7 @@ object AppServices {
             )
             locator = DeviceLocator(context)
             quests = QuestRepository(context)
+            placePhotos = PlacePhotoStore(context)
             initialized = true
         }
     }

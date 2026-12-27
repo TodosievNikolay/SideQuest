@@ -2,16 +2,20 @@ package com.example.sidequest.data.ai
 
 import android.util.Log
 import com.example.sidequest.data.places.PlaceFacts
+import com.example.sidequest.data.places.PlacePhotoFinder
 import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.InvalidAdventureResponseException
 import com.example.sidequest.domain.adventure.QuestPlace
 import com.example.sidequest.domain.adventure.StoryScript
+import com.example.sidequest.domain.adventure.withPhoto
 import com.google.firebase.ai.type.Schema
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -26,11 +30,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * Retells the facts about the places in the language of the adventure. The storyteller invents, so this is a separate
- * question that allows no invention, asked while the story is being written.
+ * Adds what is real to the places of a story: the facts, retold in the language of the adventure, and a photo. The
+ * storyteller invents, so this is a separate question that allows no invention, asked while the story is being written.
  */
-internal class PlaceFactsTeller(private val model: QuickModel) {
-    /** The same places with their facts, next to what [write] returns. A fact that isn't ready in time is left out. */
+internal class PlaceFactsTeller(private val model: QuickModel, private val photoFinder: PlacePhotoFinder = PlacePhotoFinder()) {
+    /** The same places with what is known, next to what [write] returns. What isn't ready in time is left out. */
     suspend fun <T> whileWriting(
         stops: List<QuestPlace>,
         facts: Map<String, PlaceFacts>,
@@ -38,11 +42,15 @@ internal class PlaceFactsTeller(private val model: QuickModel) {
         write: suspend () -> T,
     ): Pair<T, List<QuestPlace>> = coroutineScope {
         val telling = async { tell(stops, facts, storyLanguage) }
+        val finding = async { photoFinder.find(stops, facts) }
         val written = write()
-        val told = withTimeoutOrNull(EXTRA_WAIT_MILLIS) { telling.await() }.orEmpty()
-        telling.cancel()
-        written to stops.map { it.copy(fact = told[it.id], factUrl = facts[it.id]?.articleUrl) }
+        withTimeoutOrNull(EXTRA_WAIT_MILLIS) { joinAll(telling, finding) }
+        val told = telling.nowOrNull().orEmpty()
+        val photos = finding.nowOrNull().orEmpty()
+        written to stops.map { it.copy(fact = told[it.id], factUrl = facts[it.id]?.articleUrl).withPhoto(photos[it.id]) }
     }
+
+    private suspend fun <T> Deferred<T>.nowOrNull(): T? = if (isCompleted) await() else null.also { cancel() }
 
     private suspend fun tell(
         stops: List<QuestPlace>,

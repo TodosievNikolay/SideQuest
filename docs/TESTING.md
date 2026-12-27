@@ -2,7 +2,24 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.21 · 25 December 2026 · bundle for the closed test
+## 1.0.22 · 27 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.22.aab` (version code 28, SHA-256 `e07048723086ec721571c917944753a75086360e013d08b0c879fefa6a9d2201`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.21 bundle and has the same certificate. The adventure limits are on.
+
+- All 299 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English for the service checks): 36 passed and none failed, including the database upgrades and the 6 that call Gemini. The test that needs a physical phone and 2 test-data helpers were skipped.
+- **How many places have a photo:** of 376 mapped places in the centres of ten cities, from three of 22 in Odesa and 3 of 24 in Zakopane to 30 of 37 in Prague. 54 of the photos were looked at, and all showed the right place.
+- **The choice of stops** was simulated on those places, 20 players per city with three walks of 60 minutes each. The share of stops with a photo on the first walk, before and after: Warsaw 35% → 93%, Kraków 38% → 95%, Lviv 40% → 80%, Sopot 20% → 78%, Odesa 18% → 55%. The price is variety between players: in Sopot all 20 first walks used the same 4 places, in Warsaw 12 instead of 27. The later walks of one player still go to new places, in Sopot and Odesa mostly to ones without a photo.
+- **Real adventures:** 7 in Russian, in Kraków, Lviv, Odesa, Warsaw, Wrocław, Sopot and Zakopane. 19 of 21 stops had a photo, and each adventure took 5–9 s, as long as before. In one fact about Odesa a Ukrainian word was left in the Russian text.
+- **The photos** were looked at on the emulator: on the preview and in the chapter, whole after a tap, in the light and the dark theme and with text at 150%. The line under a photo opened its page on Wikimedia Commons, as far as Chrome's welcome screen. Without internet the chapter showed the photo from the cache; with an empty cache it had none and left no gap, and with internet again the photo came back.
+- **Replaced stops:** two were replaced by places that the map says nothing about, so these chapters had no photo; a third one, in Prague, got the photo of its new place.
+- **Photos left out on purpose:** in the adventure in Prague two of the three stops had none, although Commons has one for each. One file doesn't name its author, which its licence asks for, and the Wikidata item of the other place has no coordinates, so it isn't sure to be about the place.
+- **The database** of the emulator's app was upgraded from version 7 to 8 with its journal intact.
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) a Russian adventure in Zakopane, created in the debug build, was played to the ending without a crash. One stop was replaced on the way, and after its cache was cleared the app downloaded the photo of the last stop again.
+
+Still to check: App Check, reports and messages to the developer in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.21 · 25 December 2026 · replaced by 1.0.22
 
 The signed bundle is `dist/SideQuest-1.0.21.aab` (version code 27, SHA-256 `35c52755a2c026c43f68ad14d506b6ab772de9186b29376671acf696ca8065aa`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.20 bundle and has the same certificate. The adventure limits are on.
 

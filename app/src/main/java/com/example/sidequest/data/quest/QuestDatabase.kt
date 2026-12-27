@@ -399,7 +399,7 @@ internal abstract class QuestDao {
 
 @Database(
     entities = [QuestEntity::class, QuestChapterEntity::class, QuestDiscoveryEntity::class, QuestArtifactEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 internal abstract class QuestDatabase : RoomDatabase() {
@@ -481,6 +481,14 @@ internal abstract class QuestDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE quest_chapters ADD COLUMN place_photoUrl TEXT")
+                db.execSQL("ALTER TABLE quest_chapters ADD COLUMN place_photoPage TEXT")
+                db.execSQL("ALTER TABLE quest_chapters ADD COLUMN place_photoCredit TEXT")
+            }
+        }
+
         @Volatile
         private var instance: QuestDatabase? = null
 
@@ -491,6 +499,7 @@ internal abstract class QuestDatabase : RoomDatabase() {
                 "sidequest.db",
             ).addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+                MIGRATION_7_8,
             ).build().also { instance = it }
         }
     }

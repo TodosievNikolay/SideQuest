@@ -6,7 +6,10 @@ import com.example.sidequest.domain.adventure.Adventure
 import com.example.sidequest.domain.adventure.AdventureRequest
 import com.example.sidequest.domain.adventure.AdventureResponseParser
 import com.example.sidequest.domain.adventure.InterestMatch
+import com.example.sidequest.domain.adventure.PlacePhoto
 import com.example.sidequest.domain.adventure.QuestPlace
+import com.example.sidequest.domain.adventure.photo
+import com.example.sidequest.domain.adventure.withPhoto
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -59,6 +62,11 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
                         put("sourceUrl", place.sourceUrl)
                         place.fact?.let { put("fact", it) }
                         place.factUrl?.let { put("factUrl", it) }
+                        place.photo?.let {
+                            put("photoUrl", it.url)
+                            put("photoPage", it.page)
+                            put("photoCredit", it.credit)
+                        }
                     }
                 }
             }
@@ -66,7 +74,7 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
     }
 
     companion object {
-        private const val MAX_CHARS = 16_384
+        private const val MAX_CHARS = 24_576
         private val WIKIPEDIA = Regex("^https://[a-z-]+\\.wikipedia\\.org/wiki/")
 
         fun decode(encoded: String): SavedAdventurePreview? {
@@ -95,6 +103,12 @@ internal data class SavedAdventurePreview(val adventure: Adventure, val request:
                         sourceUrl = item.text("sourceUrl").also { require(it.startsWith("https://www.openstreetmap.org/")) },
                         fact = if ("fact" in item) item.text("fact") else null,
                         factUrl = if ("factUrl" in item) item.text("factUrl").also { require(WIKIPEDIA.containsMatchIn(it)) } else null,
+                    ).withPhoto(
+                        if ("photoUrl" in item) {
+                            requireNotNull(PlacePhoto.of(item.text("photoUrl"), item.text("photoPage"), item.text("photoCredit")))
+                        } else {
+                            null
+                        },
                     )
                 }
                 // Recheck the same duration, cost, chapter and language constraints as a fresh response.
