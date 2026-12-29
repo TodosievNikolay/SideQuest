@@ -382,21 +382,27 @@ internal fun AdventureGenerationError.messageResource(): Int = when (this) {
     AdventureGenerationError.CITY_NETWORK -> R.string.city_places_network_error
     AdventureGenerationError.CITY_UNAVAILABLE -> R.string.city_unavailable
     AdventureGenerationError.UNKNOWN -> R.string.generation_unknown_error
-    AdventureGenerationError.LIMIT_REACHED -> R.string.quota_free_exhausted
+    // The notice about the limit says when the next adventure opens.
+    AdventureGenerationError.LIMIT_REACHED -> R.string.generation_quota_error
+}
+
+/** When the next adventure opens, or null when nothing is counted. */
+@Composable
+internal fun QuotaStatus.resetText(): String? = nextResetAtMillis?.let { resetAt ->
+    remember(resetAt) {
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(resetAt))
+    }
 }
 
 @Composable
 private fun QuotaNotice(quota: QuotaStatus, onOpenPremium: () -> Unit) {
-    val resetText = quota.nextResetAtMillis?.let { resetAt ->
-        remember(resetAt) {
-            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(resetAt))
-        }
-    }
+    val resetText = quota.resetText()
     val message = when {
         quota.unlimited -> stringResource(R.string.quota_unlimited_testing)
         quota.premium && quota.canGenerate -> null
         quota.premium -> stringResource(R.string.quota_premium_exhausted, resetText.orEmpty())
-        quota.canGenerate -> stringResource(R.string.quota_free_remaining, quota.remaining, quota.limit)
+        quota.gift -> stringResource(R.string.quota_gift_remaining, quota.remaining, quota.limit)
+        quota.canGenerate -> stringResource(R.string.quota_weekly_ready)
         resetText != null -> stringResource(R.string.quota_free_exhausted_until, resetText)
         else -> stringResource(R.string.quota_free_exhausted)
     }
@@ -404,7 +410,8 @@ private fun QuotaNotice(quota: QuotaStatus, onOpenPremium: () -> Unit) {
         Text(
             text = message,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = if (quota.canGenerate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+            // Waiting for the next one is the usual state of the free plan, not a failure.
+            color = if (quota.canGenerate) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
         )
     }

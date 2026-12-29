@@ -132,7 +132,7 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
             state = AdventureGenerationState.Idle, onGenerate = {}, onCancelGeneration = {}, onBack = {},
             citySearchState = CitySearchState.Idle, selectedCity = sample.city,
             onSearchCity = {}, onSelectCity = {}, onCityQueryChanged = {}, onUseLocation = {}, onLocationDenied = {},
-            quota = QuotaStatus(premium = false, remaining = 3, limit = 3, nextResetAtMillis = null),
+            quota = QuotaStatus(premium = false, remaining = 3, limit = 3, nextResetAtMillis = null, gift = true),
             onOpenPremium = {}, modifier = it,
         )
     }
@@ -170,8 +170,8 @@ abstract class StoreScreenshots(private val folder: String, private val sample: 
     fun route() = capture("8-route") {
         AdventurePreviewScreen(
             adventure = sample.adventure, onBack = {}, onStartQuest = {}, startingQuest = false, startFailed = false,
-            quota = QuotaStatus(premium = false, remaining = 2, limit = 3, nextResetAtMillis = null), onGenerateAnother = {},
-            regenerating = null, regenerationError = null, onCancelRegeneration = {}, modifier = it,
+            quota = QuotaStatus(premium = false, remaining = 2, limit = 3, nextResetAtMillis = null, gift = true), onGenerateAnother = {},
+            regenerating = null, regenerationError = null, onCancelRegeneration = {}, onOpenPremium = {}, modifier = it,
         )
     }
 

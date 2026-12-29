@@ -489,7 +489,8 @@ private fun SideQuestApp(
                         modifier = contentModifier,
                     )
                 }
-                preview != null -> androidx.compose.runtime.key(preview.id) {
+                // Kept while Premium is open; another adventure starts at the top again.
+                preview != null -> saveableStateHolder.SaveableStateProvider("preview:${preview.id}") {
                     AdventurePreviewScreen(
                         adventure = preview,
                         onBack = editAdventure,
@@ -508,6 +509,7 @@ private fun SideQuestApp(
                         regenerating = previewState.regenerating,
                         regenerationError = previewState.regenerationError,
                         onCancelRegeneration = adventureViewModel::cancelGeneration,
+                        onOpenPremium = openPremium,
                         modifier = contentModifier,
                         afterSunset = remember(preview.id) { preview.isWalkAfterSunset() },
                     )

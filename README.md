@@ -43,7 +43,7 @@ Long-press the SideQuest icon for **New adventure**, **Adventure journal** and, 
 
 The app is available in English and Russian. On Android 13 and later, use **Profile › Settings › App language** to override the phone's language. **Theme** in the same place offers a light and a dark theme, or follows the phone. New adventures and photo descriptions use the app language. Chapter updates and narration follow the saved story, even when the map uses a different alphabet.
 
-The free plan includes 3 new adventures per rolling week. **SideQuest Premium**, an auto-renewing Google Play subscription (`sidequest_premium`, `monthly` and `yearly` base plans), raises this to a fair-use limit of 20 per day. Chapter updates, endings, photo discoveries, the journal, and achievements are available on both plans. The paywall shows prices and trials from Google Play and offers restore and subscription management.
+The free plan starts with 3 adventures as a gift, which never expire, and then includes 1 new adventure per rolling week. **SideQuest Premium**, an auto-renewing Google Play subscription (`sidequest_premium`, `monthly` and `yearly` base plans), raises this to a fair-use limit of 5 per day. Chapter updates, endings, photo discoveries, the journal, and achievements are available on both plans. The paywall shows prices and trials from Google Play and offers restore and subscription management.
 
 For testing, `sidequest.unlimitedGenerations=true` in `gradle.properties` turns both limits off in every build (the setup screen and profile then say "Test build · no adventure limit") and nothing is counted. `:app:bundleRelease` refuses to build a Play bundle until it is set back to `false`.
 
