@@ -1,4 +1,4 @@
-# Google Play release checklist (1.0.24)
+# Google Play release checklist (1.0.25)
 
 The steps below need your accounts and cannot be done from the repository.
 
@@ -8,9 +8,9 @@ A personal developer account created after 13 November 2023 needs a [closed test
 
 | Latest date | What |
 | --- | --- |
-| 26 December | Register the Play developer account and start [identity verification](https://support.google.com/googleplay/android-developer/answer/10841920?hl=en) (it can take a few days). A personal account must also [confirm access to a real Android phone](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en). Ask 15–20 people to be testers, so that a few can drop out. |
-| 28 December | Payments profile and trader status in Play Console (section 2). Firebase: Blaze plan (section 1). The Firestore database for reports was set up on 23 December. |
-| 30 December | Upload the bundle, create the subscription, fill in the listing and forms (sections 2–4), send the closed test for review. |
+| 30 December | Register the Play developer account and start [identity verification](https://support.google.com/googleplay/android-developer/answer/10841920?hl=en) (it can take a few days). A personal account must also [confirm access to a real Android phone](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en). Ask 15–20 people to be testers, so that a few can drop out. |
+| 31 December | Payments profile and trader status in Play Console (section 2). Firebase: Blaze plan (section 1). The Firestore database for reports was set up on 23 December. |
+| 1 January | Upload the bundle, create the subscription, fill in the listing and forms (sections 2–4), send the closed test for review. |
 | 3 January | At least 12 testers have opted in. The 14 days start here. |
 | 17 January | Apply for production access. |
 | 20 January | A build installed from the closed test creates a story with App Check enforced (section 1, step 4). |
@@ -23,7 +23,7 @@ The application ID changed from `com.example.sidequest` (rejected by Play) to `i
 
 1. Firebase Console › **Project settings › Your apps › Add app › Android**. Package name `io.github.todosievnikolay.sidequest`.
 2. Download the new `google-services.json` into `app/` (it lists both apps; that is fine). Keep it out of Git as before.
-3. **Upgrade the project to the Blaze plan.** The Gemini Developer API free tier has low rate limits, is unavailable in some regions, and Google may use free-tier data to improve its products, which the privacy policy does not allow for. Set a budget alert in Cloud Billing.
+3. **Upgrade the project to the Blaze plan.** The Gemini Developer API free tier has low rate limits, is unavailable in some regions, and Google may use free-tier data to improve its products, which the privacy policy does not allow for. New billing accounts [pay for Gemini in advance](https://ai.google.dev/gemini-api/docs/billing): usually at least US$5, non-refundable and valid for 12 months. When the balance reaches zero, the app cannot create stories for anyone, so top it up before the closed test and check it regularly. Set a budget alert in Cloud Billing.
 4. **App Check › Apps**: register the new app with Play Integrity. Add the SHA-256 of the **Play app signing key** (Play Console › Test and release › App integrity) and of your upload key. In **App Check › APIs**, make sure Firebase AI Logic is enforced. Google starts enforcing it by itself on 21 January 2027: from then on, a build that fails App Check cannot create stories. Register a new debug token for the emulator, because the debug app now has a different ID.
 5. **Crashlytics**: open the dashboard once; the first crash from a build with the plugin activates it. Release builds upload R8 mapping files automatically.
 6. **Firestore for reports about AI text and messages from players.** Play [requires AI apps](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en) to let players report offensive text without leaving the app. Without this database **Report AI text** always ends with "The report wasn't sent". Steps 1–3 and the debug build in step 4 were done on 23 December 2026, with the database in Warsaw (`europe-central2`).
@@ -70,7 +70,7 @@ The paywall shows whatever prices and trials Play returns; nothing is hard-coded
 
 Add every closed-test tester as a [license tester](https://support.google.com/googleplay/android-developer/answer/6062777?hl=en) too (Manage account › Play apps settings › Monetization settings › License testing). License testers can subscribe without being charged; other testers would pay for real.
 
-Limits are in `GenerationQuota`: free 3 adventures per rolling 7 days, Premium 20 per rolling day. Change the constants and the `premium_free_plan` text together.
+Limits are in `GenerationQuota` (decided 29 December 2026): free players get 3 adventures as a gift that doesn't expire and then 1 per rolling 7 days, Premium has 5 per rolling day. Adventures created with Premium don't use up the gift. The app and store texts say "one a week" in words, so change them together with the constants.
 
 ## 4. Store listing and policy forms
 

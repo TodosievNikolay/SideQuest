@@ -273,7 +273,7 @@ class AdventureGenerationViewModel @JvmOverloads constructor(
                 ensureActive()
                 offeredStops += adventure.chapters.stops.distinctBy { it.id }
                 savedState[PREVIEW] = SavedAdventurePreview(adventure, request).encode()
-                quota.recordGeneration()
+                quota.recordGeneration(billing.premium.value)
                 refreshQuota()
                 mutableState.value = AdventureGenerationState.Ready(adventure)
                 // The walk may lead to where there is no internet.

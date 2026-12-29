@@ -56,6 +56,7 @@ fun AdventurePreviewScreen(
     regenerating: GenerationStage?,
     regenerationError: AdventureGenerationError?,
     onCancelRegeneration: () -> Unit,
+    onOpenPremium: () -> Unit,
     modifier: Modifier = Modifier,
     afterSunset: Boolean = false,
 ) {
@@ -154,10 +155,31 @@ fun AdventurePreviewScreen(
                 ) { Text(stringResource(R.string.generate_another)) }
                 if (!quota.unlimited && !quota.premium) {
                     Text(
-                        text = stringResource(R.string.generate_another_free_note, quota.remaining, quota.limit),
+                        text = if (quota.gift) {
+                            stringResource(R.string.generate_another_gift_note, quota.remaining, quota.limit)
+                        } else {
+                            stringResource(R.string.generate_another_weekly_note)
+                        },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
+                }
+            } else if (onGenerateAnother != null) {
+                // The button just being gone wouldn't say why, or until when.
+                Text(
+                    text = stringResource(
+                        if (quota.premium) R.string.quota_premium_exhausted else R.string.generate_another_later,
+                        quota.resetText().orEmpty(),
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (!quota.premium) {
+                    OutlinedButton(
+                        onClick = onOpenPremium,
+                        enabled = !startingQuest,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.premium_get)) }
                 }
             }
         }

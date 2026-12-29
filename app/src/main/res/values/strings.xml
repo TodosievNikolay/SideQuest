@@ -48,7 +48,9 @@
     <string name="generate_adventure">Generate adventure</string>
     <string name="retry_generation">Try again</string>
     <string name="generate_another">Generate another adventure</string>
-    <string name="generate_another_free_note">Uses one free adventure · %1$d of %2$d left this week</string>
+    <string name="generate_another_gift_note">Uses one gift adventure · %1$d of %2$d left</string>
+    <string name="generate_another_weekly_note">Uses this week’s free adventure</string>
+    <string name="generate_another_later">Want a different one? Your next free adventure unlocks on %1$s.</string>
     <string name="generation_unavailable">Adventure generation is unavailable right now.</string>
     <string name="generation_network_error">Couldn’t connect. Check your internet connection and try again.</string>
     <string name="generation_timeout_error">Generation took too long. Try again.</string>
@@ -199,19 +201,20 @@
     <string name="link_open_error">Couldn’t open the link. Install or enable a web browser and try again.</string>
 
     <!-- Free limit and Premium -->
-    <string name="quota_free_remaining">Free adventures this week: %1$d of %2$d left</string>
+    <string name="quota_gift_remaining">Our gift to you: %1$d of %2$d free adventures left. After that, you get one a week.</string>
+    <string name="quota_weekly_ready">You have one free adventure this week.</string>
     <string name="quota_unlimited_testing">Test build · no adventure limit</string>
-    <string name="quota_free_exhausted">You’ve used this week’s free adventures. Get Premium to keep exploring.</string>
-    <string name="quota_free_exhausted_until">You’ve used this week’s free adventures. The next one unlocks on %1$s, or get Premium now.</string>
+    <string name="quota_free_exhausted">You’ve used your free adventures for now. Get Premium to keep exploring.</string>
+    <string name="quota_free_exhausted_until">You’ve used your free adventures for now. The next one unlocks on %1$s, or get Premium now.</string>
     <string name="quota_premium_exhausted">You’ve reached today’s fair-use limit. More adventures unlock on %1$s.</string>
     <string name="premium_unlock_more">Want more? See Premium</string>
     <string name="premium_get">Get Premium</string>
     <string name="premium_title">SideQuest Premium</string>
-    <string name="premium_benefit_adventures">Up to %1$d new adventures a day instead of %2$d a week</string>
+    <string name="premium_benefit_adventures">Up to %1$d new adventures a day instead of one a week</string>
     <string name="premium_benefit_everything">Every adventure keeps adapting to your discoveries and photos</string>
     <string name="premium_benefit_support">Support an independent app with no ads</string>
     <string name="premium_active">Premium is active. Thank you for supporting SideQuest!</string>
-    <string name="premium_free_plan">Free plan · %1$d new adventures a week</string>
+    <string name="premium_free_plan">Free plan · %1$d adventures as a gift, then one a week</string>
     <string name="premium_manage">Manage subscription</string>
     <string name="premium_loading">Loading subscription options…</string>
     <string name="premium_unavailable">Subscriptions aren’t available right now. Make sure Google Play is installed and you’re signed in, then try again.</string>

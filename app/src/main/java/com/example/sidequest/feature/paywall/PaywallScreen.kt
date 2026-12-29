@@ -69,13 +69,7 @@ fun PaywallScreen(
             color = MaterialTheme.colorScheme.primary,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Benefit(
-                stringResource(
-                    R.string.premium_benefit_adventures,
-                    GenerationQuota.PREMIUM_DAILY_LIMIT,
-                    GenerationQuota.FREE_LIMIT,
-                ),
-            )
+            Benefit(stringResource(R.string.premium_benefit_adventures, GenerationQuota.PREMIUM_DAILY_LIMIT))
             Benefit(stringResource(R.string.premium_benefit_everything))
             Benefit(stringResource(R.string.premium_benefit_support))
         }

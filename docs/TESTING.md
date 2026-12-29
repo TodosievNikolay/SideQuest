@@ -2,7 +2,20 @@
 
 Use the exact source revision and APK being submitted. A test's existence is not a pass, and an emulator's Pixel name is not evidence of a local model. Record actual output, device identity, and inference source.
 
-## 1.0.24 · 27 December 2026 · bundle for the closed test
+## 1.0.25 · 29 December 2026 · bundle for the closed test
+
+The signed bundle is `dist/SideQuest-1.0.25.aab` (version code 31, SHA-256 `f0ae2e13e1f1bd0dbed0799503255f2c66b35030f795d38f3b649eb7c3a059a1`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.24 bundle and has the same certificate and permissions. The adventure limits are on, and they are new: 3 adventures as a gift, then 1 per rolling week, and 5 per rolling day with Premium.
+
+- All 317 JVM tests passed. Debug lint reported 0 errors, 20 warnings and 1 hint.
+- Emulator tests (Pixel_10_Pro_XL, Android 17, debug build, app language English): the run of 39 ended without a failure, and so did the 9 that ask Gemini and the map services, run separately with their switches on.
+- **The limits** were used up on the emulator in Russian. An update from 1.0.24 started with 3 of 3 gifts, although the old weekly limit was used up. Three adventures took them away. Then the setup screen and the preview named the date a week later, **Generate adventure** was disabled and **Get Premium** opened the paywall. With the saved dates moved back by a week, exactly one more adventure was available.
+- **Back from Premium** the preview is where it was before.
+- **Premium's own limit** of 5 a day was only checked by JVM tests, because the subscription doesn't exist in Play Console yet.
+- **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) the weekly adventure, in Prague and in Russian, was created and played to the ending without a crash.
+
+Still to check: App Check, reports and messages to the developer in a build installed from Google Play, and buying Premium with a license tester.
+
+## 1.0.24 · 27 December 2026 · replaced by 1.0.25
 
 The signed bundle is `dist/SideQuest-1.0.24.aab` (version code 30, SHA-256 `843eb800ae86a2832de703089cb6787c4457496e78243226e3f8999433bfbc61`), built with `scripts/build-signed-apk.ps1 -Bundle`. It replaces the 1.0.23 bundle and has the same certificate and permissions. The adventure limits are on. The only change to the app: a replaced stop leads to a new place when there is one nearby.
 
@@ -11,8 +24,6 @@ The signed bundle is `dist/SideQuest-1.0.24.aab` (version code 30, SHA-256 `843e
 - **Replaced stops** were simulated on the map data of ten cities, 120 in each, on the second and third walk of the same player. The share that led to a place from an earlier walk, before and after: Kraków 67% → 0%, Warsaw 42% → 0%, Prague 47% → 0%, Lviv 61% → 0%, Odesa 69% → 19%, Wrocław 59% → 45%, where nothing new is mapped nearby. The walk became at most 92 m longer on average and 498 m in the worst case.
 - **The price** is fewer photos, because the best known places are used up first: Kraków 93% → 53%, Warsaw 64% → 35%, Prague 91% → 85%, Sopot 47% → 3%, Odesa 45% → 8%. First walks are as before.
 - **The bundle itself:** in an APK made from it with bundletool (signed with the debug key so it could replace the debug build) a Russian adventure in Prague, created in the debug build, was played to the ending without a crash. Two stops were replaced on the way. Both new ones were places the journal didn't have yet, one of them with a photo, and the end counted 3 new places.
-
-Still to check: App Check, reports and messages to the developer in a build installed from Google Play, and buying Premium with a license tester.
 
 ## 1.0.23 · 27 December 2026 · replaced by 1.0.24
 

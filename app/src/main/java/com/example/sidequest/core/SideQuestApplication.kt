@@ -5,6 +5,7 @@ import android.content.Context
 import com.example.sidequest.BuildConfig
 import com.example.sidequest.data.billing.BillingRepository
 import com.example.sidequest.data.billing.GenerationQuota
+import com.example.sidequest.data.billing.QuotaUsage
 import com.example.sidequest.data.location.DeviceLocator
 import com.example.sidequest.data.photo.PlacePhotoStore
 import com.example.sidequest.data.quest.QuestRepository
@@ -38,8 +39,11 @@ object AppServices {
             preferences = prefs
             billing = BillingRepository(context, prefs)
             quota = GenerationQuota(
-                load = { prefs.generationTimestamps },
-                save = { prefs.generationTimestamps = it },
+                load = { QuotaUsage(prefs.generationTimestamps, prefs.giftAdventuresUsed) },
+                save = {
+                    prefs.generationTimestamps = it.times
+                    prefs.giftAdventuresUsed = it.giftsUsed
+                },
                 unlimited = BuildConfig.UNLIMITED_GENERATIONS,
             )
             locator = DeviceLocator(context)

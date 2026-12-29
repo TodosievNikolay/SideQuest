@@ -300,7 +300,7 @@ private fun SettingsCard(
                 text = when {
                     premium -> stringResource(R.string.premium_active)
                     BuildConfig.UNLIMITED_GENERATIONS -> stringResource(R.string.quota_unlimited_testing)
-                    else -> stringResource(R.string.premium_free_plan, GenerationQuota.FREE_LIMIT)
+                    else -> stringResource(R.string.premium_free_plan, GenerationQuota.GIFT_ADVENTURES)
                 },
                 color = if (premium) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,

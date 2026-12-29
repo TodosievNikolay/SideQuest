@@ -2,7 +2,8 @@ package com.example.sidequest.data.billing
 
 import com.example.sidequest.core.StoryLanguage
 import com.example.sidequest.data.billing.GenerationQuota.Companion.DAY_MILLIS
-import com.example.sidequest.data.billing.GenerationQuota.Companion.FREE_LIMIT
+import com.example.sidequest.data.billing.GenerationQuota.Companion.FREE_WEEKLY_LIMIT
+import com.example.sidequest.data.billing.GenerationQuota.Companion.GIFT_ADVENTURES
 import com.example.sidequest.data.billing.GenerationQuota.Companion.PREMIUM_DAILY_LIMIT
 import com.example.sidequest.data.billing.GenerationQuota.Companion.WEEK_MILLIS
 import java.util.Locale
@@ -14,37 +15,65 @@ import org.junit.Test
 
 class GenerationQuotaTest {
     private var now = 1_000L * WEEK_MILLIS
-    private var stored = emptyList<Long>()
+    private var stored = QuotaUsage()
     private val quota = GenerationQuota(load = { stored }, save = { stored = it }, clock = { now })
 
     @Test
-    fun freePlayerGetsThreeAdventuresPerRollingWeek() {
-        assertEquals(FREE_LIMIT, quota.status(premium = false).remaining)
-        assertNull(quota.status(premium = false).nextResetAtMillis)
-
-        val first = now
-        repeat(FREE_LIMIT) {
-            quota.recordGeneration()
+    fun aNewPlayerGetsTheGiftAndThenOneAdventureAWeek() {
+        repeat(GIFT_ADVENTURES) { used ->
+            val status = quota.status(premium = false)
+            assertTrue(status.gift)
+            assertEquals(GIFT_ADVENTURES - used, status.remaining)
+            assertNull(status.nextResetAtMillis)
+            quota.recordGeneration(premium = false)
             now += DAY_MILLIS
         }
-        val exhausted = quota.status(premium = false)
-        assertFalse(exhausted.canGenerate)
-        assertEquals(first + WEEK_MILLIS, exhausted.nextResetAtMillis)
+        // The week runs from the last adventure, not from the first.
+        repeat(3) {
+            val opensAt = now - DAY_MILLIS + WEEK_MILLIS
+            val waiting = quota.status(premium = false)
+            assertFalse(waiting.gift)
+            assertFalse(waiting.canGenerate)
+            assertEquals(opensAt, waiting.nextResetAtMillis)
 
-        now = first + WEEK_MILLIS
-        assertEquals(1, quota.status(premium = false).remaining)
+            now = opensAt - 1
+            assertFalse(quota.status(premium = false).canGenerate)
+            now = opensAt
+            assertEquals(FREE_WEEKLY_LIMIT, quota.status(premium = false).remaining)
+            quota.recordGeneration(premium = false)
+            now += DAY_MILLIS
+        }
+    }
+
+    @Test
+    fun theGiftDoesNotExpireOrGrow() {
+        quota.recordGeneration(premium = false)
+        now += 52 * WEEK_MILLIS
+        val status = quota.status(premium = false)
+        assertTrue(status.gift)
+        assertEquals(GIFT_ADVENTURES - 1, status.remaining)
+    }
+
+    @Test
+    fun premiumLeavesTheGiftUntouched() {
+        repeat(PREMIUM_DAILY_LIMIT) { quota.recordGeneration(premium = true) }
+        assertFalse(quota.status(premium = true).canGenerate)
+
+        val afterPremium = quota.status(premium = false)
+        assertTrue(afterPremium.gift)
+        assertEquals(GIFT_ADVENTURES, afterPremium.remaining)
     }
 
     @Test
     fun premiumUsesADailyFairUseCapInsteadOfTheWeeklyLimit() {
-        repeat(FREE_LIMIT) { quota.recordGeneration() }
+        repeat(GIFT_ADVENTURES) { quota.recordGeneration(premium = false) }
         assertFalse(quota.status(premium = false).canGenerate)
 
         val premium = quota.status(premium = true)
         assertTrue(premium.canGenerate)
-        assertEquals(PREMIUM_DAILY_LIMIT - FREE_LIMIT, premium.remaining)
+        assertEquals(PREMIUM_DAILY_LIMIT - GIFT_ADVENTURES, premium.remaining)
 
-        repeat(PREMIUM_DAILY_LIMIT - FREE_LIMIT) { quota.recordGeneration() }
+        repeat(PREMIUM_DAILY_LIMIT - GIFT_ADVENTURES) { quota.recordGeneration(premium = true) }
         assertFalse(quota.status(premium = true).canGenerate)
 
         now += DAY_MILLIS
@@ -52,10 +81,11 @@ class GenerationQuotaTest {
     }
 
     @Test
-    fun freeAllowanceAfterPremiumReturnsOnlyWhenEnoughGenerationsExpire() {
+    fun weeklyAdventureAfterPremiumOpensAWeekAfterTheLastOne() {
+        stored = QuotaUsage(giftsUsed = GIFT_ADVENTURES)
         val first = now
-        repeat(FREE_LIMIT + 2) {
-            quota.recordGeneration()
+        repeat(3) {
+            quota.recordGeneration(premium = true)
             now += DAY_MILLIS
         }
         val opensAt = first + 2 * DAY_MILLIS + WEEK_MILLIS
@@ -69,11 +99,11 @@ class GenerationQuotaTest {
 
     @Test
     fun storageKeepsOnlyTimestampsInsideTheWeeklyWindow() {
-        stored = listOf(now - WEEK_MILLIS - 1, now - WEEK_MILLIS, now - 1, now + DAY_MILLIS)
+        stored = QuotaUsage(listOf(now - WEEK_MILLIS - 1, now - WEEK_MILLIS, now - 1, now + DAY_MILLIS), GIFT_ADVENTURES)
 
-        quota.recordGeneration()
+        quota.recordGeneration(premium = false)
 
-        assertEquals(listOf(now - 1, now), stored)
+        assertEquals(QuotaUsage(listOf(now - 1, now), GIFT_ADVENTURES), stored)
     }
 
     @Test
@@ -85,15 +115,16 @@ class GenerationQuotaTest {
 
     @Test
     fun unlimitedTestingQuotaAllowsEveryGenerationAndCountsNothing() {
-        stored = List(FREE_LIMIT) { now - it }
+        val history = QuotaUsage(List(GIFT_ADVENTURES) { now - it }, GIFT_ADVENTURES)
+        stored = history
         val unlimited = GenerationQuota(load = { stored }, save = { stored = it }, clock = { now }, unlimited = true)
 
         val status = unlimited.status(premium = false)
         assertTrue(status.unlimited)
         assertTrue(status.canGenerate)
 
-        repeat(PREMIUM_DAILY_LIMIT + 1) { unlimited.recordGeneration() }
-        assertEquals(FREE_LIMIT, stored.size)
+        repeat(PREMIUM_DAILY_LIMIT + 1) { unlimited.recordGeneration(premium = false) }
+        assertEquals(history, stored)
         assertTrue(unlimited.status(premium = true).canGenerate)
         // The same stored history still counts once the limit is switched back on.
         assertFalse(quota.status(premium = false).canGenerate)

@@ -47,7 +47,9 @@
     <string name="generate_adventure">Создать приключение</string>
     <string name="retry_generation">Попробовать снова</string>
     <string name="generate_another">Другое приключение</string>
-    <string name="generate_another_free_note">Тратит одно бесплатное приключение · осталось %1$d из %2$d на этой неделе</string>
+    <string name="generate_another_gift_note">Тратит одно приключение из подарка · осталось %1$d из %2$d</string>
+    <string name="generate_another_weekly_note">Тратит бесплатное приключение этой недели</string>
+    <string name="generate_another_later">Хочешь другое? Следующее бесплатное приключение откроется %1$s.</string>
     <string name="generation_unavailable">Создание приключений сейчас недоступно.</string>
     <string name="generation_network_error">Нет соединения. Проверь интернет и попробуй снова.</string>
     <string name="generation_timeout_error">Создание заняло слишком много времени. Попробуй снова.</string>
@@ -197,19 +199,20 @@
     <string name="link_open_error">Не удалось открыть ссылку. Установи или включи браузер и попробуй снова.</string>
 
     <!-- Free limit and Premium -->
-    <string name="quota_free_remaining">Бесплатных приключений на этой неделе: осталось %1$d из %2$d</string>
+    <string name="quota_gift_remaining">Наш подарок: осталось %1$d из %2$d бесплатных приключений. Потом будет одно в неделю.</string>
+    <string name="quota_weekly_ready">На этой неделе у тебя есть одно бесплатное приключение.</string>
     <string name="quota_unlimited_testing">Тестовая сборка · приключения без лимита</string>
-    <string name="quota_free_exhausted">Бесплатные приключения на эту неделю закончились. Оформи Premium, чтобы продолжить.</string>
-    <string name="quota_free_exhausted_until">Бесплатные приключения на эту неделю закончились. Следующее откроется %1$s — или оформи Premium прямо сейчас.</string>
+    <string name="quota_free_exhausted">Бесплатные приключения пока закончились. Оформи Premium, чтобы продолжить.</string>
+    <string name="quota_free_exhausted_until">Бесплатные приключения пока закончились. Следующее откроется %1$s — или оформи Premium прямо сейчас.</string>
     <string name="quota_premium_exhausted">Достигнут дневной лимит честного использования. Новые приключения откроются %1$s.</string>
     <string name="premium_unlock_more">Хочешь больше? Посмотри Premium</string>
     <string name="premium_get">Оформить Premium</string>
     <string name="premium_title">SideQuest Premium</string>
-    <string name="premium_benefit_adventures">До %1$d новых приключений в день вместо %2$d в неделю</string>
+    <string name="premium_benefit_adventures">До %1$d новых приключений в день вместо одного в неделю</string>
     <string name="premium_benefit_everything">Каждое приключение подстраивается под твои находки и фото</string>
     <string name="premium_benefit_support">Поддержи независимое приложение без рекламы</string>
     <string name="premium_active">Premium активен. Спасибо, что поддерживаешь SideQuest!</string>
-    <string name="premium_free_plan">Бесплатный план · %1$d новых приключения в неделю</string>
+    <string name="premium_free_plan">Бесплатный план · %1$d приключения в подарок, потом одно в неделю</string>
     <string name="premium_manage">Управлять подпиской</string>
     <string name="premium_loading">Загружаем варианты подписки…</string>
     <string name="premium_unavailable">Подписки сейчас недоступны. Проверь, что Google Play установлен и в нём выполнен вход в аккаунт, затем попробуй снова.</string>

@@ -20,6 +20,8 @@ import com.example.sidequest.core.ui.SideQuestTheme
 import com.example.sidequest.data.billing.QuotaStatus
 import com.example.sidequest.domain.adventure.AdventureRequest
 import com.example.sidequest.domain.adventure.QuestCity
+import java.text.DateFormat
+import java.util.Date
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +42,9 @@ class AdventureSetupScreenTest {
 
     private fun node(id: Int) = compose.onNodeWithText(compose.activity.getString(id))
 
+    private var quota by mutableStateOf(QuotaStatus(premium = false, remaining = 3, limit = 3, nextResetAtMillis = null, gift = true))
+    private var premiumOpened = 0
+
     private fun show() = compose.setContent {
         SideQuestTheme {
             AdventureSetupScreen(
@@ -49,7 +54,7 @@ class AdventureSetupScreenTest {
                 onSearchCity = { searches += it; search = CitySearchState.Found(listOf(gdansk), isPartial = false) },
                 onSelectCity = { selected = it }, onCityQueryChanged = { selected = null; search = CitySearchState.Idle },
                 onUseLocation = {}, onLocationDenied = {},
-                quota = QuotaStatus(premium = false, remaining = 3, limit = 3, nextResetAtMillis = null), onOpenPremium = {},
+                quota = quota, onOpenPremium = { premiumOpened++ },
             )
         }
     }
@@ -65,6 +70,28 @@ class AdventureSetupScreenTest {
         compose.waitForIdle()
         node(R.string.generate_needs_city).assertDoesNotExist()
         node(R.string.generate_adventure).assertIsEnabled()
+    }
+
+    @Test
+    fun theFreePlanSaysWhatIsLeftAndWhenTheNextAdventureOpens() {
+        selected = warsaw
+        show()
+        compose.onNodeWithText(compose.activity.getString(R.string.quota_gift_remaining, 3, 3)).assertExists()
+        node(R.string.generate_adventure).assertIsEnabled()
+
+        quota = QuotaStatus(premium = false, remaining = 1, limit = 1, nextResetAtMillis = null)
+        compose.waitForIdle()
+        node(R.string.quota_weekly_ready).assertExists()
+        node(R.string.generate_adventure).assertIsEnabled()
+
+        val opensAt = 1_800_000_000_000L
+        quota = QuotaStatus(premium = false, remaining = 0, limit = 1, nextResetAtMillis = opensAt)
+        compose.waitForIdle()
+        val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(opensAt))
+        compose.onNodeWithText(compose.activity.getString(R.string.quota_free_exhausted_until, date)).assertExists()
+        node(R.string.generate_adventure).assertIsNotEnabled()
+        node(R.string.premium_get).performScrollTo().performClick()
+        assertEquals(1, premiumOpened)
     }
 
     @Test

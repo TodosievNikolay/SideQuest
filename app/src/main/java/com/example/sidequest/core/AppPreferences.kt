@@ -52,6 +52,11 @@ class AppPreferences(context: Context) {
             .orEmpty()
         set(value) = prefs.edit { putString(KEY_GENERATIONS, value.joinToString(",")) }
 
+    /** How many of the gift adventures are used up; see GenerationQuota. */
+    var giftAdventuresUsed: Int
+        get() = prefs.getInt(KEY_GIFTS_USED, 0)
+        set(value) = prefs.edit { putInt(KEY_GIFTS_USED, value) }
+
     /** When the app last asked Google Play for a rating prompt, or null if it never did. */
     var lastReviewPromptAt: Long?
         get() = prefs.getLong(KEY_LAST_REVIEW_PROMPT, 0L).takeIf { it > 0L }
@@ -86,6 +91,7 @@ class AppPreferences(context: Context) {
         const val KEY_CRASH_REPORTS = "crash_reports_enabled"
         const val KEY_CACHED_PREMIUM = "cached_premium"
         const val KEY_GENERATIONS = "generation_timestamps"
+        const val KEY_GIFTS_USED = "gift_adventures_used"
         const val KEY_THEME = "theme_mode"
         const val KEY_LAST_REVIEW_PROMPT = "last_review_prompt_at"
     }
